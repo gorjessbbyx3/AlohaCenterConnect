@@ -1360,13 +1360,13 @@ def calendly_settings():
 def save_calendly_settings():
     """Save Calendly API settings"""
     try:
-        api_key = request.form.get('api_key')
+        api_token = request.form.get('api_key')
         user_uri = request.form.get('user_uri')
         
         # Save settings to environment variables or database
         # This is a simplified example - you may want to use a more secure method
-        os.environ['CALENDLY_API_KEY'] = api_key
-        os.environ['CALENDLY_USER'] = user_uri
+        os.environ['CALENDLY_API_TOKEN'] = api_token
+        os.environ['CALENDLY_USER_URI'] = user_uri
         
         # Verify credentials and set up integration
         if calendly_integration.setup_calendly_integration():

@@ -18,30 +18,39 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Calendly API Configuration
-CALENDLY_API_KEY = os.environ.get('CALENDLY_API_KEY')
-CALENDLY_USER = os.environ.get('CALENDLY_USER')  # Usually your Calendly user URI
+CALENDLY_API_TOKEN = os.environ.get('CALENDLY_API_TOKEN')  # Personal access token
+CALENDLY_USER_URI = os.environ.get('CALENDLY_USER_URI')  # Your Calendly user URI (full URI)
 CALENDLY_API_BASE = 'https://api.calendly.com'
 
 def get_headers():
-    """Get the authorization headers for Calendly API requests."""
-    if not CALENDLY_API_KEY:
-        logger.error("Calendly API key not set. Please set CALENDLY_API_KEY environment variable.")
+    """Get the authorization headers for Calendly API v2 requests with Personal Access Token."""
+    if not CALENDLY_API_TOKEN:
+        logger.error("Calendly API token not set. Please set CALENDLY_API_TOKEN environment variable.")
         return None
     
     return {
-        'Authorization': f'Bearer {CALENDLY_API_KEY}',
+        'Authorization': f'Bearer {CALENDLY_API_TOKEN}',
         'Content-Type': 'application/json'
     }
 
 def verify_calendly_credentials():
-    """Verify that the Calendly API credentials are valid."""
+    """Verify that the Calendly API credentials are valid with API v2."""
     headers = get_headers()
     if not headers:
         return False
     
     try:
+        # The /users/me endpoint is used to verify token validity
         response = requests.get(f"{CALENDLY_API_BASE}/users/me", headers=headers)
-        return response.status_code == 200
+        if response.status_code == 200:
+            user_data = response.json()
+            # Store the user URI for later use if not already set
+            if user_data and user_data.get('resource') and not CALENDLY_USER_URI:
+                user_uri = user_data['resource']['uri']
+                os.environ['CALENDLY_USER_URI'] = user_uri
+                logger.info(f"Calendly user URI set to: {user_uri}")
+            return True
+        return False
     except Exception as e:
         logger.error(f"Error verifying Calendly credentials: {str(e)}")
         return False
@@ -56,7 +65,7 @@ def sync_calendly_events(days_back=7, days_forward=30):
     """
     headers = get_headers()
     if not headers:
-        return {'success': False, 'error': 'Calendly API key not set'}
+        return {'success': False, 'error': 'Calendly API token not set'}
     
     try:
         # Calculate date range
@@ -74,8 +83,8 @@ def sync_calendly_events(days_back=7, days_forward=30):
             'status': 'active'
         }
         
-        if CALENDLY_USER:
-            params['user'] = CALENDLY_USER
+        if CALENDLY_USER_URI:
+            params['user'] = CALENDLY_USER_URI
         
         response = requests.get(
             f"{CALENDLY_API_BASE}/scheduled_events", 
@@ -299,16 +308,21 @@ def create_calendly_webhook(webhook_url):
     """
     headers = get_headers()
     if not headers:
-        return {'success': False, 'error': 'Calendly API key not set'}
+        return {'success': False, 'error': 'Calendly API token not set'}
     
     try:
+        # Extract organization URI from user URI (if available)
+        org_uri = None
+        if CALENDLY_USER_URI and '/users/' in CALENDLY_USER_URI:
+            org_uri = CALENDLY_USER_URI.replace('/users/', '/organizations/')
+        
         payload = {
             'url': webhook_url,
             'events': [
                 'invitee.created',
                 'invitee.canceled'
             ],
-            'organization': CALENDLY_USER.replace('/users/', '/organizations/') if CALENDLY_USER else None,
+            'organization': org_uri,
             'scope': 'organization'
         }
         
@@ -388,8 +402,8 @@ def setup_calendly_integration():
     """
     Set up the Calendly integration by verifying credentials and creating webhooks.
     """
-    if not CALENDLY_API_KEY or not CALENDLY_USER:
-        logger.warning("Calendly API key or user not set. Integration disabled.")
+    if not CALENDLY_API_TOKEN:
+        logger.warning("Calendly API token not set. Integration disabled.")
         return False
     
     # Verify credentials
@@ -398,7 +412,7 @@ def setup_calendly_integration():
         return False
     
     # Create webhook for the application
-    webhook_url = f"{os.environ.get('APP_URL', 'https://aloha-light-center.replit.app')}/calendly/webhook"
+    webhook_url = f"{os.environ.get('APP_URL', 'https://aloha-light-center.replit.app')}/calendly/webhook-events"
     result = create_calendly_webhook(webhook_url)
     
     if not result.get('success'):

@@ -92,20 +92,21 @@
         <div class="settings-section">
             <form action="{{ url_for('save_calendly_settings') }}" method="POST">
                 <div class="mb-3">
-                    <label for="api_key" class="form-label">Calendly API Key</label>
-                    <input type="password" class="form-control" id="api_key" name="api_key" value="{{ calendly_api_key|default('', true) }}" required>
+                    <label for="api_key" class="form-label">Calendly Personal Access Token</label>
+                    <input type="password" class="form-control" id="api_key" name="api_key" value="{{ calendly_api_token|default('', true) }}" required>
                     <div class="help-text">
                         <i class="fas fa-info-circle"></i> 
-                        Find your API key in your Calendly account settings under "Integrations" > "API & Webhooks".
+                        Generate a Personal Access Token in your Calendly account settings under "Integrations" > "API & Webhooks" > "Personal Access Tokens".
                     </div>
                 </div>
                 
                 <div class="mb-3">
-                    <label for="user_uri" class="form-label">Calendly User URI</label>
-                    <input type="text" class="form-control" id="user_uri" name="user_uri" value="{{ calendly_user|default('', true) }}" required>
+                    <label for="user_uri" class="form-label">Calendly User URI (Optional)</label>
+                    <input type="text" class="form-control" id="user_uri" name="user_uri" value="{{ calendly_user_uri|default('', true) }}">
                     <div class="help-text">
                         <i class="fas fa-info-circle"></i>
-                        This is your Calendly user URI, in the format: <code>https://api.calendly.com/users/YOUR_USER_ID</code>
+                        This is your Calendly user URI, in the format: <code>https://api.calendly.com/users/YOUR_USER_ID</code>. 
+                        If left blank, it will be automatically retrieved using your access token.
                     </div>
                 </div>
                 
