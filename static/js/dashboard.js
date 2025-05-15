@@ -1,3 +1,20 @@
+
+// Add smooth reveal animation to dashboard tiles
+document.addEventListener('DOMContentLoaded', function() {
+    const tiles = document.querySelectorAll('.dashboard-tile');
+    
+    tiles.forEach((tile, index) => {
+        tile.style.opacity = '0';
+        tile.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+            tile.style.transition = 'all 0.5s ease';
+            tile.style.opacity = '1';
+            tile.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+});
+
 document.addEventListener('DOMContentLoaded', function() {
   // Initialize dashboard components
   initializeDashboardCharts();
