@@ -968,7 +968,14 @@ def create_grant():
         name = request.form.get('name')
         grantor = request.form.get('grantor')
         description = request.form.get('description')
-        amount = float(request.form.get('amount'))
+        
+        amount_str = request.form.get('amount', '')
+        # Check for NaN before conversion
+        if amount_str.lower() == 'nan':
+            flash('Invalid amount value', 'error')
+            return redirect(url_for('grants'))
+            
+        amount = float(amount_str)
         start_date = parser.parse(request.form.get('start_date')).date()
         end_date = parser.parse(request.form.get('end_date')).date()
         status = request.form.get('status')
