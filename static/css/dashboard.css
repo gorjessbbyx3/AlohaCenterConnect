@@ -1,11 +1,17 @@
 /* Meevo-inspired Dashboard Styles */
 :root {
-  --meevo-primary: #2B4BF2;
-  --meevo-secondary: #6366F1;
-  --meevo-accent: #F59E0B;
+  --meevo-primary: #7C3AED;
+  --meevo-secondary: #F97316;
+  --meevo-tertiary: #06B6D4;
+  --meevo-accent: #C026D3;
   --meevo-text: #1F2937;
-  --meevo-background: #F9FAFB;
+  --meevo-background: #F3E8FF;
   --meevo-card: #FFFFFF;
+  --meevo-card-dark: #6D28D9;
+}
+
+body {
+  background-color: var(--meevo-background);
 }
 
 /* Dashboard Layout */
@@ -42,12 +48,41 @@
 }
 
 .dashboard-tile {
-  background: var(--meevo-card);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  background: var(--meevo-primary);
+  color: white;
+  border-radius: 15px;
   padding: 1.5rem;
-  transition: transform 0.2s, box-shadow 0.2s;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.dashboard-tile.orange {
+  background: var(--meevo-secondary);
+}
+
+.dashboard-tile.teal {
+  background: var(--meevo-tertiary);
+}
+
+.dashboard-tile.purple-light {
+  background: var(--meevo-accent);
+}
+
+.dashboard-tile-value {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.dashboard-tile-label {
+  font-size: 1rem;
+  opacity: 0.9;
 }
 
 .dashboard-tile:hover {
