@@ -1,5 +1,6 @@
 import random
 import string
+import logging
 from datetime import datetime
 from app import app, db
 from models import Notification, User
@@ -60,6 +61,35 @@ def get_unread_notifications_count():
         return Notification.query.filter_by(user_id=current_user.id, is_read=False).count()
     return 0
 
+def get_recent_notifications(limit=5):
+    """Get recent notifications for the current user."""
+    if current_user.is_authenticated:
+        return Notification.query.filter_by(user_id=current_user.id).order_by(
+            Notification.created_at.desc()).limit(limit).all()
+    return []
+
+def create_admin_user(username, email, password):
+    """Create an admin user if one doesn't exist."""
+    # Check if user already exists
+    user = User.query.filter_by(username=username).first()
+    if not user:
+        user = User(
+            username=username,
+            email=email,
+            role='admin'
+        )
+        user.set_password(password)
+        db.session.add(user)
+        try:
+            db.session.commit()
+            logging.info(f"Admin user {username} created successfully.")
+            return True
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Error creating admin user: {str(e)}")
+    
+    return False
+
 # Make utility functions available to templates
 @app.context_processor
 def utility_processor():
@@ -67,5 +97,7 @@ def utility_processor():
         'calculate_tax': calculate_tax,
         'format_currency': format_currency,
         'get_unread_notifications_count': get_unread_notifications_count,
-        'now': datetime.now
+        'get_recent_notifications': get_recent_notifications,
+        'now': datetime.now,
+        'current_year': datetime.now().year
     }
