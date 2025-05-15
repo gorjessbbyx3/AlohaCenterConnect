@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-      --background: 210 50% 98%;
---foreground: 205 30% 15%;
---muted: 210 40% 93%;
---muted-foreground: 205 25% 40%;
+      --background: 220 25% 97%;
+--foreground: 225 25% 15%;
+--muted: 220 20% 94%;
+--muted-foreground: 220 20% 40%;
 
 /* Improved background and text contrast */
 body {
