@@ -71,22 +71,18 @@ body {
 }
 
 .dashboard-tile {
-  background: var(--meevo-primary);
-  color: white;
-  border-radius: 15px;
+  background: var(--meevo-card);
+  color: var(--meevo-text);
+  border-radius: 12px;
   padding: 1.5rem;
   transition: all 0.3s ease;
-  min-height: 180px;
+  min-height: 200px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  font-size: 2rem;
-  font-weight: bold;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  position: relative;
+  overflow: hidden;
 }
 
 .dashboard-tile:hover {
@@ -144,7 +140,21 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.dashboard-tile-content {
+  flex: 1;
+  font-size: 0.95rem;
+}
+
+.dashboard-tile-footer {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  font-size: 0.9rem;
 }
 
 .dashboard-tile-icon {
