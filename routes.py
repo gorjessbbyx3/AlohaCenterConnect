@@ -157,8 +157,9 @@ def logout():
 @login_required
 def dashboard():
     # Get upcoming appointments
+    now = datetime.now()
     upcoming_appointments = Appointment.query.filter(
-        Appointment.start_time >= datetime.now(),
+        Appointment.start_time >= now,
         Appointment.status.in_(['scheduled', 'checked-in'])
     ).order_by(Appointment.start_time).limit(5).all()
     
