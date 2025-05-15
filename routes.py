@@ -205,6 +205,7 @@ def dashboard():
     
     return render_template(
         'dashboard.html',
+        now=datetime.now(),
         upcoming_appointments=upcoming_appointments,
         room_status=room_status,
         notifications=notifications,
