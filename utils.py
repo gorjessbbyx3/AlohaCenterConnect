@@ -101,3 +101,9 @@ def utility_processor():
         'now': datetime.now,
         'current_year': datetime.now().year
     }
+def log_access(user_id, action, resource_id=None):
+    """Log access to protected health information"""
+    logging.info(
+        f"ACCESS_LOG - Timestamp: {datetime.now().isoformat()} | "
+        f"User: {user_id} | Action: {action} | Resource: {resource_id}"
+    )
