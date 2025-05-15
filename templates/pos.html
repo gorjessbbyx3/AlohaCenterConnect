@@ -1,0 +1,1267 @@
+{% extends "base.html" %}
+
+{% block title %}Point of Sale - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .pos-container {
+        height: calc(100vh - 56px);
+        display: flex;
+    }
+    
+    .left-panel {
+        width: 60%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #eeeeee;
+        background-color: #f9f9f9;
+    }
+    
+    .right-panel {
+        width: 40%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+    }
+    
+    .categories-section {
+        padding: 15px;
+        border-bottom: 1px solid #eeeeee;
+    }
+    
+    .category-tabs {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+    
+    .category-tab {
+        background-color: #f0f0f0;
+        border: none;
+        border-radius: 20px;
+        padding: 8px 16px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s;
+    }
+    
+    .category-tab:hover {
+        background-color: #e0e0e0;
+    }
+    
+    .category-tab.active {
+        background-color: #007bff;
+        color: white;
+    }
+    
+    .items-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        padding: 20px;
+        overflow-y: auto;
+        flex: 1;
+    }
+    
+    .item-card {
+        border: 1px solid #e1e1e1;
+        border-radius: 8px;
+        padding: 15px;
+        background: white;
+        cursor: pointer;
+        transition: all 0.2s;
+        height: 130px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    
+    .item-card:hover {
+        border-color: #007bff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .item-name {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    
+    .item-price {
+        color: #28a745;
+        font-weight: bold;
+    }
+    
+    .item-duration {
+        color: #6c757d;
+        font-size: 0.85rem;
+    }
+    
+    .cart-section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    
+    .cart-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    
+    .cart-items {
+        overflow-y: auto;
+        flex: 1;
+    }
+    
+    .cart-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .cart-item:last-child {
+        border-bottom: none;
+    }
+    
+    .cart-item-info {
+        flex: 1;
+    }
+    
+    .cart-item-name {
+        font-weight: bold;
+    }
+    
+    .cart-item-price {
+        color: #28a745;
+    }
+    
+    .cart-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .quantity-control {
+        display: flex;
+        align-items: center;
+    }
+    
+    .quantity-btn {
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f0f0f0;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    
+    .quantity-input {
+        width: 40px;
+        text-align: center;
+        border: 1px solid #e1e1e1;
+        margin: 0 5px;
+    }
+    
+    .remove-item-btn {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: none;
+        border-radius: 4px;
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    
+    .summary-section {
+        margin-top: 20px;
+    }
+    
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    
+    .total-row {
+        font-weight: bold;
+        font-size: 1.2rem;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 2px solid #f0f0f0;
+    }
+    
+    .checkout-actions {
+        margin-top: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .org-selector {
+        margin-bottom: 15px;
+        padding: 15px;
+        border: 1px solid #f0f0f0;
+        border-radius: 8px;
+        background-color: #f9f9f9;
+    }
+    
+    .org-selector h5 {
+        margin-bottom: 15px;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        color: #6c757d;
+    }
+    
+    .org-options {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .org-option {
+        flex: 1;
+        border: 2px solid #e1e1e1;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .org-option:hover {
+        border-color: #aaa;
+    }
+    
+    .org-option.selected {
+        border-color: #007bff;
+        background-color: #f0f7ff;
+    }
+    
+    .org-icon {
+        display: block;
+        font-size: 24px;
+        margin-bottom: 8px;
+    }
+    
+    .org-name {
+        font-weight: bold;
+    }
+    
+    .org-type {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    
+    .client-section {
+        margin-bottom: 20px;
+        padding: 15px;
+        border: 1px solid #f0f0f0;
+        border-radius: 8px;
+    }
+    
+    .client-search {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    
+    .client-search input {
+        flex: 1;
+    }
+    
+    .selected-client {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        background-color: #f0f7ff;
+        border-radius: 6px;
+        margin-top: 10px;
+    }
+    
+    .client-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #007bff;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        margin-right: 15px;
+    }
+    
+    .client-info {
+        flex: 1;
+    }
+    
+    .client-name {
+        font-weight: bold;
+    }
+    
+    .client-email {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    
+    .client-loyalty {
+        background-color: #f8f9fa;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .search-results {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background-color: white;
+        border: 1px solid #e1e1e1;
+        border-radius: 0 0 8px 8px;
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 1000;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .search-result-item {
+        padding: 10px 15px;
+        cursor: pointer;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .search-result-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .search-result-item:last-child {
+        border-bottom: none;
+    }
+    
+    .clear-client-btn {
+        background: none;
+        border: none;
+        color: #dc3545;
+        cursor: pointer;
+    }
+    
+    .modal-body {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pos-container">
+    <div class="left-panel">
+        <div class="categories-section">
+            <div class="category-tabs">
+                <button class="category-tab active" data-category="all">All</button>
+                {% for category in categories %}
+                <button class="category-tab" data-category="{{ category.id }}">{{ category.name }}</button>
+                {% endfor %}
+                <button class="category-tab" data-category="packages">Packages</button>
+                <button class="category-tab" data-category="gift-cards">Gift Cards</button>
+            </div>
+        </div>
+        
+        <div class="items-grid">
+            {% for service in services %}
+            <div class="item-card" data-item-id="{{ service.id }}" data-item-type="service" data-category="{{ service.category_id }}" data-toggle="tooltip" title="{{ service.description }}">
+                <div>
+                    <div class="item-name">{{ service.name }}</div>
+                    <div class="item-duration">{{ service.duration }} min</div>
+                </div>
+                <div class="item-price">${{ "%.2f"|format(service.price) }}</div>
+            </div>
+            {% endfor %}
+            
+            {% for package in packages %}
+            <div class="item-card" data-item-id="{{ package.id }}" data-item-type="package" data-category="packages" data-toggle="tooltip" title="{{ package.description }}">
+                <div>
+                    <div class="item-name">{{ package.name }}</div>
+                    <div class="item-duration">Package</div>
+                </div>
+                <div class="item-price">${{ "%.2f"|format(package.price) }}</div>
+            </div>
+            {% endfor %}
+            
+            <div class="item-card" data-item-id="gift-card-25" data-item-type="gift-card" data-category="gift-cards">
+                <div>
+                    <div class="item-name">Gift Card</div>
+                    <div class="item-duration">$25 Value</div>
+                </div>
+                <div class="item-price">$25.00</div>
+            </div>
+            
+            <div class="item-card" data-item-id="gift-card-50" data-item-type="gift-card" data-category="gift-cards">
+                <div>
+                    <div class="item-name">Gift Card</div>
+                    <div class="item-duration">$50 Value</div>
+                </div>
+                <div class="item-price">$50.00</div>
+            </div>
+            
+            <div class="item-card" data-item-id="gift-card-100" data-item-type="gift-card" data-category="gift-cards">
+                <div>
+                    <div class="item-name">Gift Card</div>
+                    <div class="item-duration">$100 Value</div>
+                </div>
+                <div class="item-price">$100.00</div>
+            </div>
+            
+            <div class="item-card" data-item-id="gift-card-custom" data-item-type="gift-card" data-category="gift-cards">
+                <div>
+                    <div class="item-name">Gift Card</div>
+                    <div class="item-duration">Custom Amount</div>
+                </div>
+                <div class="item-price">$---.--</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="right-panel">
+        <div class="client-section">
+            <h5>Client</h5>
+            <div class="client-search">
+                <div class="position-relative flex-grow-1">
+                    <input type="text" class="form-control" id="client-search" placeholder="Search clients...">
+                    <div class="search-results" style="display: none;"></div>
+                </div>
+                <button class="btn btn-outline-primary" id="new-client-btn">New Client</button>
+            </div>
+            
+            <div class="selected-client" style="display: none;">
+                <div class="client-avatar">JD</div>
+                <div class="client-info">
+                    <div class="client-name">John Doe</div>
+                    <div class="client-email">john.doe@example.com</div>
+                </div>
+                <div class="client-loyalty">
+                    <i class="fas fa-star"></i>
+                    <span>120 points</span>
+                </div>
+                <button class="clear-client-btn" aria-label="Clear client">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="org-selector">
+            <h5>Select Organization for Payment Processing</h5>
+            <div class="org-options">
+                <div class="org-option selected" data-org="nonprofit">
+                    <i class="fas fa-heart org-icon"></i>
+                    <div class="org-name">Aloha Healing Center</div>
+                    <div class="org-type">Non-profit</div>
+                </div>
+                <div class="org-option" data-org="business">
+                    <i class="fas fa-building org-icon"></i>
+                    <div class="org-name">Aloha Center LLC</div>
+                    <div class="org-type">Business</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="cart-section">
+            <div class="cart-title">
+                <h5>Cart</h5>
+                <button class="btn btn-sm btn-outline-danger" id="clear-cart-btn">Clear All</button>
+            </div>
+            
+            <div class="cart-items">
+                <!-- Cart items will be dynamically added here -->
+            </div>
+            
+            <div class="summary-section">
+                <div class="summary-row">
+                    <div>Subtotal</div>
+                    <div id="subtotal">$0.00</div>
+                </div>
+                <div class="summary-row">
+                    <div>Tax (4%)</div>
+                    <div id="tax">$0.00</div>
+                </div>
+                <div class="total-row">
+                    <div>Total</div>
+                    <div id="total">$0.00</div>
+                </div>
+            </div>
+            
+            <div class="checkout-actions">
+                <button class="btn btn-primary btn-lg" id="checkout-btn" disabled>
+                    <i class="fas fa-cash-register"></i> Checkout
+                </button>
+                <button class="btn btn-outline-secondary" id="save-for-later-btn" disabled>
+                    <i class="fas fa-save"></i> Save for Later
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gift Card Modal -->
+<div class="modal fade" id="gift-card-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Gift Card Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="gift-card-amount" class="form-label">Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" id="gift-card-amount" min="5" step="0.01">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="gift-card-type" class="form-label">Type</label>
+                    <select class="form-select" id="gift-card-type">
+                        <option value="digital">Digital (Email)</option>
+                        <option value="physical">Physical (Card)</option>
+                    </select>
+                </div>
+                
+                <div id="digital-gift-card-options">
+                    <div class="mb-3">
+                        <label for="recipient-name" class="form-label">Recipient Name</label>
+                        <input type="text" class="form-control" id="recipient-name">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="recipient-email" class="form-label">Recipient Email</label>
+                        <input type="email" class="form-control" id="recipient-email">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="gift-card-message" class="form-label">Personal Message</label>
+                    <textarea class="form-control" id="gift-card-message" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="add-gift-card-btn">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Client Modal -->
+<div class="modal fade" id="new-client-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="client-first-name" class="form-label">First Name</label>
+                        <input type="text" class="form-control" id="client-first-name" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="client-last-name" class="form-label">Last Name</label>
+                        <input type="text" class="form-control" id="client-last-name" required>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="client-email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="client-email" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="client-phone" class="form-label">Phone</label>
+                    <input type="tel" class="form-control" id="client-phone">
+                </div>
+                
+                <div class="mb-3">
+                    <label for="client-address" class="form-label">Address</label>
+                    <input type="text" class="form-control" id="client-address">
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="client-city" class="form-label">City</label>
+                        <input type="text" class="form-control" id="client-city">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="client-state" class="form-label">State</label>
+                        <input type="text" class="form-control" id="client-state">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="client-zip" class="form-label">ZIP Code</label>
+                        <input type="text" class="form-control" id="client-zip">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="client-notes" class="form-label">Notes</label>
+                    <textarea class="form-control" id="client-notes" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="save-client-btn">Save Client</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Package Details Modal -->
+<div class="modal fade" id="package-details-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Package Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="package-name">Package Name</h6>
+                <p class="package-description">Package description goes here.</p>
+                
+                <h6 class="mt-4">Included Services:</h6>
+                <ul class="package-services-list">
+                    <!-- Package services will be added here dynamically -->
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="add-package-btn">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Elements
+        const categoryTabs = document.querySelectorAll('.category-tab');
+        const itemCards = document.querySelectorAll('.item-card');
+        const cartItems = document.querySelector('.cart-items');
+        const clearCartBtn = document.getElementById('clear-cart-btn');
+        const subtotalEl = document.getElementById('subtotal');
+        const taxEl = document.getElementById('tax');
+        const totalEl = document.getElementById('total');
+        const checkoutBtn = document.getElementById('checkout-btn');
+        const saveForLaterBtn = document.getElementById('save-for-later-btn');
+        const giftCardModal = new bootstrap.Modal(document.getElementById('gift-card-modal'));
+        const giftCardTypeSelect = document.getElementById('gift-card-type');
+        const digitalGiftCardOptions = document.getElementById('digital-gift-card-options');
+        const addGiftCardBtn = document.getElementById('add-gift-card-btn');
+        const newClientBtn = document.getElementById('new-client-btn');
+        const newClientModal = new bootstrap.Modal(document.getElementById('new-client-modal'));
+        const saveClientBtn = document.getElementById('save-client-btn');
+        const clientSearchInput = document.getElementById('client-search');
+        const searchResults = document.querySelector('.search-results');
+        const selectedClientDiv = document.querySelector('.selected-client');
+        const clearClientBtn = document.querySelector('.clear-client-btn');
+        const packageDetailsModal = new bootstrap.Modal(document.getElementById('package-details-modal'));
+        const packageName = document.querySelector('.package-name');
+        const packageDescription = document.querySelector('.package-description');
+        const packageServicesList = document.querySelector('.package-services-list');
+        const addPackageBtn = document.getElementById('add-package-btn');
+        const orgOptions = document.querySelectorAll('.org-option');
+        
+        // Variables
+        let cart = [];
+        let selectedClient = null;
+        let selectedPackage = null;
+        let selectedOrg = 'nonprofit'; // Default to non-profit
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Category tabs
+        categoryTabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Remove active class from all tabs
+                categoryTabs.forEach(t => t.classList.remove('active'));
+                
+                // Add active class to clicked tab
+                this.classList.add('active');
+                
+                // Filter items
+                const category = this.dataset.category;
+                
+                itemCards.forEach(card => {
+                    if (category === 'all') {
+                        card.style.display = 'flex';
+                    } else if (card.dataset.category === category || (card.dataset.category === undefined && card.dataset.itemType === category)) {
+                        card.style.display = 'flex';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+        
+        // Item cards
+        itemCards.forEach(card => {
+            card.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                const itemType = this.dataset.itemType;
+                
+                // Handle gift cards
+                if (itemType === 'gift-card') {
+                    handleGiftCard(itemId);
+                    return;
+                }
+                
+                // Handle packages with modal
+                if (itemType === 'package') {
+                    handlePackage(itemId);
+                    return;
+                }
+                
+                // Get item details
+                const itemName = this.querySelector('.item-name').textContent;
+                const itemPrice = parseFloat(this.querySelector('.item-price').textContent.replace('$', ''));
+                
+                // Check if item already in cart
+                const existingItem = cart.find(item => item.id === itemId && item.type === itemType);
+                
+                if (existingItem) {
+                    // Increment quantity
+                    existingItem.quantity++;
+                    // Update display
+                    updateCartItemDisplay(existingItem);
+                } else {
+                    // Add to cart
+                    const newItem = {
+                        id: itemId,
+                        type: itemType,
+                        name: itemName,
+                        price: itemPrice,
+                        quantity: 1
+                    };
+                    
+                    cart.push(newItem);
+                    
+                    // Add to display
+                    addCartItemToDisplay(newItem);
+                }
+                
+                // Update totals
+                updateTotals();
+                
+                // Enable checkout button
+                checkoutBtn.disabled = cart.length === 0;
+                saveForLaterBtn.disabled = cart.length === 0;
+            });
+        });
+        
+        // Handle gift card selection
+        function handleGiftCard(itemId) {
+            // Set default amount based on selected gift card
+            const giftCardAmountInput = document.getElementById('gift-card-amount');
+            
+            if (itemId === 'gift-card-25') {
+                giftCardAmountInput.value = '25.00';
+            } else if (itemId === 'gift-card-50') {
+                giftCardAmountInput.value = '50.00';
+            } else if (itemId === 'gift-card-100') {
+                giftCardAmountInput.value = '100.00';
+            } else {
+                giftCardAmountInput.value = '';
+            }
+            
+            // Show modal
+            giftCardModal.show();
+        }
+        
+        // Handle package selection
+        function handlePackage(packageId) {
+            // Fetch package details
+            // This would normally be an AJAX call to the server
+            // For demo purposes, we'll simulate with mock data
+            
+            const packageData = {
+                id: packageId,
+                name: 'Wellness Package',
+                description: 'Complete wellness package including massage, aromatherapy, and facial treatments.',
+                price: 199.99,
+                services: [
+                    { name: 'Full Body Massage', duration: 60, quantity: 1 },
+                    { name: 'Aromatherapy Session', duration: 30, quantity: 1 },
+                    { name: 'Facial Treatment', duration: 45, quantity: 1 }
+                ]
+            };
+            
+            // Store selected package
+            selectedPackage = packageData;
+            
+            // Populate modal
+            packageName.textContent = packageData.name;
+            packageDescription.textContent = packageData.description;
+            
+            // Clear services list
+            packageServicesList.innerHTML = '';
+            
+            // Add services
+            packageData.services.forEach(service => {
+                const li = document.createElement('li');
+                li.innerHTML = `${service.name} (${service.duration} min) x ${service.quantity}`;
+                packageServicesList.appendChild(li);
+            });
+            
+            // Show modal
+            packageDetailsModal.show();
+        }
+        
+        // Gift card type change
+        giftCardTypeSelect.addEventListener('change', function() {
+            if (this.value === 'digital') {
+                digitalGiftCardOptions.style.display = 'block';
+            } else {
+                digitalGiftCardOptions.style.display = 'none';
+            }
+        });
+        
+        // Add gift card to cart
+        addGiftCardBtn.addEventListener('click', function() {
+            const amount = parseFloat(document.getElementById('gift-card-amount').value);
+            
+            if (isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid amount for the gift card.');
+                return;
+            }
+            
+            const type = giftCardTypeSelect.value;
+            const recipientName = document.getElementById('recipient-name').value;
+            const recipientEmail = document.getElementById('recipient-email').value;
+            const message = document.getElementById('gift-card-message').value;
+            
+            if (type === 'digital' && (!recipientName || !recipientEmail)) {
+                alert('Please enter recipient name and email for digital gift card.');
+                return;
+            }
+            
+            // Add to cart
+            const newItem = {
+                id: 'gift-card-' + Date.now(),
+                type: 'gift-card',
+                name: `Gift Card (${type === 'digital' ? 'Digital' : 'Physical'})`,
+                price: amount,
+                quantity: 1,
+                details: {
+                    type: type,
+                    recipientName: recipientName,
+                    recipientEmail: recipientEmail,
+                    message: message
+                }
+            };
+            
+            cart.push(newItem);
+            
+            // Add to display
+            addCartItemToDisplay(newItem);
+            
+            // Update totals
+            updateTotals();
+            
+            // Enable checkout button
+            checkoutBtn.disabled = cart.length === 0;
+            saveForLaterBtn.disabled = cart.length === 0;
+            
+            // Hide modal
+            giftCardModal.hide();
+        });
+        
+        // Add package to cart
+        addPackageBtn.addEventListener('click', function() {
+            if (!selectedPackage) return;
+            
+            // Add to cart
+            const newItem = {
+                id: selectedPackage.id,
+                type: 'package',
+                name: selectedPackage.name,
+                price: selectedPackage.price,
+                quantity: 1,
+                details: {
+                    description: selectedPackage.description,
+                    services: selectedPackage.services
+                }
+            };
+            
+            cart.push(newItem);
+            
+            // Add to display
+            addCartItemToDisplay(newItem);
+            
+            // Update totals
+            updateTotals();
+            
+            // Enable checkout button
+            checkoutBtn.disabled = cart.length === 0;
+            saveForLaterBtn.disabled = cart.length === 0;
+            
+            // Hide modal
+            packageDetailsModal.hide();
+        });
+        
+        // Clear cart
+        clearCartBtn.addEventListener('click', function() {
+            // Clear cart array
+            cart = [];
+            
+            // Clear display
+            cartItems.innerHTML = '';
+            
+            // Update totals
+            updateTotals();
+            
+            // Disable checkout button
+            checkoutBtn.disabled = true;
+            saveForLaterBtn.disabled = true;
+        });
+        
+        // Client search
+        clientSearchInput.addEventListener('input', function() {
+            const query = this.value.trim();
+            
+            if (query.length < 2) {
+                searchResults.style.display = 'none';
+                return;
+            }
+            
+            // Fetch client search results
+            // This would normally be an AJAX call to the server
+            // For demo purposes, we'll simulate with mock data
+            
+            const results = [
+                { id: 1, firstName: 'John', lastName: 'Doe', email: 'john.doe@example.com', loyaltyPoints: 120 },
+                { id: 2, firstName: 'Jane', lastName: 'Smith', email: 'jane.smith@example.com', loyaltyPoints: 75 },
+                { id: 3, firstName: 'Bob', lastName: 'Johnson', email: 'bob.johnson@example.com', loyaltyPoints: 200 }
+            ].filter(client => {
+                const fullName = `${client.firstName} ${client.lastName}`.toLowerCase();
+                return fullName.includes(query.toLowerCase()) || client.email.toLowerCase().includes(query.toLowerCase());
+            });
+            
+            // Display results
+            searchResults.innerHTML = '';
+            
+            if (results.length === 0) {
+                const noResults = document.createElement('div');
+                noResults.className = 'search-result-item';
+                noResults.textContent = 'No clients found';
+                searchResults.appendChild(noResults);
+            } else {
+                results.forEach(client => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'search-result-item';
+                    resultItem.innerHTML = `
+                        <div><strong>${client.firstName} ${client.lastName}</strong></div>
+                        <div>${client.email}</div>
+                    `;
+                    
+                    resultItem.addEventListener('click', function() {
+                        selectClient(client);
+                        searchResults.style.display = 'none';
+                        clientSearchInput.value = '';
+                    });
+                    
+                    searchResults.appendChild(resultItem);
+                });
+            }
+            
+            searchResults.style.display = 'block';
+        });
+        
+        // Hide search results when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.client-search')) {
+                searchResults.style.display = 'none';
+            }
+        });
+        
+        // New client button
+        newClientBtn.addEventListener('click', function() {
+            newClientModal.show();
+        });
+        
+        // Save client button
+        saveClientBtn.addEventListener('click', function() {
+            const firstName = document.getElementById('client-first-name').value;
+            const lastName = document.getElementById('client-last-name').value;
+            const email = document.getElementById('client-email').value;
+            
+            if (!firstName || !lastName || !email) {
+                alert('Please enter first name, last name, and email.');
+                return;
+            }
+            
+            // Create new client via API
+            const clientData = {
+                firstName: firstName,
+                lastName: lastName,
+                email: email,
+                phone: document.getElementById('client-phone').value,
+                address: document.getElementById('client-address').value,
+                city: document.getElementById('client-city').value,
+                state: document.getElementById('client-state').value,
+                zipCode: document.getElementById('client-zip').value,
+                notes: document.getElementById('client-notes').value
+            };
+            
+            // Send data to API
+            fetch('/api/pos/clients', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(clientData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Select the new client
+                    selectClient(data.client);
+                } else {
+                    alert('Error creating client: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error creating client. Please try again.');
+            });
+            
+            // Hide modal
+            newClientModal.hide();
+            
+            // Clear form
+            document.getElementById('client-first-name').value = '';
+            document.getElementById('client-last-name').value = '';
+            document.getElementById('client-email').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('client-address').value = '';
+            document.getElementById('client-city').value = '';
+            document.getElementById('client-state').value = '';
+            document.getElementById('client-zip').value = '';
+            document.getElementById('client-notes').value = '';
+        });
+        
+        // Clear client button
+        clearClientBtn.addEventListener('click', function() {
+            selectedClient = null;
+            selectedClientDiv.style.display = 'none';
+        });
+        
+        // Select organization for payment processing
+        orgOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                // Remove selected class from all options
+                orgOptions.forEach(opt => opt.classList.remove('selected'));
+                
+                // Add selected class to clicked option
+                this.classList.add('selected');
+                
+                // Update selected organization
+                selectedOrg = this.dataset.org;
+            });
+        });
+        
+        // Select client
+        function selectClient(client) {
+            selectedClient = client;
+            
+            // Update selected client display
+            const clientAvatar = selectedClientDiv.querySelector('.client-avatar');
+            const clientName = selectedClientDiv.querySelector('.client-name');
+            const clientEmail = selectedClientDiv.querySelector('.client-email');
+            const clientLoyalty = selectedClientDiv.querySelector('.client-loyalty span');
+            
+            clientAvatar.textContent = client.firstName[0] + client.lastName[0];
+            clientName.textContent = client.firstName + ' ' + client.lastName;
+            clientEmail.textContent = client.email;
+            clientLoyalty.textContent = client.loyaltyPoints + ' points';
+            
+            selectedClientDiv.style.display = 'flex';
+        }
+        
+        // Add cart item to display
+        function addCartItemToDisplay(item) {
+            const itemEl = document.createElement('div');
+            itemEl.className = 'cart-item';
+            itemEl.dataset.itemId = item.id;
+            itemEl.dataset.itemType = item.type;
+            
+            itemEl.innerHTML = `
+                <div class="cart-item-info">
+                    <div class="cart-item-name">${item.name}</div>
+                    <div class="cart-item-price">$${item.price.toFixed(2)}</div>
+                </div>
+                <div class="cart-item-actions">
+                    <div class="quantity-control">
+                        <button class="quantity-btn minus-btn">-</button>
+                        <input type="text" class="quantity-input" value="${item.quantity}" readonly>
+                        <button class="quantity-btn plus-btn">+</button>
+                    </div>
+                    <button class="remove-item-btn">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            `;
+            
+            // Add event listeners for quantity buttons
+            const minusBtn = itemEl.querySelector('.minus-btn');
+            const plusBtn = itemEl.querySelector('.plus-btn');
+            const removeBtn = itemEl.querySelector('.remove-item-btn');
+            
+            minusBtn.addEventListener('click', function() {
+                updateItemQuantity(item, -1);
+            });
+            
+            plusBtn.addEventListener('click', function() {
+                updateItemQuantity(item, 1);
+            });
+            
+            removeBtn.addEventListener('click', function() {
+                removeItem(item);
+            });
+            
+            cartItems.appendChild(itemEl);
+        }
+        
+        // Update cart item display
+        function updateCartItemDisplay(item) {
+            const itemEl = cartItems.querySelector(`.cart-item[data-item-id="${item.id}"][data-item-type="${item.type}"]`);
+            if (itemEl) {
+                const quantityInput = itemEl.querySelector('.quantity-input');
+                quantityInput.value = item.quantity;
+            }
+        }
+        
+        // Update item quantity
+        function updateItemQuantity(item, change) {
+            item.quantity += change;
+            
+            if (item.quantity <= 0) {
+                removeItem(item);
+            } else {
+                updateCartItemDisplay(item);
+                updateTotals();
+            }
+        }
+        
+        // Remove item from cart
+        function removeItem(item) {
+            // Remove from cart array
+            const index = cart.findIndex(i => i.id === item.id && i.type === item.type);
+            if (index !== -1) {
+                cart.splice(index, 1);
+            }
+            
+            // Remove from display
+            const itemEl = cartItems.querySelector(`.cart-item[data-item-id="${item.id}"][data-item-type="${item.type}"]`);
+            if (itemEl) {
+                itemEl.remove();
+            }
+            
+            // Update totals
+            updateTotals();
+            
+            // Disable checkout button if cart is empty
+            checkoutBtn.disabled = cart.length === 0;
+            saveForLaterBtn.disabled = cart.length === 0;
+        }
+        
+        // Update totals
+        function updateTotals() {
+            const subtotal = cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+            const tax = subtotal * 0.04; // 4% tax
+            const total = subtotal + tax;
+            
+            subtotalEl.textContent = `$${subtotal.toFixed(2)}`;
+            taxEl.textContent = `$${tax.toFixed(2)}`;
+            totalEl.textContent = `$${total.toFixed(2)}`;
+        }
+        
+        // Checkout button
+        checkoutBtn.addEventListener('click', function() {
+            if (cart.length === 0) {
+                alert('Cart is empty');
+                return;
+            }
+            
+            if (!selectedClient) {
+                alert('Please select a client first');
+                return;
+            }
+            
+            // Create a post request to process the checkout with organization
+            fetch('/pos/checkout_with_org', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    clientId: selectedClient.id,
+                    items: cart,
+                    orgType: selectedOrg,
+                    paymentMethod: 'pending',
+                    notes: 'Created from POS'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    alert('Error processing checkout: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error processing checkout. Please try again.');
+            });
+        });
+        
+        // Save for later button
+        saveForLaterBtn.addEventListener('click', function() {
+            if (cart.length === 0) {
+                alert('Cart is empty');
+                return;
+            }
+            
+            if (!selectedClient) {
+                alert('Please select a client first');
+                return;
+            }
+            
+            // Save cart for later
+            // This would normally be an AJAX call to the server
+            alert('Cart saved for later');
+        });
+    });
+</script>
+{% endblock %}

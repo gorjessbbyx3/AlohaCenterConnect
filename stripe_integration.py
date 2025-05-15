@@ -17,19 +17,48 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Stripe API Configuration
-STRIPE_API_KEY = os.environ.get('STRIPE_SECRET_KEY')
-STRIPE_PUBLISHABLE_KEY = 'pk_live_51RDuppBawBytiTLlAivvwNobT983NjlAYNkjfbjc5imY7rutc62FDSVupTsKIfs2OCFp8CXTYZahe3rZZpfWrknM00laxQXsuF'
+STRIPE_API_KEYS = {
+    'nonprofit': os.environ.get('STRIPE_SECRET_KEY'),  # Aloha Healing Center (non-profit)
+    'business': os.environ.get('STRIPE_SECRET_KEY_BUSINESS')  # Aloha Center LLC (business)
+}
 
-# Set the API key for all Stripe operations
-stripe.api_key = STRIPE_API_KEY
+# Publishable keys for different organizations
+STRIPE_PUBLISHABLE_KEYS = {
+    'nonprofit': 'pk_live_51RDuppBawBytiTLlAivvwNobT983NjlAYNkjfbjc5imY7rutc62FDSVupTsKIfs2OCFp8CXTYZahe3rZZpfWrknM00laxQXsuF',  # Aloha Healing Center (non-profit)
+    'business': 'pk_live_51ROc2tPhQqJi10bIk3zBfHvZqBG8K3vzNieOt9OHmwZyKbXhzhPR1XUPfLemvvXIQfdpi2MWyto5f85vqUO7bzVl00esK974DL'   # Aloha Center LLC (business)
+}
 
-def get_api_key():
-    """Get the Stripe API key from environment variables."""
-    return STRIPE_API_KEY
+# Default to non-profit key if not specified
+DEFAULT_ORGANIZATION = 'nonprofit'
+
+# Set the default API key for server-side Stripe operations
+stripe.api_key = STRIPE_API_KEYS[DEFAULT_ORGANIZATION]
+
+def get_api_key(organization_type=None):
+    """
+    Get the Stripe API key for the specified organization type.
     
-def get_publishable_key():
-    """Get the Stripe publishable key."""
-    return STRIPE_PUBLISHABLE_KEY
+    Args:
+        organization_type (str): 'nonprofit' or 'business'
+        
+    Returns:
+        str: Stripe API key
+    """
+    org_type = organization_type or DEFAULT_ORGANIZATION
+    return STRIPE_API_KEYS.get(org_type, STRIPE_API_KEYS[DEFAULT_ORGANIZATION])
+    
+def get_publishable_key(organization_type=None):
+    """
+    Get the Stripe publishable key for the specified organization type.
+    
+    Args:
+        organization_type (str): 'nonprofit' or 'business'
+        
+    Returns:
+        str: Stripe publishable key
+    """
+    org_type = organization_type or DEFAULT_ORGANIZATION
+    return STRIPE_PUBLISHABLE_KEYS.get(org_type, STRIPE_PUBLISHABLE_KEYS[DEFAULT_ORGANIZATION])
 
 def verify_stripe_credentials():
     """Verify that the Stripe API credentials are valid."""
@@ -43,7 +72,7 @@ def verify_stripe_credentials():
         logger.error(f"Error verifying Stripe credentials: {str(e)}")
         return False
 
-def create_payment_intent(amount, currency='usd', description=None, metadata=None):
+def create_payment_intent(amount, currency='usd', description=None, metadata=None, organization_type=None):
     """
     Create a payment intent for processing payments.
     
@@ -52,16 +81,22 @@ def create_payment_intent(amount, currency='usd', description=None, metadata=Non
         currency (str): Three-letter ISO currency code (default: 'usd')
         description (str): Description of the payment
         metadata (dict): Additional metadata for the payment
+        organization_type (str): 'nonprofit' or 'business' to determine which Stripe account to use
         
     Returns:
         dict: Created payment intent object
     """
     try:
+        # Use the appropriate API key based on organization type
+        api_key = get_api_key(organization_type)
+        
+        # Create the payment intent
         intent = stripe.PaymentIntent.create(
             amount=amount,
             currency=currency,
             description=description,
-            metadata=metadata or {}
+            metadata=metadata or {},
+            api_key=api_key
         )
         return {'success': True, 'intent': intent}
     except Exception as e:

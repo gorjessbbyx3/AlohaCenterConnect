@@ -24,6 +24,109 @@ from api_routes import api
 # Register API blueprint
 app.register_blueprint(api)
 
+# Checkout routes
+@app.route('/checkout/<int:client_id>', methods=['GET'])
+@app.route('/checkout/<int:client_id>/<org_type>', methods=['GET'])
+@login_required
+def client_checkout(client_id, org_type='nonprofit'):
+    """
+    Render checkout page for a client.
+    
+    Args:
+        client_id (int): Client ID
+        org_type (str): Organization type ('nonprofit' or 'business')
+    """
+    # Get client info
+    client = Client.query.get_or_404(client_id)
+    
+    # Get items to check out (could be from cart or appointment)
+    # For demo purposes, we'll use sample data
+    items = []
+    subtotal = 0
+    
+    # Get appointment items if specified in query string
+    appointment_id = request.args.get('appointment_id')
+    if appointment_id:
+        # Get appointment services
+        appointment = Appointment.query.get(appointment_id)
+        if appointment:
+            items = [
+                {
+                    'id': svc.service_id,
+                    'name': svc.service.name,
+                    'type': 'service',
+                    'quantity': 1,
+                    'price': svc.price
+                }
+                for svc in appointment.appointment_services
+            ]
+    else:
+        # Sample items for demo
+        items = [
+            {
+                'id': 1,
+                'name': 'Massage Therapy',
+                'type': 'service',
+                'quantity': 1,
+                'price': 85.00
+            },
+            {
+                'id': 2,
+                'name': 'Aromatherapy',
+                'type': 'addon',
+                'quantity': 1,
+                'price': 15.00
+            }
+        ]
+    
+    # Calculate subtotal
+    subtotal = sum(item['price'] * item['quantity'] for item in items)
+    
+    # Calculate tax
+    tax_rate = 0.04  # 4% tax rate
+    tax = subtotal * tax_rate
+    
+    # Calculate total
+    total = subtotal + tax
+    
+    # Available add-ons
+    addons = [
+        {
+            'id': 3,
+            'name': 'Hot Stone Treatment',
+            'price': 25.00
+        },
+        {
+            'id': 4,
+            'name': 'Essential Oil Blend',
+            'price': 12.00
+        },
+        {
+            'id': 5,
+            'name': 'Cupping Therapy',
+            'price': 35.00
+        },
+        {
+            'id': 6,
+            'name': 'Foot Scrub',
+            'price': 18.00
+        }
+    ]
+    
+    # Get Stripe publishable key for the organization type
+    stripe_publishable_key = stripe_integration.get_publishable_key(org_type)
+    
+    return render_template('checkout.html',
+                          client=client,
+                          items=items,
+                          addons=addons,
+                          subtotal=subtotal,
+                          tax_rate=tax_rate,
+                          tax=tax,
+                          total=total,
+                          stripe_publishable_key=stripe_publishable_key,
+                          org_type=org_type)
+
 # Routes for authentication
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -634,7 +737,7 @@ def pos():
 
 @app.route('/pos/checkout', methods=['POST'])
 @login_required
-def checkout():
+def pos_checkout():
     try:
         data = request.json
         
