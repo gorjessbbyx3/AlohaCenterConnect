@@ -50,6 +50,26 @@ body {
     font-family: 'Helvetica Neue', Arial, sans-serif;
 }
 
+.dashboard-tile-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--meevo-text);
+  margin: 0;
+}
+
+.dashboard-tile {
+  background-color: var(--meevo-card);
+  color: var(--meevo-text);
+}
+
+.dashboard-tile-content, 
+.dashboard-tile-header, 
+.dashboard-tile-footer,
+.dashboard-tile-icon,
+.dashboard-tile-title {
+  color: var(--meevo-text);
+}
+
 .dashboard-tile {
   background: var(--meevo-primary);
   color: white;
@@ -125,12 +145,6 @@ body {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1.5rem;
-}
-
-.dashboard-tile-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--meevo-text);
 }
 
 .dashboard-tile-icon {
@@ -218,13 +232,6 @@ body {
   margin-bottom: 15px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--gray-200);
-}
-
-.dashboard-tile-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--primary-color);
-  margin: 0;
 }
 
 .dashboard-tile-icon {
