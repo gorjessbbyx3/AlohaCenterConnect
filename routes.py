@@ -17,6 +17,7 @@ from models import (
     GrantTestimonial, IntakeForm, Notification
 )
 from utils import calculate_tax, format_currency, send_notification, generate_gift_card_code
+import calendly_integration
 
 # Routes for authentication
 @app.route('/login', methods=['GET', 'POST'])
@@ -1301,4 +1302,221 @@ def init_db():
     except Exception as e:
         db.session.rollback()
         logging.error(f"Error initializing database: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+        
+# Calendly integration routes
+@app.route('/calendly/webhook-events', methods=['POST'])
+def handle_calendly_webhook():
+    """Handle Calendly webhook events"""
+    try:
+        # Verify webhook signature if available
+        payload = request.json
+        
+        if not payload:
+            return jsonify({'success': False, 'error': 'Invalid webhook data'}), 400
+        
+        # Process the webhook event
+        result = calendly_integration.handle_webhook_event(payload)
+        
+        if result.get('success'):
+            return jsonify({'success': True, 'message': result.get('message', 'Webhook processed successfully')})
+        else:
+            return jsonify({'success': False, 'error': result.get('error', 'Unknown error')}), 500
+    
+    except Exception as e:
+        logging.error(f"Error processing Calendly webhook: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/calendly/sync', methods=['POST'])
+@login_required
+def sync_calendly_events():
+    """Manually trigger a sync of Calendly events"""
+    try:
+        days_back = int(request.form.get('days_back', 7))
+        days_forward = int(request.form.get('days_forward', 30))
+        
+        result = calendly_integration.sync_calendly_events(days_back, days_forward)
+        
+        if result.get('success'):
+            flash(result.get('message', 'Successfully synced events from Calendly'), 'success')
+        else:
+            flash(f"Failed to sync Calendly events: {result.get('error', 'Unknown error')}", 'error')
+            
+        return redirect(url_for('settings'))
+    
+    except Exception as e:
+        logging.error(f"Error syncing Calendly events: {str(e)}")
+        flash(f"Error syncing Calendly events: {str(e)}", 'error')
+        return redirect(url_for('settings'))
+
+@app.route('/settings/calendly', methods=['GET'])
+@login_required
+def calendly_settings():
+    """Calendly integration settings page"""
+    return render_template('calendly_settings.html')
+
+@app.route('/settings/calendly/save', methods=['POST'])
+@login_required
+def save_calendly_settings():
+    """Save Calendly API settings"""
+    try:
+        api_key = request.form.get('api_key')
+        user_uri = request.form.get('user_uri')
+        
+        # Save settings to environment variables or database
+        # This is a simplified example - you may want to use a more secure method
+        os.environ['CALENDLY_API_KEY'] = api_key
+        os.environ['CALENDLY_USER'] = user_uri
+        
+        # Verify credentials and set up integration
+        if calendly_integration.setup_calendly_integration():
+            flash('Calendly integration set up successfully', 'success')
+        else:
+            flash('Failed to verify Calendly credentials', 'error')
+        
+        return redirect(url_for('calendly_settings'))
+    
+    except Exception as e:
+        logging.error(f"Error saving Calendly settings: {str(e)}")
+        flash(f"Error saving Calendly settings: {str(e)}", 'error')
+        return redirect(url_for('calendly_settings'))
+
+# Appointment drag and drop routes
+@app.route('/appointments/move', methods=['POST'])
+@login_required
+def move_appointment():
+    """Move an appointment to a new time/room"""
+    try:
+        data = request.json
+        appointment_id = data.get('appointment_id')
+        new_start_time = data.get('start_time')
+        new_end_time = data.get('end_time')
+        new_room_id = data.get('room_id')
+        
+        if not appointment_id or not new_start_time:
+            return jsonify({'success': False, 'error': 'Missing required parameters'}), 400
+        
+        # Parse the datetime strings
+        start_time = parser.parse(new_start_time)
+        end_time = parser.parse(new_end_time) if new_end_time else None
+        
+        # Get the appointment
+        appointment = Appointment.query.get_or_404(appointment_id)
+        
+        # Calculate duration if end_time not provided
+        if not end_time:
+            duration = appointment.end_time - appointment.start_time
+            end_time = start_time + duration
+        
+        # Check for conflicts if room_id provided
+        if new_room_id:
+            conflicting_appointment = Appointment.query.filter(
+                Appointment.room_id == new_room_id,
+                Appointment.id != appointment_id,
+                Appointment.status.in_(['scheduled', 'checked-in']),
+                db.or_(
+                    # Appointment starts during the requested time slot
+                    db.and_(
+                        Appointment.start_time >= start_time,
+                        Appointment.start_time < end_time
+                    ),
+                    # Appointment ends during the requested time slot
+                    db.and_(
+                        Appointment.end_time > start_time,
+                        Appointment.end_time <= end_time
+                    ),
+                    # Appointment spans the entire requested time slot
+                    db.and_(
+                        Appointment.start_time <= start_time,
+                        Appointment.end_time >= end_time
+                    )
+                )
+            ).first()
+            
+            if conflicting_appointment:
+                return jsonify({
+                    'success': False, 
+                    'error': 'Time slot is already booked',
+                    'conflict': {
+                        'id': conflicting_appointment.id,
+                        'client': f"{conflicting_appointment.client.first_name} {conflicting_appointment.client.last_name}",
+                        'start_time': conflicting_appointment.start_time.isoformat(),
+                        'end_time': conflicting_appointment.end_time.isoformat()
+                    }
+                }), 409
+        
+        # Update the appointment
+        appointment.start_time = start_time
+        appointment.end_time = end_time
+        
+        if new_room_id:
+            appointment.room_id = new_room_id
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'appointment': {
+                'id': appointment.id,
+                'start_time': appointment.start_time.isoformat(),
+                'end_time': appointment.end_time.isoformat(),
+                'room_id': appointment.room_id
+            }
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error moving appointment: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/rooms/status', methods=['GET'])
+@login_required
+def get_room_status():
+    """Get the current status of all rooms"""
+    try:
+        rooms = Room.query.filter_by(is_active=True).all()
+        now = datetime.now()
+        
+        room_status = []
+        for room in rooms:
+            # Check if room is currently occupied
+            current_appointment = Appointment.query.filter(
+                Appointment.room_id == room.id,
+                Appointment.start_time <= now,
+                Appointment.end_time >= now,
+                Appointment.status.in_(['scheduled', 'checked-in'])
+            ).first()
+            
+            # Get upcoming appointments for the day
+            today_start = datetime.combine(now.date(), datetime.min.time())
+            today_end = datetime.combine(now.date(), datetime.max.time())
+            
+            upcoming_appointments = Appointment.query.filter(
+                Appointment.room_id == room.id,
+                Appointment.start_time >= now,
+                Appointment.start_time <= today_end,
+                Appointment.status.in_(['scheduled', 'checked-in'])
+            ).order_by(Appointment.start_time).all()
+            
+            room_status.append({
+                'id': room.id,
+                'name': room.name,
+                'is_occupied': current_appointment is not None,
+                'current_appointment': {
+                    'id': current_appointment.id,
+                    'client_name': f"{current_appointment.client.first_name} {current_appointment.client.last_name}",
+                    'end_time': current_appointment.end_time.isoformat()
+                } if current_appointment else None,
+                'upcoming_appointments': [{
+                    'id': appt.id,
+                    'client_name': f"{appt.client.first_name} {appt.client.last_name}",
+                    'start_time': appt.start_time.isoformat(),
+                    'end_time': appt.end_time.isoformat()
+                } for appt in upcoming_appointments[:3]]  # Limit to next 3 appointments
+            })
+        
+        return jsonify({'success': True, 'rooms': room_status})
+    
+    except Exception as e:
+        logging.error(f"Error getting room status: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500

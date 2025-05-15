@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}Calendly Settings - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .settings-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .settings-card {
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .settings-header {
+        border-bottom: 1px solid #f1f1f1;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .settings-section {
+        margin-bottom: 30px;
+    }
+    
+    .settings-title {
+        font-size: 1.5rem;
+        margin: 0;
+    }
+    
+    .settings-description {
+        color: #6c757d;
+        margin-bottom: 20px;
+    }
+    
+    .help-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    
+    .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.875rem;
+    }
+    
+    .status-connected {
+        background-color: rgba(40, 167, 69, 0.1);
+        color: #28a745;
+    }
+    
+    .status-disconnected {
+        background-color: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="terminal-header">
+        <div class="terminal-button terminal-close"></div>
+        <div class="terminal-button terminal-minimize"></div>
+        <div class="terminal-button terminal-maximize"></div>
+        <div class="terminal-title">aloha-center ~ calendly-settings</div>
+    </div>
+    
+    <div class="settings-card">
+        <div class="settings-header">
+            <h2 class="settings-title">Calendly Integration</h2>
+            <div class="status-indicator {% if calendly_connected %}status-connected{% else %}status-disconnected{% endif %}">
+                <i class="fas {% if calendly_connected %}fa-check-circle{% else %}fa-times-circle{% endif %}"></i>
+                <span>{% if calendly_connected %}Connected{% else %}Disconnected{% endif %}</span>
+            </div>
+        </div>
+        
+        <div class="settings-description">
+            Connect your Calendly account to automatically sync appointments and manage your schedule.
+        </div>
+        
+        <div class="settings-section">
+            <form action="{{ url_for('save_calendly_settings') }}" method="POST">
+                <div class="mb-3">
+                    <label for="api_key" class="form-label">Calendly API Key</label>
+                    <input type="password" class="form-control" id="api_key" name="api_key" value="{{ calendly_api_key|default('', true) }}" required>
+                    <div class="help-text">
+                        <i class="fas fa-info-circle"></i> 
+                        Find your API key in your Calendly account settings under "Integrations" > "API & Webhooks".
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="user_uri" class="form-label">Calendly User URI</label>
+                    <input type="text" class="form-control" id="user_uri" name="user_uri" value="{{ calendly_user|default('', true) }}" required>
+                    <div class="help-text">
+                        <i class="fas fa-info-circle"></i>
+                        This is your Calendly user URI, in the format: <code>https://api.calendly.com/users/YOUR_USER_ID</code>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Settings
+                    </button>
+                    
+                    <div>
+                        <button type="button" class="btn btn-outline-secondary me-2" data-bs-toggle="modal" data-bs-target="#test-connection-modal">
+                            <i class="fas fa-plug"></i> Test Connection
+                        </button>
+                        
+                        <a href="{{ url_for('sync_calendly_events') }}" class="btn btn-outline-secondary" onclick="event.preventDefault(); document.getElementById('sync-form').submit();">
+                            <i class="fas fa-sync-alt"></i> Sync Now
+                        </a>
+                        <form id="sync-form" action="{{ url_for('sync_calendly_events') }}" method="POST" style="display: none;">
+                            <input type="hidden" name="days_back" value="7">
+                            <input type="hidden" name="days_forward" value="30">
+                        </form>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="settings-card">
+        <div class="settings-header">
+            <h3 class="settings-title">Sync Settings</h3>
+        </div>
+        
+        <div class="settings-section">
+            <form action="{{ url_for('sync_calendly_events') }}" method="POST">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="days_back" class="form-label">Days Back</label>
+                            <input type="number" class="form-control" id="days_back" name="days_back" value="7" min="1" max="30">
+                            <div class="help-text">
+                                Number of days in the past to sync events from.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="days_forward" class="form-label">Days Forward</label>
+                            <input type="number" class="form-control" id="days_forward" name="days_forward" value="30" min="1" max="90">
+                            <div class="help-text">
+                                Number of days in the future to sync events to.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sync-alt"></i> Sync Events
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="settings-card">
+        <div class="settings-header">
+            <h3 class="settings-title">Webhook Configuration</h3>
+        </div>
+        
+        <div class="settings-description">
+            Webhooks allow real-time synchronization of appointments when they are booked or canceled in Calendly.
+        </div>
+        
+        <div class="settings-section">
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i>
+                Your webhook URL: <code>{{ request.url_root }}calendly/webhook-events</code>
+            </div>
+            
+            <p>
+                When properly configured, new appointments and cancellations in Calendly will be automatically synced to your system in real-time.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Test Connection Modal -->
+<div class="modal fade" id="test-connection-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Test Calendly Connection</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Testing connection...</span>
+                    </div>
+                    <p class="mt-3">Testing connection to Calendly...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Test connection button functionality
+        const testConnectionBtn = document.querySelector('[data-bs-target="#test-connection-modal"]');
+        if (testConnectionBtn) {
+            testConnectionBtn.addEventListener('click', function() {
+                const apiKey = document.getElementById('api_key').value;
+                const userUri = document.getElementById('user_uri').value;
+                
+                if (!apiKey || !userUri) {
+                    alert('Please enter your Calendly API key and User URI first.');
+                    return;
+                }
+                
+                const modal = document.getElementById('test-connection-modal');
+                const modalBody = modal.querySelector('.modal-body');
+                
+                // Test the connection
+                fetch('/calendly/test-connection', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        api_key: apiKey,
+                        user_uri: userUri
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        modalBody.innerHTML = `
+                            <div class="text-center py-4">
+                                <div class="d-inline-block p-3 rounded-circle bg-success bg-opacity-10 mb-3">
+                                    <i class="fas fa-check-circle fa-3x text-success"></i>
+                                </div>
+                                <h4>Connection Successful!</h4>
+                                <p>Your Calendly account is successfully connected.</p>
+                            </div>
+                        `;
+                    } else {
+                        modalBody.innerHTML = `
+                            <div class="text-center py-4">
+                                <div class="d-inline-block p-3 rounded-circle bg-danger bg-opacity-10 mb-3">
+                                    <i class="fas fa-times-circle fa-3x text-danger"></i>
+                                </div>
+                                <h4>Connection Failed</h4>
+                                <p>${data.error || 'Could not connect to Calendly with the provided credentials.'}</p>
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error testing connection:', error);
+                    modalBody.innerHTML = `
+                        <div class="text-center py-4">
+                            <div class="d-inline-block p-3 rounded-circle bg-danger bg-opacity-10 mb-3">
+                                <i class="fas fa-times-circle fa-3x text-danger"></i>
+                            </div>
+                            <h4>Connection Failed</h4>
+                            <p>An error occurred while testing the connection. Please try again.</p>
+                        </div>
+                    `;
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

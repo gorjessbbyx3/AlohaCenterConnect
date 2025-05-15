@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initAppointmentDetails();
     initAppointmentForm();
     handleTimeIndicator();
+    initDragAndDrop();
 });
 
 // Initialize the date picker for the calendar
