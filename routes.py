@@ -1,0 +1,1304 @@
+from datetime import datetime, timedelta
+import json
+import os
+import logging
+import uuid
+import requests
+from flask import render_template, request, redirect, url_for, flash, jsonify, session
+from flask_login import login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash
+from dateutil import parser
+
+from app import app, db
+from models import (
+    User, Client, Pet, ServiceCategory, Service, Package, PackageService,
+    Room, Appointment, AppointmentService, Transaction, TransactionItem,
+    GiftCard, GiftCardTransaction, Grant, GrantGoal, GrantAccomplishment,
+    GrantTestimonial, IntakeForm, Notification
+)
+from utils import calculate_tax, format_currency, send_notification, generate_gift_card_code
+
+# Routes for authentication
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        user = User.query.filter_by(username=username).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            next_page = request.args.get('next')
+            return redirect(next_page or url_for('dashboard'))
+        else:
+            flash('Invalid username or password', 'error')
+    
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('login'))
+
+# Dashboard route
+@app.route('/')
+@login_required
+def dashboard():
+    # Get upcoming appointments
+    upcoming_appointments = Appointment.query.filter(
+        Appointment.start_time >= datetime.now(),
+        Appointment.status.in_(['scheduled', 'checked-in'])
+    ).order_by(Appointment.start_time).limit(5).all()
+    
+    # Get room status
+    rooms = Room.query.filter_by(is_active=True).all()
+    room_status = []
+    
+    for room in rooms:
+        current_appointment = Appointment.query.filter(
+            Appointment.room_id == room.id,
+            Appointment.start_time <= datetime.now(),
+            Appointment.end_time >= datetime.now(),
+            Appointment.status.in_(['scheduled', 'checked-in'])
+        ).first()
+        
+        room_status.append({
+            'room': room,
+            'current_appointment': current_appointment
+        })
+    
+    # Get unread notifications
+    notifications = Notification.query.filter_by(
+        user_id=current_user.id, 
+        is_read=False
+    ).order_by(Notification.created_at.desc()).limit(5).all()
+    
+    # Get active grants
+    active_grants = Grant.query.filter_by(status='active').all()
+    
+    # Get today's appointments
+    today = datetime.now().date()
+    today_start = datetime.combine(today, datetime.min.time())
+    today_end = datetime.combine(today, datetime.max.time())
+    
+    today_appointments = Appointment.query.filter(
+        Appointment.start_time >= today_start,
+        Appointment.start_time <= today_end
+    ).order_by(Appointment.start_time).all()
+    
+    # Get services and packages
+    services = Service.query.filter_by(is_active=True).all()
+    packages = Package.query.filter_by(is_active=True).all()
+    
+    return render_template(
+        'dashboard.html',
+        upcoming_appointments=upcoming_appointments,
+        room_status=room_status,
+        notifications=notifications,
+        active_grants=active_grants,
+        today_appointments=today_appointments,
+        services=services,
+        packages=packages
+    )
+
+# Appointment routes
+@app.route('/appointments')
+@login_required
+def appointments():
+    start_date = request.args.get('start_date', datetime.now().date().isoformat())
+    end_date = request.args.get('end_date', (datetime.now() + timedelta(days=7)).date().isoformat())
+    
+    try:
+        start_date = parser.parse(start_date).date()
+        end_date = parser.parse(end_date).date()
+    except:
+        start_date = datetime.now().date()
+        end_date = (datetime.now() + timedelta(days=7)).date()
+    
+    start = datetime.combine(start_date, datetime.min.time())
+    end = datetime.combine(end_date, datetime.max.time())
+    
+    appointments = Appointment.query.filter(
+        Appointment.start_time >= start,
+        Appointment.start_time <= end
+    ).order_by(Appointment.start_time).all()
+    
+    rooms = Room.query.filter_by(is_active=True).all()
+    clients = Client.query.all()
+    services = Service.query.filter_by(is_active=True).all()
+    
+    return render_template(
+        'appointments.html',
+        appointments=appointments,
+        rooms=rooms,
+        clients=clients,
+        services=services,
+        start_date=start_date.isoformat(),
+        end_date=end_date.isoformat()
+    )
+
+@app.route('/appointments/<int:appointment_id>')
+@login_required
+def appointment_details(appointment_id):
+    appointment = Appointment.query.get_or_404(appointment_id)
+    services = Service.query.filter_by(is_active=True).all()
+    
+    return jsonify({
+        'id': appointment.id,
+        'client': {
+            'id': appointment.client.id,
+            'name': f"{appointment.client.first_name} {appointment.client.last_name}",
+            'email': appointment.client.email,
+            'phone': appointment.client.phone
+        },
+        'room': appointment.room.name if appointment.room else None,
+        'start_time': appointment.start_time.isoformat(),
+        'end_time': appointment.end_time.isoformat(),
+        'status': appointment.status,
+        'notes': appointment.notes,
+        'services': [{
+            'id': s.service.id,
+            'name': s.service.name,
+            'price': s.price,
+            'is_addon': s.is_addon
+        } for s in appointment.appointment_services]
+    })
+
+@app.route('/appointments/create', methods=['POST'])
+@login_required
+def create_appointment():
+    try:
+        data = request.json
+        
+        client_id = data.get('client_id')
+        room_id = data.get('room_id')
+        start_time = parser.parse(data.get('start_time'))
+        end_time = parser.parse(data.get('end_time'))
+        service_ids = data.get('service_ids', [])
+        notes = data.get('notes', '')
+        
+        # Create the appointment
+        appointment = Appointment(
+            client_id=client_id,
+            room_id=room_id,
+            staff_id=current_user.id,
+            start_time=start_time,
+            end_time=end_time,
+            notes=notes
+        )
+        
+        db.session.add(appointment)
+        db.session.flush()  # Get the appointment ID without committing
+        
+        # Add services to the appointment
+        for service_id in service_ids:
+            service = Service.query.get(service_id)
+            if service:
+                app_service = AppointmentService(
+                    appointment_id=appointment.id,
+                    service_id=service.id,
+                    price=service.price,
+                    is_addon=False
+                )
+                db.session.add(app_service)
+        
+        db.session.commit()
+        
+        # Create notification for new appointment
+        client = Client.query.get(client_id)
+        notification_message = f"New appointment created for {client.first_name} {client.last_name} on {start_time.strftime('%Y-%m-%d %H:%M')}"
+        send_notification("appointment", "New Appointment", notification_message, appointment.id)
+        
+        return jsonify({'success': True, 'appointment_id': appointment.id})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/appointments/<int:appointment_id>/update', methods=['POST'])
+@login_required
+def update_appointment(appointment_id):
+    try:
+        appointment = Appointment.query.get_or_404(appointment_id)
+        data = request.json
+        
+        if 'room_id' in data:
+            appointment.room_id = data['room_id']
+            
+        if 'start_time' in data:
+            appointment.start_time = parser.parse(data['start_time'])
+            
+        if 'end_time' in data:
+            appointment.end_time = parser.parse(data['end_time'])
+            
+        if 'status' in data:
+            appointment.status = data['status']
+            
+        if 'notes' in data:
+            appointment.notes = data['notes']
+            
+        db.session.commit()
+        
+        # Create notification for updated appointment
+        if 'status' in data and data['status'] != appointment.status:
+            client = Client.query.get(appointment.client_id)
+            notification_message = f"Appointment for {client.first_name} {client.last_name} has been updated to {data['status']}"
+            send_notification("appointment", "Appointment Updated", notification_message, appointment.id)
+        
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/appointments/<int:appointment_id>/check-in', methods=['POST'])
+@login_required
+def check_in_appointment(appointment_id):
+    try:
+        appointment = Appointment.query.get_or_404(appointment_id)
+        appointment.status = 'checked-in'
+        db.session.commit()
+        
+        # Create notification for check-in
+        client = Client.query.get(appointment.client_id)
+        notification_message = f"{client.first_name} {client.last_name} has checked in for their appointment"
+        send_notification("appointment", "Client Check-in", notification_message, appointment.id)
+        
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/appointments/<int:appointment_id>/add-service', methods=['POST'])
+@login_required
+def add_appointment_service(appointment_id):
+    try:
+        appointment = Appointment.query.get_or_404(appointment_id)
+        data = request.json
+        
+        service_id = data.get('service_id')
+        service = Service.query.get_or_404(service_id)
+        
+        # Add the service as an add-on
+        app_service = AppointmentService(
+            appointment_id=appointment.id,
+            service_id=service.id,
+            price=service.price,
+            is_addon=True
+        )
+        
+        db.session.add(app_service)
+        db.session.commit()
+        
+        # Update appointment end time if needed
+        current_end = appointment.end_time
+        new_end = current_end + timedelta(minutes=service.duration)
+        
+        # Check if this conflicts with other appointments in the same room
+        next_appointment = Appointment.query.filter(
+            Appointment.room_id == appointment.room_id,
+            Appointment.start_time > current_end,
+            Appointment.start_time < new_end,
+            Appointment.id != appointment.id
+        ).first()
+        
+        if not next_appointment:
+            appointment.end_time = new_end
+            db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'service': {
+                'id': service.id,
+                'name': service.name,
+                'price': service.price
+            }
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# Client routes
+@app.route('/clients')
+@login_required
+def clients():
+    clients_list = Client.query.order_by(Client.last_name, Client.first_name).all()
+    return render_template('clients.html', clients=clients_list)
+
+@app.route('/clients/<int:client_id>')
+@login_required
+def client_profile(client_id):
+    client = Client.query.get_or_404(client_id)
+    pets = Pet.query.filter_by(client_id=client_id).all()
+    
+    # Get client's appointments
+    appointments = Appointment.query.filter_by(client_id=client_id).order_by(Appointment.start_time.desc()).all()
+    
+    # Get client's transactions
+    transactions = Transaction.query.filter_by(client_id=client_id).order_by(Transaction.transaction_date.desc()).all()
+    
+    # Get client's intake forms
+    intake_forms = IntakeForm.query.filter_by(client_id=client_id).all()
+    
+    return render_template(
+        'client_profile.html',
+        client=client,
+        pets=pets,
+        appointments=appointments,
+        transactions=transactions,
+        intake_forms=intake_forms
+    )
+
+@app.route('/clients/create', methods=['POST'])
+@login_required
+def create_client():
+    try:
+        first_name = request.form.get('first_name')
+        last_name = request.form.get('last_name')
+        email = request.form.get('email')
+        phone = request.form.get('phone')
+        address = request.form.get('address')
+        city = request.form.get('city')
+        state = request.form.get('state')
+        zip_code = request.form.get('zip_code')
+        notes = request.form.get('notes')
+        
+        # Check if client with email already exists
+        existing_client = Client.query.filter_by(email=email).first()
+        if existing_client:
+            flash('A client with this email already exists', 'error')
+            return redirect(url_for('clients'))
+        
+        client = Client(
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            phone=phone,
+            address=address,
+            city=city,
+            state=state,
+            zip_code=zip_code,
+            notes=notes
+        )
+        
+        db.session.add(client)
+        db.session.commit()
+        
+        flash('Client added successfully', 'success')
+        return redirect(url_for('client_profile', client_id=client.id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating client: {str(e)}', 'error')
+        return redirect(url_for('clients'))
+
+@app.route('/clients/<int:client_id>/update', methods=['POST'])
+@login_required
+def update_client(client_id):
+    try:
+        client = Client.query.get_or_404(client_id)
+        
+        client.first_name = request.form.get('first_name')
+        client.last_name = request.form.get('last_name')
+        client.email = request.form.get('email')
+        client.phone = request.form.get('phone')
+        client.address = request.form.get('address')
+        client.city = request.form.get('city')
+        client.state = request.form.get('state')
+        client.zip_code = request.form.get('zip_code')
+        client.notes = request.form.get('notes')
+        
+        db.session.commit()
+        
+        flash('Client updated successfully', 'success')
+        return redirect(url_for('client_profile', client_id=client.id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error updating client: {str(e)}', 'error')
+        return redirect(url_for('client_profile', client_id=client_id))
+
+@app.route('/clients/<int:client_id>/add-pet', methods=['POST'])
+@login_required
+def add_client_pet(client_id):
+    try:
+        client = Client.query.get_or_404(client_id)
+        
+        name = request.form.get('name')
+        species = request.form.get('species')
+        breed = request.form.get('breed')
+        age = request.form.get('age')
+        notes = request.form.get('notes')
+        
+        pet = Pet(
+            client_id=client.id,
+            name=name,
+            species=species,
+            breed=breed,
+            age=age,
+            notes=notes
+        )
+        
+        db.session.add(pet)
+        db.session.commit()
+        
+        flash('Pet added successfully', 'success')
+        return redirect(url_for('client_profile', client_id=client.id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error adding pet: {str(e)}', 'error')
+        return redirect(url_for('client_profile', client_id=client_id))
+
+@app.route('/clients/<int:client_id>/intake-form', methods=['POST'])
+@login_required
+def add_intake_form(client_id):
+    try:
+        client = Client.query.get_or_404(client_id)
+        
+        form_type = request.form.get('form_type')
+        form_data = request.form.to_dict()
+        
+        # Remove form_type from form_data
+        form_data.pop('form_type', None)
+        
+        intake_form = IntakeForm(
+            client_id=client.id,
+            form_type=form_type,
+            form_data=form_data
+        )
+        
+        db.session.add(intake_form)
+        db.session.commit()
+        
+        flash('Intake form saved successfully', 'success')
+        return redirect(url_for('client_profile', client_id=client.id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error saving intake form: {str(e)}', 'error')
+        return redirect(url_for('client_profile', client_id=client_id))
+
+# Service routes
+@app.route('/services')
+@login_required
+def services():
+    categories = ServiceCategory.query.all()
+    services_list = Service.query.order_by(Service.name).all()
+    packages_list = Package.query.order_by(Package.name).all()
+    
+    return render_template(
+        'services.html',
+        categories=categories,
+        services=services_list,
+        packages=packages_list
+    )
+
+@app.route('/services/create', methods=['POST'])
+@login_required
+def create_service():
+    try:
+        name = request.form.get('name')
+        description = request.form.get('description')
+        price = float(request.form.get('price'))
+        duration = int(request.form.get('duration'))
+        category_id = request.form.get('category_id')
+        
+        service = Service(
+            name=name,
+            description=description,
+            price=price,
+            duration=duration,
+            category_id=category_id
+        )
+        
+        db.session.add(service)
+        db.session.commit()
+        
+        flash('Service created successfully', 'success')
+        return redirect(url_for('services'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating service: {str(e)}', 'error')
+        return redirect(url_for('services'))
+
+@app.route('/services/<int:service_id>/update', methods=['POST'])
+@login_required
+def update_service(service_id):
+    try:
+        service = Service.query.get_or_404(service_id)
+        
+        service.name = request.form.get('name')
+        service.description = request.form.get('description')
+        service.price = float(request.form.get('price'))
+        service.duration = int(request.form.get('duration'))
+        service.category_id = request.form.get('category_id')
+        service.is_active = 'is_active' in request.form
+        
+        db.session.commit()
+        
+        flash('Service updated successfully', 'success')
+        return redirect(url_for('services'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error updating service: {str(e)}', 'error')
+        return redirect(url_for('services'))
+
+@app.route('/categories/create', methods=['POST'])
+@login_required
+def create_category():
+    try:
+        name = request.form.get('name')
+        description = request.form.get('description')
+        
+        category = ServiceCategory(
+            name=name,
+            description=description
+        )
+        
+        db.session.add(category)
+        db.session.commit()
+        
+        flash('Category created successfully', 'success')
+        return redirect(url_for('services'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating category: {str(e)}', 'error')
+        return redirect(url_for('services'))
+
+@app.route('/packages/create', methods=['POST'])
+@login_required
+def create_package():
+    try:
+        name = request.form.get('name')
+        description = request.form.get('description')
+        price = float(request.form.get('price'))
+        service_ids = request.form.getlist('service_ids')
+        
+        package = Package(
+            name=name,
+            description=description,
+            price=price
+        )
+        
+        db.session.add(package)
+        db.session.flush()  # Get the package ID without committing
+        
+        for service_id in service_ids:
+            pkg_service = PackageService(
+                package_id=package.id,
+                service_id=service_id,
+                quantity=1
+            )
+            db.session.add(pkg_service)
+        
+        db.session.commit()
+        
+        flash('Package created successfully', 'success')
+        return redirect(url_for('services'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating package: {str(e)}', 'error')
+        return redirect(url_for('services'))
+
+# POS routes
+@app.route('/pos')
+@login_required
+def pos():
+    clients_list = Client.query.order_by(Client.last_name, Client.first_name).all()
+    services_list = Service.query.filter_by(is_active=True).order_by(Service.name).all()
+    packages_list = Package.query.filter_by(is_active=True).order_by(Package.name).all()
+    categories = ServiceCategory.query.all()
+    
+    # Get today's appointments
+    today = datetime.now().date()
+    today_start = datetime.combine(today, datetime.min.time())
+    today_end = datetime.combine(today, datetime.max.time())
+    
+    today_appointments = Appointment.query.filter(
+        Appointment.start_time >= today_start,
+        Appointment.start_time <= today_end,
+        Appointment.status.in_(['scheduled', 'checked-in'])
+    ).order_by(Appointment.start_time).all()
+    
+    return render_template(
+        'pos.html',
+        clients=clients_list,
+        services=services_list,
+        packages=packages_list,
+        categories=categories,
+        appointments=today_appointments
+    )
+
+@app.route('/pos/checkout', methods=['POST'])
+@login_required
+def checkout():
+    try:
+        data = request.json
+        
+        client_id = data.get('client_id')
+        appointment_id = data.get('appointment_id')
+        items = data.get('items', [])
+        subtotal = float(data.get('subtotal'))
+        tax = float(data.get('tax'))
+        tip = float(data.get('tip'))
+        discount = float(data.get('discount'))
+        total = float(data.get('total'))
+        payment_method = data.get('payment_method')
+        gift_card_code = data.get('gift_card_code')
+        notes = data.get('notes', '')
+        
+        # Create the transaction
+        transaction = Transaction(
+            client_id=client_id,
+            staff_id=current_user.id,
+            appointment_id=appointment_id,
+            subtotal=subtotal,
+            tax=tax,
+            tip=tip,
+            discount=discount,
+            total=total,
+            payment_method=payment_method,
+            notes=notes
+        )
+        
+        db.session.add(transaction)
+        db.session.flush()  # Get the transaction ID without committing
+        
+        # Add transaction items
+        for item in items:
+            transaction_item = TransactionItem(
+                transaction_id=transaction.id,
+                item_type=item.get('type'),
+                item_id=item.get('id'),
+                name=item.get('name'),
+                quantity=item.get('quantity', 1),
+                price=item.get('price'),
+                discount=item.get('discount', 0),
+                total=item.get('total')
+            )
+            db.session.add(transaction_item)
+        
+        # Handle gift card payment if applicable
+        if payment_method == 'gift_card' and gift_card_code:
+            gift_card = GiftCard.query.filter_by(code=gift_card_code, is_active=True).first()
+            
+            if gift_card and gift_card.current_balance >= total:
+                # Record gift card transaction
+                gc_transaction = GiftCardTransaction(
+                    gift_card_id=gift_card.id,
+                    transaction_id=transaction.id,
+                    amount=total,
+                    balance_before=gift_card.current_balance,
+                    balance_after=gift_card.current_balance - total,
+                    transaction_type='redeem'
+                )
+                
+                # Update gift card balance
+                gift_card.current_balance -= total
+                
+                db.session.add(gc_transaction)
+            else:
+                db.session.rollback()
+                return jsonify({'success': False, 'error': 'Invalid gift card or insufficient balance'}), 400
+        
+        # Update appointment status if applicable
+        if appointment_id:
+            appointment = Appointment.query.get(appointment_id)
+            if appointment:
+                appointment.status = 'completed'
+        
+        # Update client loyalty points
+        client = Client.query.get(client_id)
+        if client:
+            # Add 1 point for every $10 spent
+            points_earned = int(total / 10)
+            client.loyalty_points += points_earned
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'transaction_id': transaction.id,
+            'points_earned': points_earned if client else 0
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# Gift Card routes
+@app.route('/giftcards')
+@login_required
+def giftcards():
+    gift_cards = GiftCard.query.order_by(GiftCard.purchase_date.desc()).all()
+    clients_list = Client.query.order_by(Client.last_name, Client.first_name).all()
+    
+    return render_template('giftcards.html', gift_cards=gift_cards, clients=clients_list)
+
+@app.route('/giftcards/create', methods=['POST'])
+@login_required
+def create_giftcard():
+    try:
+        initial_value = float(request.form.get('initial_value'))
+        is_digital = 'is_digital' in request.form
+        recipient_name = request.form.get('recipient_name')
+        recipient_email = request.form.get('recipient_email')
+        purchased_by = request.form.get('purchased_by')
+        
+        # Generate a unique code
+        code = generate_gift_card_code()
+        
+        # Calculate expiry date (1 year from now)
+        expiry_date = datetime.now() + timedelta(days=365)
+        
+        gift_card = GiftCard(
+            code=code,
+            initial_value=initial_value,
+            current_balance=initial_value,
+            is_digital=is_digital,
+            recipient_name=recipient_name,
+            recipient_email=recipient_email,
+            purchased_by=purchased_by,
+            expiry_date=expiry_date
+        )
+        
+        db.session.add(gift_card)
+        db.session.commit()
+        
+        flash('Gift card created successfully', 'success')
+        return redirect(url_for('giftcards'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating gift card: {str(e)}', 'error')
+        return redirect(url_for('giftcards'))
+
+@app.route('/giftcards/check', methods=['POST'])
+@login_required
+def check_giftcard():
+    try:
+        code = request.form.get('code')
+        
+        gift_card = GiftCard.query.filter_by(code=code).first()
+        
+        if not gift_card:
+            return jsonify({'success': False, 'error': 'Gift card not found'})
+        
+        if not gift_card.is_active:
+            return jsonify({'success': False, 'error': 'Gift card is inactive'})
+        
+        if gift_card.expiry_date and gift_card.expiry_date < datetime.now():
+            return jsonify({'success': False, 'error': 'Gift card has expired'})
+        
+        return jsonify({
+            'success': True,
+            'gift_card': {
+                'id': gift_card.id,
+                'code': gift_card.code,
+                'balance': gift_card.current_balance,
+                'expiry_date': gift_card.expiry_date.isoformat() if gift_card.expiry_date else None
+            }
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# Grant routes
+@app.route('/grants')
+@login_required
+def grants():
+    grants_list = Grant.query.order_by(Grant.end_date).all()
+    
+    return render_template('grants.html', grants=grants_list)
+
+@app.route('/grants/<int:grant_id>')
+@login_required
+def grant_details(grant_id):
+    grant = Grant.query.get_or_404(grant_id)
+    goals = GrantGoal.query.filter_by(grant_id=grant_id).all()
+    accomplishments = GrantAccomplishment.query.filter_by(grant_id=grant_id).order_by(GrantAccomplishment.date_achieved.desc()).all()
+    testimonials = GrantTestimonial.query.filter_by(grant_id=grant_id).order_by(GrantTestimonial.testimonial_date.desc()).all()
+    
+    return render_template(
+        'grants.html', 
+        grant=grant,
+        goals=goals,
+        accomplishments=accomplishments,
+        testimonials=testimonials
+    )
+
+@app.route('/grants/create', methods=['POST'])
+@login_required
+def create_grant():
+    try:
+        name = request.form.get('name')
+        grantor = request.form.get('grantor')
+        description = request.form.get('description')
+        amount = float(request.form.get('amount'))
+        start_date = parser.parse(request.form.get('start_date')).date()
+        end_date = parser.parse(request.form.get('end_date')).date()
+        status = request.form.get('status')
+        
+        grant = Grant(
+            name=name,
+            grantor=grantor,
+            description=description,
+            amount=amount,
+            start_date=start_date,
+            end_date=end_date,
+            status=status
+        )
+        
+        db.session.add(grant)
+        db.session.commit()
+        
+        flash('Grant created successfully', 'success')
+        return redirect(url_for('grants'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating grant: {str(e)}', 'error')
+        return redirect(url_for('grants'))
+
+@app.route('/grants/<int:grant_id>/add-goal', methods=['POST'])
+@login_required
+def add_grant_goal(grant_id):
+    try:
+        grant = Grant.query.get_or_404(grant_id)
+        
+        description = request.form.get('description')
+        target = request.form.get('target')
+        
+        if target:
+            target = float(target)
+        
+        goal = GrantGoal(
+            grant_id=grant.id,
+            description=description,
+            target=target
+        )
+        
+        db.session.add(goal)
+        db.session.commit()
+        
+        flash('Goal added successfully', 'success')
+        return redirect(url_for('grant_details', grant_id=grant.id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error adding goal: {str(e)}', 'error')
+        return redirect(url_for('grant_details', grant_id=grant_id))
+
+@app.route('/grants/<int:grant_id>/update-goal/<int:goal_id>', methods=['POST'])
+@login_required
+def update_grant_goal(grant_id, goal_id):
+    try:
+        goal = GrantGoal.query.get_or_404(goal_id)
+        
+        if goal.grant_id != grant_id:
+            flash('Invalid goal ID', 'error')
+            return redirect(url_for('grant_details', grant_id=grant_id))
+        
+        current_progress = request.form.get('current_progress')
+        
+        if current_progress:
+            goal.current_progress = float(current_progress)
+            
+            # Mark as completed if progress meets or exceeds target
+            if goal.target and goal.current_progress >= goal.target:
+                goal.is_completed = True
+        
+        db.session.commit()
+        
+        flash('Goal progress updated', 'success')
+        return redirect(url_for('grant_details', grant_id=grant_id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error updating goal: {str(e)}', 'error')
+        return redirect(url_for('grant_details', grant_id=grant_id))
+
+@app.route('/grants/<int:grant_id>/add-accomplishment', methods=['POST'])
+@login_required
+def add_grant_accomplishment(grant_id):
+    try:
+        grant = Grant.query.get_or_404(grant_id)
+        
+        description = request.form.get('description')
+        date_achieved = parser.parse(request.form.get('date_achieved')).date()
+        notes = request.form.get('notes')
+        
+        accomplishment = GrantAccomplishment(
+            grant_id=grant.id,
+            description=description,
+            date_achieved=date_achieved,
+            notes=notes
+        )
+        
+        db.session.add(accomplishment)
+        db.session.commit()
+        
+        flash('Accomplishment added successfully', 'success')
+        return redirect(url_for('grant_details', grant_id=grant.id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error adding accomplishment: {str(e)}', 'error')
+        return redirect(url_for('grant_details', grant_id=grant_id))
+
+@app.route('/grants/<int:grant_id>/add-testimonial', methods=['POST'])
+@login_required
+def add_grant_testimonial(grant_id):
+    try:
+        grant = Grant.query.get_or_404(grant_id)
+        
+        client_id = request.form.get('client_id')
+        testimonial = request.form.get('testimonial')
+        testimonial_date = parser.parse(request.form.get('testimonial_date')).date()
+        is_anonymous = 'is_anonymous' in request.form
+        
+        testimonial_entry = GrantTestimonial(
+            grant_id=grant.id,
+            client_id=client_id if not is_anonymous else None,
+            testimonial=testimonial,
+            testimonial_date=testimonial_date,
+            is_anonymous=is_anonymous
+        )
+        
+        db.session.add(testimonial_entry)
+        db.session.commit()
+        
+        flash('Testimonial added successfully', 'success')
+        return redirect(url_for('grant_details', grant_id=grant.id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error adding testimonial: {str(e)}', 'error')
+        return redirect(url_for('grant_details', grant_id=grant_id))
+
+# Notification routes
+@app.route('/notifications')
+@login_required
+def notifications():
+    notifications_list = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).all()
+    
+    return render_template('notifications.html', notifications=notifications_list)
+
+@app.route('/notifications/mark-read/<int:notification_id>', methods=['POST'])
+@login_required
+def mark_notification_read(notification_id):
+    try:
+        notification = Notification.query.get_or_404(notification_id)
+        
+        if notification.user_id != current_user.id:
+            return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+        
+        notification.is_read = True
+        db.session.commit()
+        
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/notifications/mark-all-read', methods=['POST'])
+@login_required
+def mark_all_notifications_read():
+    try:
+        notifications = Notification.query.filter_by(user_id=current_user.id, is_read=False).all()
+        
+        for notification in notifications:
+            notification.is_read = True
+        
+        db.session.commit()
+        
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# Settings routes
+@app.route('/settings')
+@login_required
+def settings():
+    rooms = Room.query.all()
+    users = User.query.all()
+    
+    return render_template('settings.html', rooms=rooms, users=users)
+
+@app.route('/settings/rooms/create', methods=['POST'])
+@login_required
+def create_room():
+    try:
+        name = request.form.get('name')
+        description = request.form.get('description')
+        
+        room = Room(name=name, description=description)
+        
+        db.session.add(room)
+        db.session.commit()
+        
+        flash('Room created successfully', 'success')
+        return redirect(url_for('settings'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating room: {str(e)}', 'error')
+        return redirect(url_for('settings'))
+
+@app.route('/settings/users/create', methods=['POST'])
+@login_required
+def create_user():
+    try:
+        username = request.form.get('username')
+        email = request.form.get('email')
+        password = request.form.get('password')
+        role = request.form.get('role')
+        
+        # Check if user already exists
+        existing_user = User.query.filter((User.username == username) | (User.email == email)).first()
+        if existing_user:
+            flash('A user with this username or email already exists', 'error')
+            return redirect(url_for('settings'))
+        
+        user = User(username=username, email=email, role=role)
+        user.set_password(password)
+        
+        db.session.add(user)
+        db.session.commit()
+        
+        flash('User created successfully', 'success')
+        return redirect(url_for('settings'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating user: {str(e)}', 'error')
+        return redirect(url_for('settings'))
+
+# Calendly webhooks
+@app.route('/webhooks/calendly', methods=['POST'])
+def calendly_webhook():
+    try:
+        data = request.json
+        event_type = data.get('event')
+        
+        if event_type == 'invitee.created':
+            # Handle new appointment
+            payload = data.get('payload', {})
+            event = payload.get('event', {})
+            invitee = payload.get('invitee', {})
+            
+            # Extract event details
+            event_start = parser.parse(event.get('start_time'))
+            event_end = parser.parse(event.get('end_time'))
+            calendly_event_id = event.get('uuid')
+            
+            # Extract invitee details
+            name = invitee.get('name', '').split(' ', 1)
+            first_name = name[0]
+            last_name = name[1] if len(name) > 1 else ''
+            email = invitee.get('email')
+            
+            # Find or create client
+            client = Client.query.filter_by(email=email).first()
+            
+            if not client:
+                client = Client(
+                    first_name=first_name,
+                    last_name=last_name,
+                    email=email
+                )
+                db.session.add(client)
+                db.session.flush()
+            
+            # Create appointment
+            appointment = Appointment(
+                client_id=client.id,
+                start_time=event_start,
+                end_time=event_end,
+                calendly_event_id=calendly_event_id,
+                status='scheduled'
+            )
+            
+            db.session.add(appointment)
+            db.session.commit()
+            
+            # Create notification
+            notification_message = f"New appointment booked via Calendly for {client.first_name} {client.last_name} on {event_start.strftime('%Y-%m-%d %H:%M')}"
+            send_notification("appointment", "New Calendly Booking", notification_message, appointment.id)
+            
+            return jsonify({'success': True})
+        
+        elif event_type == 'invitee.canceled':
+            # Handle cancellation
+            payload = data.get('payload', {})
+            event = payload.get('event', {})
+            calendly_event_id = event.get('uuid')
+            
+            # Find appointment by Calendly event ID
+            appointment = Appointment.query.filter_by(calendly_event_id=calendly_event_id).first()
+            
+            if appointment:
+                appointment.status = 'cancelled'
+                db.session.commit()
+                
+                # Create notification
+                client = Client.query.get(appointment.client_id)
+                notification_message = f"Appointment canceled via Calendly for {client.first_name} {client.last_name} on {appointment.start_time.strftime('%Y-%m-%d %H:%M')}"
+                send_notification("appointment", "Calendly Cancellation", notification_message, appointment.id)
+            
+            return jsonify({'success': True})
+        
+        return jsonify({'success': True})
+    except Exception as e:
+        logging.error(f"Error processing Calendly webhook: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# API routes for calendar
+@app.route('/api/appointments')
+@login_required
+def api_appointments():
+    start = request.args.get('start')
+    end = request.args.get('end')
+    
+    try:
+        start_date = parser.parse(start)
+        end_date = parser.parse(end)
+        
+        appointments = Appointment.query.filter(
+            Appointment.start_time >= start_date,
+            Appointment.start_time <= end_date
+        ).all()
+        
+        events = []
+        
+        for appointment in appointments:
+            client = Client.query.get(appointment.client_id)
+            room = Room.query.get(appointment.room_id) if appointment.room_id else None
+            
+            services = []
+            for service in appointment.appointment_services:
+                services.append(service.service.name)
+            
+            # Set color based on status
+            color_map = {
+                'scheduled': '#4CAF50',  # Green
+                'checked-in': '#2196F3',  # Blue
+                'completed': '#9E9E9E',  # Grey
+                'cancelled': '#F44336'   # Red
+            }
+            
+            events.append({
+                'id': appointment.id,
+                'title': f"{client.first_name} {client.last_name}",
+                'start': appointment.start_time.isoformat(),
+                'end': appointment.end_time.isoformat(),
+                'resourceId': appointment.room_id if appointment.room_id else None,
+                'color': color_map.get(appointment.status, '#4CAF50'),
+                'extendedProps': {
+                    'client_id': client.id,
+                    'client_name': f"{client.first_name} {client.last_name}",
+                    'status': appointment.status,
+                    'services': services,
+                    'room': room.name if room else None
+                }
+            })
+        
+        return jsonify(events)
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# Initialize database with default data if empty
+@app.route('/init-db', methods=['GET'])
+def init_db():
+    try:
+        # Check if we already have users
+        if User.query.count() > 0:
+            return jsonify({'success': False, 'message': 'Database already initialized'})
+        
+        # Create admin user
+        admin = User(username='admin', email='admin@alohalightcenter.com', role='admin')
+        admin.set_password('admin123')
+        db.session.add(admin)
+        
+        # Create demo staff
+        staff = User(username='staff', email='staff@alohalightcenter.com', role='staff')
+        staff.set_password('staff123')
+        db.session.add(staff)
+        
+        # Create service categories
+        categories = [
+            ServiceCategory(name='Massage', description='Massage therapy services'),
+            ServiceCategory(name='Energy Work', description='Energy healing services'),
+            ServiceCategory(name='Animal Services', description='Services for pets and animals')
+        ]
+        db.session.add_all(categories)
+        db.session.flush()
+        
+        # Create services
+        services = [
+            Service(name='Swedish Massage', description='Relaxation massage', price=80.00, duration=60, category_id=1),
+            Service(name='Deep Tissue Massage', description='Therapeutic massage', price=100.00, duration=60, category_id=1),
+            Service(name='Hot Stone Massage', description='Massage with hot stones', price=120.00, duration=90, category_id=1),
+            Service(name='Reiki Session', description='Energy healing', price=75.00, duration=60, category_id=2),
+            Service(name='Crystal Healing', description='Healing with crystals', price=85.00, duration=60, category_id=2),
+            Service(name='Animal Reiki', description='Reiki for animals', price=65.00, duration=45, category_id=3),
+            Service(name='Pet Massage', description='Massage for pets', price=55.00, duration=30, category_id=3)
+        ]
+        db.session.add_all(services)
+        
+        # Create packages
+        packages = [
+            Package(name='Relaxation Package', description='3 massage sessions', price=210.00),
+            Package(name='Energy Package', description='3 energy healing sessions', price=195.00),
+            Package(name='Pet Wellness', description='3 pet therapy sessions', price=150.00)
+        ]
+        db.session.add_all(packages)
+        db.session.flush()
+        
+        # Add services to packages
+        package_services = [
+            PackageService(package_id=1, service_id=1, quantity=3),
+            PackageService(package_id=2, service_id=4, quantity=3),
+            PackageService(package_id=3, service_id=6, quantity=3)
+        ]
+        db.session.add_all(package_services)
+        
+        # Create rooms
+        rooms = [
+            Room(name='Healing Room 1', description='Main treatment room'),
+            Room(name='Healing Room 2', description='Secondary treatment room'),
+            Room(name='Animal Room', description='Room for animal treatments')
+        ]
+        db.session.add_all(rooms)
+        
+        # Create demo clients
+        clients = [
+            Client(first_name='John', last_name='Doe', email='john@example.com', phone='555-123-4567'),
+            Client(first_name='Jane', last_name='Smith', email='jane@example.com', phone='555-765-4321'),
+            Client(first_name='Bob', last_name='Johnson', email='bob@example.com', phone='555-987-6543')
+        ]
+        db.session.add_all(clients)
+        db.session.flush()
+        
+        # Create pets for clients
+        pets = [
+            Pet(client_id=2, name='Max', species='Dog', breed='Golden Retriever', age=5),
+            Pet(client_id=3, name='Whiskers', species='Cat', breed='Siamese', age=3)
+        ]
+        db.session.add_all(pets)
+        
+        # Create a grant
+        grant = Grant(
+            name='Community Healing Project',
+            grantor='Local Health Foundation',
+            description='Grant for providing healing services to underserved communities',
+            amount=5000.00,
+            start_date=datetime.now().date(),
+            end_date=(datetime.now() + timedelta(days=365)).date(),
+            status='active'
+        )
+        db.session.add(grant)
+        db.session.flush()
+        
+        # Create grant goals
+        goals = [
+            GrantGoal(grant_id=1, description='Provide healing services to 50 individuals', target=50),
+            GrantGoal(grant_id=1, description='Host 5 community workshops', target=5)
+        ]
+        db.session.add_all(goals)
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Database initialized with demo data'})
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error initializing database: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
