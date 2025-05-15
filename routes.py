@@ -5,7 +5,6 @@ import os
 import logging
 import uuid
 import requests
-from flask import render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash
 from dateutil import parser
@@ -464,6 +463,7 @@ def client_profile(client_id):
 @app.route('/clients/create', methods=['POST'])
 @login_required
 def create_client():
+    db.session.begin(nested=True)
     try:
         first_name = request.form.get('first_name')
         last_name = request.form.get('last_name')

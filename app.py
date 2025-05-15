@@ -60,6 +60,12 @@ def session_management():
     if current_user.is_authenticated:
         session.modified = True
 
+@app.teardown_request
+def session_cleanup(exception=None):
+    if exception:
+        db.session.rollback()
+    db.session.remove()
+
 # Import models and create tables
 with app.app_context():
     import models
