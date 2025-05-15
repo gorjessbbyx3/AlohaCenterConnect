@@ -2,16 +2,14 @@ modules = ["python-3.11"]
 
 [nix]
 channel = "stable-24_05"
-packages = ["cargo", "libiconv", "libxcrypt", "openssl", "pkg-config", "postgresql", "rustc"]
+packages = ["openssl", "postgresql"]
 
 [deployment]
-deploymentTarget = "static"
-build = ["sh", "-c", "sh -c 'gunicorn --bind 0.0.0.0:5000 main:app'"]
-publicDir = "static"
-run = ["sh", "-c", "gunicorn --bind 0.0.0.0:5000 main:app"]
+deploymentTarget = "autoscale"
+run = ["gunicorn", "--bind", "0.0.0.0:5000", "main:app"]
 
 [workflows]
-runButton = "Start Flask App"
+runButton = "Project"
 
 [[workflows.workflow]]
 name = "Project"
@@ -30,15 +28,6 @@ author = "agent"
 task = "shell.exec"
 args = "gunicorn --bind 0.0.0.0:5000 --reuse-port --reload main:app"
 waitForPort = 5000
-
-[[workflows.workflow]]
-name = "Start Flask App"
-author = 42714271
-mode = "sequential"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "python init_db.py && python main.py"
 
 [[ports]]
 localPort = 5000

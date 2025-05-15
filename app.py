@@ -22,36 +22,16 @@ db = SQLAlchemy(model_class=Base)
 
 # Create the Flask app
 app = Flask(__name__)
-
-# Security headers
-@app.after_request
-def add_security_headers(response):
-    response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
-    response.headers['Content-Security-Policy'] = "default-src 'self'"
-    response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['X-Frame-Options'] = 'SAMEORIGIN'
-    return response
-
-# Session security
-app.config['SESSION_COOKIE_SECURE'] = True
-app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SAMESITE'] = 'Strict'
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(minutes=30)
-
 app.secret_key = os.environ.get("SESSION_SECRET", "temporarysecretkey")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Configure the database connection
-# Use PostgreSQL in production, SQLite in development
-if os.environ.get('REPLIT_DEPLOYMENT'):
-    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/aloha_light")
-else:
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///aloha_light.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///aloha_light.db")
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
     "pool_pre_ping": True,
     "pool_timeout": 30,
-    "connect_args": {} if not os.environ.get('REPLIT_DEPLOYMENT') else {
+    "connect_args": {
         "connect_timeout": 10,
         "application_name": "aloha_light_center"
     },
@@ -79,12 +59,6 @@ def session_management():
     # Auto-refresh session on each request to avoid logout during active use
     if current_user.is_authenticated:
         session.modified = True
-
-@app.teardown_request
-def session_cleanup(exception=None):
-    if exception:
-        db.session.rollback()
-    db.session.remove()
 
 # Import models and create tables
 with app.app_context():

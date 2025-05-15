@@ -171,8 +171,8 @@
 {% block content %}
 <div class="dashboard-container">
     <div class="dashboard-welcome text-center">
-        <h1 class="welcome-header">Aloha Light Center</h1>
-        <p class="welcome-subtext">{{ now.strftime('%B %d, %Y') }}</p>
+        <h1 class="welcome-header">ALOHA LIGHT CENTER</h1>
+        <p class="welcome-subtext">{{ moment().format('MMMM DD, YYYY') }}</p>
     </div>
 
     <div class="dashboard-metrics">
@@ -199,8 +199,13 @@
 
     <div class="dashboard-tiles">
         <!-- Upcoming Appointments Tile -->
-        <div class="dashboard-tile appointments">
-            
+        <div class="dashboard-tile">
+            <div class="terminal-header">
+                <div class="terminal-button terminal-close"></div>
+                <div class="terminal-button terminal-minimize"></div>
+                <div class="terminal-button terminal-maximize"></div>
+                <div class="terminal-title">aloha-center ~ appointments</div>
+            </div>
             <div class="dashboard-tile-header">
                 <h3 class="dashboard-tile-title">Upcoming Appointments</h3>
                 <i class="fas fa-calendar-alt dashboard-tile-icon"></i>
@@ -233,7 +238,7 @@
                 <div class="terminal-button terminal-close"></div>
                 <div class="terminal-button terminal-minimize"></div>
                 <div class="terminal-button terminal-maximize"></div>
-                <div class="terminal-title">~ rooms</div>
+                <div class="terminal-title">aloha-center ~ rooms</div>
             </div>
             <div class="dashboard-tile-header">
                 <h3 class="dashboard-tile-title">Room Status</h3>
@@ -273,7 +278,7 @@
                 <div class="terminal-button terminal-close"></div>
                 <div class="terminal-button terminal-minimize"></div>
                 <div class="terminal-button terminal-maximize"></div>
-                <div class="terminal-title">~ notifications</div>
+                <div class="terminal-title">aloha-center ~ notifications</div>
             </div>
             <div class="dashboard-tile-header">
                 <h3 class="dashboard-tile-title">Notifications</h3>

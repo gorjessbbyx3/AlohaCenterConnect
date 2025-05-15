@@ -19,43 +19,13 @@ class User(UserMixin, db.Model):
         return check_password_hash(self.password_hash, password)
 
 # Client model for storing client information
-from cryptography.fernet import Fernet
-import os
-
-# Get encryption key from environment
-ENCRYPTION_KEY = os.environ.get('ENCRYPTION_KEY', Fernet.generate_key())
-
-class EncryptedType:
-    def __init__(self):
-        self.fernet = Fernet(ENCRYPTION_KEY)
-    
-    def encrypt(self, value):
-        if value:
-            return self.fernet.encrypt(value.encode()).decode()
-        return value
-        
-    def decrypt(self, value):
-        if value:
-            return self.fernet.decrypt(value.encode()).decode()
-        return value
-
 class Client(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    first_name = db.Column(db.String(256), nullable=False)
-    last_name = db.Column(db.String(256), nullable=False)
-    email = db.Column(db.String(256), unique=True, nullable=False)
-    phone = db.Column(db.String(256))
-    address = db.Column(db.String(512))
-    
-    _encrypted = EncryptedType()
-    
-    @property
-    def decrypted_first_name(self):
-        return self._encrypted.decrypt(self.first_name)
-        
-    @property
-    def decrypted_last_name(self):
-        return self._encrypted.decrypt(self.last_name)
+    first_name = db.Column(db.String(64), nullable=False)
+    last_name = db.Column(db.String(64), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    phone = db.Column(db.String(20))
+    address = db.Column(db.String(200))
     city = db.Column(db.String(64))
     state = db.Column(db.String(20))
     zip_code = db.Column(db.String(20))

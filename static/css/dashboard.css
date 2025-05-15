@@ -36,129 +36,32 @@ body {
 }
 
 .welcome-header {
-    font-size: 2.8rem;
-    font-weight: 600;
-    color: var(--meevo-primary);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #333;
     margin-bottom: 0.5rem;
-    font-family: 'Helvetica Neue', Arial, sans-serif;
-    letter-spacing: 1px;
 }
 
 .welcome-subtext {
-    font-size: 1.3rem;
-    color: var(--meevo-text);
-    font-family: 'Helvetica Neue', Arial, sans-serif;
-}
-
-.dashboard-tile-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--meevo-text);
-  margin: 0;
+    font-size: 1.2rem;
+    color: #666;
 }
 
 .dashboard-tile {
-  background-color: var(--meevo-card);
-  color: var(--meevo-text);
-}
-
-.dashboard-tile-content, 
-.dashboard-tile-header, 
-.dashboard-tile-footer,
-.dashboard-tile-icon,
-.dashboard-tile-title {
-  color: var(--meevo-text);
-}
-
-.dashboard-tile {
-  background: var(--meevo-card);
-  color: var(--meevo-text);
-  border-radius: 12px;
+  background: var(--meevo-primary);
+  color: white;
+  border-radius: 15px;
   padding: 1.5rem;
   transition: all 0.3s ease;
-  min-height: 200px;
+  min-height: 180px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  position: relative;
-  overflow: hidden;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: bold;
 }
-
-.dashboard-tile.appointments {
-  background: linear-gradient(135deg, #4CAF50, #2E7D32);
-  color: white;
-  min-height: 250px;
-}
-
-.dashboard-tile.room-status {
-  background: linear-gradient(135deg, #2196F3, #1565C0);
-  color: white;
-  min-height: 220px;
-}
-
-.dashboard-tile.notifications {
-  background: linear-gradient(135deg, #9C27B0, #6A1B9A);
-  color: white;
-  min-height: 230px;
-}
-
-.dashboard-tile.schedule {
-  background: linear-gradient(135deg, #FF9800, #EF6C00);
-  color: white;
-  min-height: 260px;
-}
-
-.dashboard-tile.services {
-  background: linear-gradient(135deg, #00BCD4, #00838F);
-  color: white;
-  min-height: 240px;
-}
-
-.dashboard-tile.active-grants {
-  background: linear-gradient(135deg, #E91E63, #AD1457);
-  color: white;
-  min-height: 210px;
-}
-
-.dashboard-tile-content {
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.dashboard-tile-title, 
-.dashboard-tile-icon,
-.dashboard-tile-link,
-.dashboard-tile-footer {
-  color: white;
-}
-
-.dashboard-tile-link:hover {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.dashboard-tile:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
-}
-
-@keyframes tileAppear {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.dashboard-tile {
-  animation: tileAppear 0.5s ease forwards;
-}
-
-.dashboard-tile:nth-child(2) { animation-delay: 0.1s; }
-.dashboard-tile:nth-child(3) { animation-delay: 0.2s; }
-.dashboard-tile:nth-child(4) { animation-delay: 0.3s; }
 
 .dashboard-tile.orange {
   background: var(--meevo-secondary);
@@ -191,21 +94,13 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  margin-bottom: 1.5rem;
 }
 
-.dashboard-tile-content {
-  flex: 1;
-  font-size: 0.95rem;
-}
-
-.dashboard-tile-footer {
-  margin-top: auto;
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  font-size: 0.9rem;
+.dashboard-tile-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--meevo-text);
 }
 
 .dashboard-tile-icon {
@@ -293,6 +188,13 @@ body {
   margin-bottom: 15px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--gray-200);
+}
+
+.dashboard-tile-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin: 0;
 }
 
 .dashboard-tile-icon {

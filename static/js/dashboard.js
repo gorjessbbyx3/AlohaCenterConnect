@@ -323,33 +323,8 @@ function initializeAppointmentsRefresh() {
 
 // Refresh the appointments list
 function refreshAppointments() {
-  fetch('/api/appointments')
-    .then(response => response.json())
-    .then(data => {
-      if (data.success) {
-        // Update appointments display
-        updateAppointmentsDisplay(data.appointments);
-      } else {
-        console.error('Failed to refresh appointments:', data.error);
-      }
-    })
-    .catch(error => {
-      console.error('Error refreshing appointments:', error);
-    });
-}
-
-function updateAppointmentsDisplay(appointments) {
-  const container = document.querySelector('.appointments-list');
-  if (!container) return;
-  
-  // Update the UI with new appointments data
-  container.innerHTML = appointments.map(appt => `
-    <div class="appointment-item">
-      <span class="time">${new Date(appt.start_time).toLocaleTimeString()}</span>
-      <span class="client">${appt.client_name}</span>
-      <span class="status">${appt.status}</span>
-    </div>
-  `).join('');
+  // In a real application, this would make an AJAX request to get the latest appointments
+  console.log('Refreshing appointments...');
 }
 
 // Set up appointment action buttons

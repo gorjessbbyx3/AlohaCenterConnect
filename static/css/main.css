@@ -25,8 +25,8 @@
   
   --font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
   --border-radius: 0.25rem;
-  --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
-  --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --transition: all 0.3s ease;
 }
 
 /* Base Styles */
@@ -286,64 +286,6 @@ footer {
   background-color: var(--gray-500);
   border-radius: 0.5rem;
   transition: var(--transition);
-
-/* Modern UI Elements */
-.glass-effect {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.hover-lift {
-  transition: var(--transition);
-}
-
-.hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--box-shadow);
-}
-
-/* Improved Form Elements */
-input, select, textarea {
-  border-radius: var(--border-radius);
-  border: 1px solid var(--border);
-  padding: 0.6rem 0.8rem;
-  transition: var(--transition);
-}
-
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 2px rgba(0, 128, 128, 0.1);
-}
-
-/* Button Improvements */
-.btn {
-  padding: 0.6rem 1.2rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  transition: var(--transition);
-}
-
-.btn:hover {
-  transform: translateY(-1px);
-}
-
-/* Loading States */
-.loading-shimmer {
-  background: linear-gradient(90deg, 
-    rgba(255,255,255,0) 0%, 
-    rgba(255,255,255,0.6) 50%, 
-    rgba(255,255,255,0) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
 }
 
 .custom-switch .custom-control-input:checked ~ .custom-control-label::after {

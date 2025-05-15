@@ -1,10 +1,10 @@
 from datetime import datetime, timedelta
-from flask import render_template, request, redirect, url_for, flash, jsonify, session
 import json
 import os
 import logging
 import uuid
 import requests
+from flask import render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash
 from dateutil import parser
@@ -156,9 +156,8 @@ def logout():
 @login_required
 def dashboard():
     # Get upcoming appointments
-    now = datetime.now()
     upcoming_appointments = Appointment.query.filter(
-        Appointment.start_time >= now,
+        Appointment.start_time >= datetime.now(),
         Appointment.status.in_(['scheduled', 'checked-in'])
     ).order_by(Appointment.start_time).limit(5).all()
     
@@ -204,7 +203,6 @@ def dashboard():
     
     return render_template(
         'dashboard.html',
-        now=datetime.now(),
         upcoming_appointments=upcoming_appointments,
         room_status=room_status,
         notifications=notifications,
@@ -463,7 +461,6 @@ def client_profile(client_id):
 @app.route('/clients/create', methods=['POST'])
 @login_required
 def create_client():
-    db.session.begin(nested=True)
     try:
         first_name = request.form.get('first_name')
         last_name = request.form.get('last_name')
