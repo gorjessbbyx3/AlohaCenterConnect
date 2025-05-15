@@ -85,6 +85,57 @@ body {
   overflow: hidden;
 }
 
+.dashboard-tile.appointments {
+  background: linear-gradient(135deg, #4CAF50, #2E7D32);
+  color: white;
+  min-height: 250px;
+}
+
+.dashboard-tile.room-status {
+  background: linear-gradient(135deg, #2196F3, #1565C0);
+  color: white;
+  min-height: 220px;
+}
+
+.dashboard-tile.notifications {
+  background: linear-gradient(135deg, #9C27B0, #6A1B9A);
+  color: white;
+  min-height: 230px;
+}
+
+.dashboard-tile.schedule {
+  background: linear-gradient(135deg, #FF9800, #EF6C00);
+  color: white;
+  min-height: 260px;
+}
+
+.dashboard-tile.services {
+  background: linear-gradient(135deg, #00BCD4, #00838F);
+  color: white;
+  min-height: 240px;
+}
+
+.dashboard-tile.active-grants {
+  background: linear-gradient(135deg, #E91E63, #AD1457);
+  color: white;
+  min-height: 210px;
+}
+
+.dashboard-tile-content {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.dashboard-tile-title, 
+.dashboard-tile-icon,
+.dashboard-tile-link,
+.dashboard-tile-footer {
+  color: white;
+}
+
+.dashboard-tile-link:hover {
+  color: rgba(255, 255, 255, 0.8);
+}
+
 .dashboard-tile:hover {
   transform: translateY(-5px);
   box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
