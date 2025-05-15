@@ -25,11 +25,20 @@
 }
 
 .dashboard-welcome {
-  background: linear-gradient(135deg, var(--meevo-primary), var(--meevo-secondary));
-  color: white;
-  padding: 2rem;
-  margin: 0;
-  border-radius: 0;
+    padding: 20px;
+    text-align: center;
+}
+
+.welcome-header {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 0.5rem;
+}
+
+.welcome-subtext {
+    font-size: 1.2rem;
+    color: #666;
 }
 
 .dashboard-tile {
@@ -427,7 +436,7 @@
   .dashboard-tiles {
     grid-template-columns: 1fr;
   }
-  
+
   .stats-summary {
     grid-template-columns: repeat(2, 1fr);
   }
