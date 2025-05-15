@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+
+{% block title %}Appointments - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/appointments.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="terminal-header">
+        <div class="terminal-button terminal-close"></div>
+        <div class="terminal-button terminal-minimize"></div>
+        <div class="terminal-button terminal-maximize"></div>
+        <div class="terminal-title">aloha-center ~ appointments</div>
+    </div>
+    
+    <div class="calendar-container">
+        <div class="calendar-header">
+            <h3 class="calendar-title">Appointment Calendar</h3>
+            <div class="calendar-controls">
+                <button class="btn btn-sm btn-outline-primary" id="today-btn">Today</button>
+                <button class="btn btn-sm btn-outline-primary" id="refresh-btn">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#" data-filter="all">All Appointments</a></li>
+                        <li><a class="dropdown-item" href="#" data-filter="scheduled">Scheduled</a></li>
+                        <li><a class="dropdown-item" href="#" data-filter="checked-in">Checked In</a></li>
+                        <li><a class="dropdown-item" href="#" data-filter="completed">Completed</a></li>
+                        <li><a class="dropdown-item" href="#" data-filter="cancelled">Cancelled</a></li>
+                    </ul>
+                </div>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#new-appointment-modal">
+                    <i class="fas fa-plus"></i> New Appointment
+                </button>
+            </div>
+        </div>
+        
+        <div class="calendar-date-picker">
+            <label for="calendar-start-date">From:</label>
+            <input type="date" id="calendar-start-date" class="form-control" value="{{ start_date }}">
+            
+            <label for="calendar-end-date">To:</label>
+            <input type="date" id="calendar-end-date" class="form-control" value="{{ end_date }}">
+            
+            <button class="btn btn-primary" id="view-calendar-btn">View</button>
+        </div>
+        
+        <div class="calendar-grid">
+            <!-- Resource-based timeline view -->
+            <div class="resource-timeline">
+                <!-- Time column -->
+                <div class="time-column" style="width: 60px; position: sticky; left: 0; z-index: 10; background-color: #f8f9fa;">
+                    <!-- Empty header cell -->
+                    <div class="room-header"></div>
+                    
+                    <!-- Time labels -->
+                    {% for hour in range(9, 21) %}
+                        {% for minute in [0, 30] %}
+                            <div class="time-slot" style="position: relative;">
+                                <div class="time-label">
+                                    {{ "%02d:%02d"|format(hour, minute) }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+                
+                <!-- Room columns -->
+                {% for room in rooms %}
+                <div class="room-column" data-room-id="{{ room.id }}">
+                    <div class="room-header">{{ room.name }}</div>
+                    
+                    <!-- Time slots -->
+                    {% for hour in range(9, 21) %}
+                        {% for minute in [0, 30] %}
+                            {% set time_str = "%04d-%02d-%02d %02d:%02d:00"|format(
+                                start_date|int // 10000, 
+                                (start_date|int // 100) % 100, 
+                                start_date|int % 100, 
+                                hour, 
+                                minute
+                            ) %}
+                            
+                            <div class="time-slot" data-time="{{ time_str }}" data-hour="{{ hour }}">
+                                <!-- Appointments will be placed here dynamically -->
+                                {% for appointment in appointments %}
+                                    {% if appointment.room_id == room.id %}
+                                        {% set start_hour = appointment.start_time.hour %}
+                                        {% set start_minute = appointment.start_time.minute %}
+                                        {% set end_hour = appointment.end_time.hour %}
+                                        {% set end_minute = appointment.end_time.minute %}
+                                        
+                                        {% if start_hour == hour and start_minute <= minute and (start_minute + 30) > minute %}
+                                            <!-- Calculate duration in 30-minute blocks -->
+                                            {% set duration_minutes = (end_hour * 60 + end_minute) - (start_hour * 60 + start_minute) %}
+                                            {% set height_blocks = (duration_minutes / 30)|round(0, 'ceil') %}
+                                            {% set height_px = height_blocks * 30 %}
+                                            
+                                            <div class="appointment-block" 
+                                                data-appointment-id="{{ appointment.id }}"
+                                                style="height: {{ height_px }}px; background-color: 
+                                                    {% if appointment.status == 'scheduled' %}#4dabf7{% elif appointment.status == 'checked-in' %}#82c91e{% elif appointment.status == 'completed' %}#adb5bd{% elif appointment.status == 'cancelled' %}#ff6b6b{% endif %};"
+                                            >
+                                                <div class="appointment-status status-{{ appointment.status }}"></div>
+                                                <div class="appointment-client">{{ appointment.client.first_name }} {{ appointment.client.last_name }}</div>
+                                                <div class="appointment-service">
+                                                    {% for service in appointment.appointment_services[:1] %}
+                                                        {{ service.service.name }}
+                                                        {% if appointment.appointment_services|length > 1 %}
+                                                            +{{ appointment.appointment_services|length - 1 }} more
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                                <div class="appointment-time">
+                                                    {{ appointment.start_time.strftime('%H:%M') }} - {{ appointment.end_time.strftime('%H:%M') }}
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Appointment Details Modal -->
+<div class="modal fade" id="appointment-details-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Appointment Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Content will be loaded dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Appointment Modal -->
+<div class="modal fade" id="new-appointment-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Appointment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="new-appointment-form">
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="client_id" class="form-label">Client</label>
+                            <select class="form-select" id="client_id" name="client_id" required>
+                                <option value="">Select a client</option>
+                                {% for client in clients %}
+                                <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="room_id" class="form-label">Room</label>
+                            <select class="form-select" id="room_id" name="room_id" required>
+                                <option value="">Select a room</option>
+                                {% for room in rooms %}
+                                <option value="{{ room.id }}">{{ room.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="appointment_date" class="form-label">Date</label>
+                            <input type="date" class="form-control" id="appointment_date" name="appointment_date" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="start_time" class="form-label">Start Time</label>
+                            <input type="time" class="form-control" id="start_time" name="start_time" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="end_time" class="form-label">End Time</label>
+                            <input type="time" class="form-control" id="end_time" name="end_time" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Services</label>
+                        <div class="service-selection">
+                            {% for service in services %}
+                            <div class="service-checkbox">
+                                <input type="checkbox" class="form-check-input" id="service-{{ service.id }}" name="service_ids" value="{{ service.id }}">
+                                <label for="service-{{ service.id }}" class="form-check-label">
+                                    <div class="service-checkbox-info">
+                                        <div class="service-checkbox-name">{{ service.name }}</div>
+                                        <div class="service-checkbox-details">{{ service.duration }} minutes</div>
+                                    </div>
+                                    <div class="service-checkbox-price">${{ "%.2f"|format(service.price) }}</div>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="save-appointment-btn">Create Appointment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Service Modal -->
+<div class="modal fade" id="add-service-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Service</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Content will be loaded dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Appointment Form Modal (for both new and edit) -->
+<div class="modal fade" id="appointment-form-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Appointment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Content will be loaded dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert container for notifications -->
+<div id="alert-container"></div>
+{% endblock %}
+
+{% block additional_js %}
+<script src="{{ url_for('static', filename='js/appointments.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const refreshBtn = document.getElementById('refresh-btn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', function() {
+                console.log('Refreshing appointments...');
+                window.location.reload();
+            });
+        }
+        
+        const todayBtn = document.getElementById('today-btn');
+        if (todayBtn) {
+            todayBtn.addEventListener('click', function() {
+                const today = new Date();
+                const nextWeek = new Date();
+                nextWeek.setDate(nextWeek.getDate() + 7);
+                
+                document.getElementById('calendar-start-date').value = today.toISOString().split('T')[0];
+                document.getElementById('calendar-end-date').value = nextWeek.toISOString().split('T')[0];
+                document.getElementById('view-calendar-btn').click();
+            });
+        }
+        
+        // New appointment form submission
+        const saveAppointmentBtn = document.getElementById('save-appointment-btn');
+        if (saveAppointmentBtn) {
+            saveAppointmentBtn.addEventListener('click', function() {
+                const form = document.getElementById('new-appointment-form');
+                
+                // Extract form data
+                const clientId = form.client_id.value;
+                const roomId = form.room_id.value;
+                const appointmentDate = form.appointment_date.value;
+                const startTime = form.start_time.value;
+                const endTime = form.end_time.value;
+                const notes = form.notes.value;
+                
+                // Get selected services
+                const serviceIds = [];
+                form.querySelectorAll('input[name="service_ids"]:checked').forEach(checkbox => {
+                    serviceIds.push(checkbox.value);
+                });
+                
+                // Validate form
+                if (!clientId || !roomId || !appointmentDate || !startTime || !endTime) {
+                    alert('Please fill in all required fields');
+                    return;
+                }
+                
+                if (serviceIds.length === 0) {
+                    alert('Please select at least one service');
+                    return;
+                }
+                
+                // Create datetime strings
+                const startDateTime = `${appointmentDate}T${startTime}:00`;
+                const endDateTime = `${appointmentDate}T${endTime}:00`;
+                
+                // Create request payload
+                const payload = {
+                    client_id: clientId,
+                    room_id: roomId,
+                    start_time: startDateTime,
+                    end_time: endDateTime,
+                    service_ids: serviceIds,
+                    notes: notes
+                };
+                
+                // Submit the request
+                fetch('/appointments/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Close the modal
+                        const modal = document.getElementById('new-appointment-modal');
+                        const modalInstance = bootstrap.Modal.getInstance(modal);
+                        modalInstance.hide();
+                        
+                        // Show success message and reload
+                        alert('Appointment created successfully');
+                        window.location.reload();
+                    } else {
+                        alert(`Failed to create appointment: ${data.error}`);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error creating appointment:', error);
+                    alert('Failed to create appointment. Please try again.');
+                });
+            });
+        }
+        
+        // Auto-update room status every 30 seconds
+        setInterval(function() {
+            console.log('Refreshing room status...');
+            fetch('/rooms/status')
+                .then(response => response.json())
+                .then(data => {
+                    // Update room status indicators
+                    data.rooms.forEach(room => {
+                        const roomColumn = document.querySelector(`.room-column[data-room-id="${room.id}"]`);
+                        if (roomColumn) {
+                            // Update room header styling based on status
+                            const roomHeader = roomColumn.querySelector('.room-header');
+                            if (roomHeader) {
+                                roomHeader.classList.remove('room-occupied', 'room-available');
+                                roomHeader.classList.add(room.is_occupied ? 'room-occupied' : 'room-available');
+                            }
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error('Error refreshing room status:', error);
+                });
+        }, 30000);
+    });
+</script>
+{% endblock %}

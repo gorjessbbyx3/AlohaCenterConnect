@@ -1,957 +1,1001 @@
 document.addEventListener('DOMContentLoaded', function() {
-  // Initialize appointments calendar
-  initializeCalendar();
-  
-  // Initialize appointments list filters
-  initializeFilters();
-  
-  // Initialize appointment detail popup
-  initializeAppointmentDetailPopup();
-  
-  // Initialize appointment form
-  initializeAppointmentForm();
-  
-  // Initialize check-in functionality
-  initializeCheckIn();
-  
-  // Initialize room status indicators
-  initializeRoomStatus();
-  
-  // Initialize Calendly integration if available
-  initializeCalendly();
+    // Initialize the appointment calendar and components
+    initCalendarDatePicker();
+    initAppointmentCalendar();
+    initAppointmentDetails();
+    initAppointmentForm();
+    handleTimeIndicator();
 });
 
-// Calendar instance variable to access it globally
-let calendar;
-
-// Initialize the FullCalendar component
-function initializeCalendar() {
-  const calendarEl = document.getElementById('appointments-calendar');
-  if (!calendarEl) return;
-  
-  // Get room resources
-  const rooms = [];
-  document.querySelectorAll('[data-room]').forEach(el => {
-    const roomId = el.getAttribute('data-room-id');
-    const roomName = el.getAttribute('data-room-name');
+// Initialize the date picker for the calendar
+function initCalendarDatePicker() {
+    const startDateInput = document.getElementById('calendar-start-date');
+    const endDateInput = document.getElementById('calendar-end-date');
+    const viewCalendarBtn = document.getElementById('view-calendar-btn');
     
-    rooms.push({
-      id: roomId,
-      title: roomName
-    });
-  });
-  
-  // Initialize the calendar
-  calendar = new FullCalendar.Calendar(calendarEl, {
-    initialView: 'timeGridWeek',
-    headerToolbar: {
-      left: 'prev,next today',
-      center: 'title',
-      right: 'dayGridMonth,timeGridWeek,timeGridDay,resourceTimeGridDay'
-    },
-    views: {
-      resourceTimeGridDay: {
-        type: 'resourceTimeGrid',
-        dayHeaderFormat: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
-      }
-    },
-    resources: rooms,
-    editable: true,
-    selectable: true,
-    selectMirror: true,
-    dayMaxEvents: true,
-    allDaySlot: false,
-    slotMinTime: '08:00:00',
-    slotMaxTime: '20:00:00',
-    slotDuration: '00:15:00',
-    height: 'auto',
-    nowIndicator: true,
-    businessHours: {
-      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-      startTime: '08:00',
-      endTime: '20:00',
-    },
-    eventTimeFormat: {
-      hour: 'numeric',
-      minute: '2-digit',
-      meridiem: 'short'
-    },
-    // Event handlers
-    dateClick: handleDateClick,
-    select: handleTimeSlotSelect,
-    eventClick: handleEventClick,
-    eventDrop: handleEventDrop,
-    eventResize: handleEventResize,
-    events: fetchEvents
-  });
-  
-  calendar.render();
-  
-  // Add view buttons outside of FullCalendar's header
-  document.querySelectorAll('.calendar-view-option').forEach(btn => {
-    btn.addEventListener('click', function() {
-      const view = this.getAttribute('data-view');
-      calendar.changeView(view);
-      
-      // Update active state
-      document.querySelectorAll('.calendar-view-option').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-    });
-  });
-  
-  // Initialize today and date range buttons
-  const todayBtn = document.getElementById('calendar-today');
-  if (todayBtn) {
-    todayBtn.addEventListener('click', function() {
-      calendar.today();
-    });
-  }
-  
-  const prevBtn = document.getElementById('calendar-prev');
-  if (prevBtn) {
-    prevBtn.addEventListener('click', function() {
-      calendar.prev();
-    });
-  }
-  
-  const nextBtn = document.getElementById('calendar-next');
-  if (nextBtn) {
-    nextBtn.addEventListener('click', function() {
-      calendar.next();
-    });
-  }
-}
-
-// Fetch events from the server
-function fetchEvents(info, successCallback, failureCallback) {
-  const start = info.startStr;
-  const end = info.endStr;
-  
-  fetch(`/api/appointments?start=${start}&end=${end}`)
-    .then(response => response.json())
-    .then(data => {
-      successCallback(data);
-    })
-    .catch(error => {
-      console.error('Error fetching events:', error);
-      failureCallback(error);
-    });
-}
-
-// Handle clicking on a date
-function handleDateClick(info) {
-  // Only proceed if it's day view
-  if (calendar.view.type !== 'timeGridDay' && calendar.view.type !== 'resourceTimeGridDay') {
-    calendar.changeView('timeGridDay', info.dateStr);
-    return;
-  }
-  
-  // Show appointment form for the clicked time
-  showAppointmentForm({
-    start: info.date,
-    end: new Date(info.date.getTime() + 60 * 60 * 1000) // 1 hour later
-  });
-}
-
-// Handle selecting a time slot
-function handleTimeSlotSelect(info) {
-  // Show appointment form for the selected time range
-  showAppointmentForm({
-    start: info.start,
-    end: info.end,
-    resourceId: info.resource ? info.resource.id : null
-  });
-}
-
-// Handle clicking on an event
-function handleEventClick(info) {
-  const appointmentId = info.event.id;
-  showAppointmentDetail(appointmentId);
-}
-
-// Handle dropping an event (rescheduling)
-function handleEventDrop(info) {
-  updateAppointmentTime(
-    info.event.id,
-    info.event.start,
-    info.event.end,
-    info.newResource ? info.newResource.id : info.event.getResources()[0]?.id
-  );
-}
-
-// Handle resizing an event (changing duration)
-function handleEventResize(info) {
-  updateAppointmentTime(
-    info.event.id,
-    info.event.start,
-    info.event.end
-  );
-}
-
-// Update appointment time on the server
-function updateAppointmentTime(appointmentId, start, end, roomId) {
-  const data = {
-    start_time: start.toISOString(),
-    end_time: end.toISOString()
-  };
-  
-  if (roomId) {
-    data.room_id = roomId;
-  }
-  
-  fetch(`/appointments/${appointmentId}/update`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data)
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.success) {
-      showToast('Appointment updated successfully', 'success');
-    } else {
-      calendar.refetchEvents(); // Revert changes on failure
-      showToast('Failed to update appointment: ' + data.error, 'error');
-    }
-  })
-  .catch(error => {
-    console.error('Error updating appointment:', error);
-    calendar.refetchEvents(); // Revert changes on failure
-    showToast('Failed to update appointment', 'error');
-  });
-}
-
-// Show the appointment form
-function showAppointmentForm(options) {
-  const appointmentFormModal = document.getElementById('appointmentFormModal');
-  if (!appointmentFormModal) return;
-  
-  // Set form values
-  const startInput = document.getElementById('appointment-start');
-  const endInput = document.getElementById('appointment-end');
-  const roomSelect = document.getElementById('appointment-room');
-  const dateDisplay = document.getElementById('appointment-date-display');
-  
-  if (startInput && options.start) {
-    startInput.value = formatDateTimeForInput(options.start);
-  }
-  
-  if (endInput && options.end) {
-    endInput.value = formatDateTimeForInput(options.end);
-  }
-  
-  if (roomSelect && options.resourceId) {
-    roomSelect.value = options.resourceId;
-  }
-  
-  if (dateDisplay && options.start) {
-    dateDisplay.textContent = formatDateForDisplay(options.start);
-  }
-  
-  // Show the modal
-  const modal = new bootstrap.Modal(appointmentFormModal);
-  modal.show();
-}
-
-// Format date for input fields
-function formatDateTimeForInput(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
-
-// Format date for display
-function formatDateForDisplay(date) {
-  const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-  return date.toLocaleDateString(undefined, options);
-}
-
-// Show appointment details
-function showAppointmentDetail(appointmentId) {
-  const detailPopup = document.getElementById('appointment-detail-popup');
-  if (!detailPopup) return;
-  
-  // Fetch appointment details
-  fetch(`/appointments/${appointmentId}`)
-    .then(response => response.json())
-    .then(appointment => {
-      // Populate the popup with appointment details
-      const clientName = document.getElementById('appointment-client-name');
-      const appointmentTime = document.getElementById('appointment-time');
-      const appointmentRoom = document.getElementById('appointment-room-name');
-      const appointmentStatus = document.getElementById('appointment-status');
-      const appointmentNotes = document.getElementById('appointment-notes');
-      const appointmentServices = document.getElementById('appointment-services');
-      
-      if (clientName) clientName.textContent = appointment.client.name;
-      
-      if (appointmentTime) {
-        const start = new Date(appointment.start_time);
-        const end = new Date(appointment.end_time);
-        appointmentTime.textContent = `${formatTime(start)} - ${formatTime(end)}`;
-      }
-      
-      if (appointmentRoom) appointmentRoom.textContent = appointment.room || 'No room assigned';
-      
-      if (appointmentStatus) {
-        appointmentStatus.textContent = appointment.status;
-        
-        // Clear existing classes
-        appointmentStatus.className = 'badge';
-        
-        // Add status-specific class
-        if (appointment.status === 'scheduled') {
-          appointmentStatus.classList.add('bg-primary');
-        } else if (appointment.status === 'checked-in') {
-          appointmentStatus.classList.add('bg-info');
-        } else if (appointment.status === 'completed') {
-          appointmentStatus.classList.add('bg-success');
-        } else if (appointment.status === 'cancelled') {
-          appointmentStatus.classList.add('bg-danger');
+    if (startDateInput && endDateInput && viewCalendarBtn) {
+        // Set default dates if not already set
+        if (!startDateInput.value) {
+            const today = new Date();
+            startDateInput.value = formatDate(today);
         }
-      }
-      
-      if (appointmentNotes) appointmentNotes.textContent = appointment.notes || 'No notes';
-      
-      if (appointmentServices) {
-        appointmentServices.innerHTML = '';
         
-        if (appointment.services.length === 0) {
-          appointmentServices.innerHTML = '<p>No services</p>';
-        } else {
-          const servicesList = document.createElement('ul');
-          servicesList.className = 'list-group';
-          
-          appointment.services.forEach(service => {
-            const serviceItem = document.createElement('li');
-            serviceItem.className = 'list-group-item d-flex justify-content-between align-items-center';
-            serviceItem.innerHTML = `
-              <span>${service.name}</span>
-              <span>$${service.price.toFixed(2)}</span>
+        if (!endDateInput.value) {
+            const nextWeek = new Date();
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            endDateInput.value = formatDate(nextWeek);
+        }
+        
+        // Min/max date constraints
+        startDateInput.addEventListener('change', function() {
+            if (endDateInput.value && new Date(endDateInput.value) < new Date(this.value)) {
+                endDateInput.value = this.value;
+            }
+            endDateInput.min = this.value;
+        });
+        
+        endDateInput.addEventListener('change', function() {
+            if (startDateInput.value && new Date(startDateInput.value) > new Date(this.value)) {
+                startDateInput.value = this.value;
+            }
+            startDateInput.max = this.value;
+        });
+        
+        // View calendar button - reload with new date range
+        viewCalendarBtn.addEventListener('click', function() {
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+            
+            if (startDate && endDate) {
+                window.location.href = `/appointments?start_date=${startDate}&end_date=${endDate}`;
+            }
+        });
+    }
+}
+
+// Initialize the appointment calendar
+function initAppointmentCalendar() {
+    // Make appointment blocks clickable
+    const appointmentBlocks = document.querySelectorAll('.appointment-block');
+    appointmentBlocks.forEach(block => {
+        block.addEventListener('click', function() {
+            const appointmentId = this.getAttribute('data-appointment-id');
+            openAppointmentDetails(appointmentId);
+        });
+    });
+    
+    // Initialize room-based timeslot clicking for new appointments
+    const timeSlots = document.querySelectorAll('.time-slot');
+    timeSlots.forEach(slot => {
+        slot.addEventListener('click', function() {
+            if (!this.classList.contains('occupied')) {
+                const roomId = this.closest('.room-column').getAttribute('data-room-id');
+                const timeSlot = this.getAttribute('data-time');
+                openNewAppointmentForm(roomId, timeSlot);
+            }
+        });
+    });
+}
+
+// Open appointment details modal
+function openAppointmentDetails(appointmentId) {
+    const modal = document.getElementById('appointment-details-modal');
+    const modalBody = modal.querySelector('.modal-body');
+    const modalTitle = modal.querySelector('.modal-title');
+    
+    // Show loading state
+    modalBody.innerHTML = '<div class="text-center py-5"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+    modalTitle.textContent = 'Loading Appointment...';
+    
+    // Initialize the modal
+    const modalInstance = new bootstrap.Modal(modal);
+    modalInstance.show();
+    
+    // Fetch appointment details
+    fetch(`/appointments/${appointmentId}`)
+        .then(response => response.json())
+        .then(data => {
+            // Update modal title
+            modalTitle.textContent = `Appointment: ${data.client.name}`;
+            
+            // Format appointment details
+            const startTime = new Date(data.start_time);
+            const endTime = new Date(data.end_time);
+            
+            // Calculate duration in minutes
+            const durationMs = endTime - startTime;
+            const durationMinutes = Math.floor(durationMs / 60000);
+            
+            // Format services and calculate total
+            let servicesHTML = '';
+            let totalPrice = 0;
+            
+            data.services.forEach(service => {
+                servicesHTML += `
+                    <div class="service-item">
+                        <div class="service-name">${service.name}</div>
+                        <div class="service-price">${formatCurrency(service.price)}</div>
+                    </div>
+                `;
+                totalPrice += service.price;
+            });
+            
+            // Get client initials for avatar
+            const nameParts = data.client.name.split(' ');
+            const initials = nameParts.length > 1
+                ? `${nameParts[0][0]}${nameParts[1][0]}`
+                : nameParts[0][0];
+            
+            // Update modal content
+            modalBody.innerHTML = `
+                <div class="client-info">
+                    <div class="client-avatar">${initials}</div>
+                    <div>
+                        <h4 class="client-name">${data.client.name}</h4>
+                        <div class="client-contact">
+                            <i class="fas fa-envelope"></i> ${data.client.email}
+                            <i class="fas fa-phone ms-3"></i> ${data.client.phone || 'No phone number'}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="appointment-details">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Date:</strong> ${startTime.toLocaleDateString()}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Time:</strong> ${startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Duration:</strong> ${durationMinutes} minutes
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Room:</strong> ${data.room || 'No room assigned'}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Status:</strong> 
+                            <span class="badge ${getStatusBadgeClass(data.status)}">${data.status}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="service-list">
+                    <h5>Services</h5>
+                    ${servicesHTML}
+                    <div class="service-item mt-2 fw-bold">
+                        <div class="service-name">Total</div>
+                        <div class="service-price">${formatCurrency(totalPrice)}</div>
+                    </div>
+                </div>
+                
+                ${data.notes ? `
+                <div class="notes mt-3">
+                    <h5>Notes</h5>
+                    <p class="bg-light p-2 rounded">${data.notes}</p>
+                </div>
+                ` : ''}
+                
+                <div class="action-buttons">
+                    ${data.status === 'scheduled' ? 
+                      `<button type="button" class="btn btn-success check-in-btn" data-appointment-id="${data.id}">
+                          <i class="fas fa-check-circle"></i> Check In
+                       </button>` : ''}
+                       
+                    ${data.status !== 'completed' && data.status !== 'cancelled' ? 
+                      `<button type="button" class="btn btn-primary add-service-btn" data-appointment-id="${data.id}">
+                          <i class="fas fa-plus-circle"></i> Add Service
+                       </button>` : ''}
+                       
+                    ${data.status !== 'completed' && data.status !== 'cancelled' ? 
+                      `<button type="button" class="btn btn-warning edit-btn" data-appointment-id="${data.id}">
+                          <i class="fas fa-edit"></i> Edit
+                       </button>` : ''}
+                       
+                    ${data.status !== 'completed' && data.status !== 'cancelled' ? 
+                      `<button type="button" class="btn btn-danger cancel-btn" data-appointment-id="${data.id}">
+                          <i class="fas fa-times-circle"></i> Cancel
+                       </button>` : ''}
+                       
+                    ${data.status === 'checked-in' ? 
+                      `<button type="button" class="btn btn-success complete-btn" data-appointment-id="${data.id}">
+                          <i class="fas fa-check-double"></i> Complete
+                       </button>` : ''}
+                       
+                    ${data.status === 'checked-in' || data.status === 'completed' ? 
+                      `<button type="button" class="btn btn-info checkout-btn" data-appointment-id="${data.id}">
+                          <i class="fas fa-cash-register"></i> Checkout
+                       </button>` : ''}
+                </div>
             `;
             
-            if (service.is_addon) {
-              const addonBadge = document.createElement('span');
-              addonBadge.className = 'badge bg-info ms-2';
-              addonBadge.textContent = 'Add-on';
-              serviceItem.querySelector('span:first-child').appendChild(addonBadge);
+            // Initialize action buttons
+            initializeActionButtons(data.id);
+        })
+        .catch(error => {
+            console.error('Error fetching appointment details:', error);
+            modalBody.innerHTML = '<div class="alert alert-danger">Error loading appointment details. Please try again.</div>';
+        });
+}
+
+// Initialize the action buttons in the appointment details modal
+function initializeActionButtons(appointmentId) {
+    // Check In button
+    const checkInBtn = document.querySelector(`.check-in-btn[data-appointment-id="${appointmentId}"]`);
+    if (checkInBtn) {
+        checkInBtn.addEventListener('click', function() {
+            updateAppointmentStatus(appointmentId, 'checked-in');
+        });
+    }
+    
+    // Cancel button
+    const cancelBtn = document.querySelector(`.cancel-btn[data-appointment-id="${appointmentId}"]`);
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', function() {
+            if (confirm('Are you sure you want to cancel this appointment?')) {
+                updateAppointmentStatus(appointmentId, 'cancelled');
             }
+        });
+    }
+    
+    // Complete button
+    const completeBtn = document.querySelector(`.complete-btn[data-appointment-id="${appointmentId}"]`);
+    if (completeBtn) {
+        completeBtn.addEventListener('click', function() {
+            updateAppointmentStatus(appointmentId, 'completed');
+        });
+    }
+    
+    // Edit button
+    const editBtn = document.querySelector(`.edit-btn[data-appointment-id="${appointmentId}"]`);
+    if (editBtn) {
+        editBtn.addEventListener('click', function() {
+            openEditAppointmentForm(appointmentId);
+        });
+    }
+    
+    // Add Service button
+    const addServiceBtn = document.querySelector(`.add-service-btn[data-appointment-id="${appointmentId}"]`);
+    if (addServiceBtn) {
+        addServiceBtn.addEventListener('click', function() {
+            openAddServiceForm(appointmentId);
+        });
+    }
+    
+    // Checkout button
+    const checkoutBtn = document.querySelector(`.checkout-btn[data-appointment-id="${appointmentId}"]`);
+    if (checkoutBtn) {
+        checkoutBtn.addEventListener('click', function() {
+            window.location.href = `/pos?appointment_id=${appointmentId}`;
+        });
+    }
+}
+
+// Update appointment status
+function updateAppointmentStatus(appointmentId, status) {
+    fetch(`/appointments/${appointmentId}/update`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: status })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close the modal
+            const modal = document.getElementById('appointment-details-modal');
+            const modalInstance = bootstrap.Modal.getInstance(modal);
+            modalInstance.hide();
             
-            servicesList.appendChild(serviceItem);
-          });
-          
-          appointmentServices.appendChild(servicesList);
+            // Show success message
+            showAlert(`Appointment status updated to ${status}`, 'success');
+            
+            // Reload the page to reflect changes
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showAlert(`Failed to update appointment status: ${data.error}`, 'danger');
         }
-      }
-      
-      // Set button data attributes for actions
-      const checkInBtn = document.getElementById('appointment-check-in');
-      const addServiceBtn = document.getElementById('appointment-add-service');
-      const editAppointmentBtn = document.getElementById('appointment-edit');
-      const cancelAppointmentBtn = document.getElementById('appointment-cancel');
-      
-      if (checkInBtn) {
-        checkInBtn.setAttribute('data-id', appointment.id);
-        
-        // Disable if not in scheduled status
-        checkInBtn.disabled = appointment.status !== 'scheduled';
-      }
-      
-      if (addServiceBtn) addServiceBtn.setAttribute('data-id', appointment.id);
-      if (editAppointmentBtn) editAppointmentBtn.setAttribute('data-id', appointment.id);
-      if (cancelAppointmentBtn) cancelAppointmentBtn.setAttribute('data-id', appointment.id);
-      
-      // Show the popup
-      detailPopup.classList.add('show');
     })
     .catch(error => {
-      console.error('Error fetching appointment details:', error);
-      showToast('Failed to load appointment details', 'error');
+        console.error('Error updating appointment status:', error);
+        showAlert('Failed to update appointment status. Please try again.', 'danger');
     });
 }
 
-// Format time for display
-function formatTime(date) {
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  const displayHours = hours % 12 || 12;
-  
-  return `${displayHours}:${minutes} ${ampm}`;
-}
-
-// Initialize filters for appointments list
-function initializeFilters() {
-  const statusFilter = document.getElementById('status-filter');
-  if (statusFilter) {
-    statusFilter.addEventListener('change', function() {
-      filterAppointmentsByStatus(this.value);
-    });
-  }
-  
-  const roomFilter = document.getElementById('room-filter');
-  if (roomFilter) {
-    roomFilter.addEventListener('change', function() {
-      filterAppointmentsByRoom(this.value);
-    });
-  }
-  
-  const dateRangeStart = document.getElementById('date-range-start');
-  const dateRangeEnd = document.getElementById('date-range-end');
-  const applyDateRange = document.getElementById('apply-date-range');
-  
-  if (dateRangeStart && dateRangeEnd && applyDateRange) {
-    applyDateRange.addEventListener('click', function() {
-      const start = dateRangeStart.value;
-      const end = dateRangeEnd.value;
-      
-      if (start && end) {
-        window.location.href = `/appointments?start_date=${start}&end_date=${end}`;
-      }
-    });
-  }
-}
-
-// Filter appointments by status
-function filterAppointmentsByStatus(status) {
-  const appointmentItems = document.querySelectorAll('.appointment-item');
-  
-  appointmentItems.forEach(item => {
-    if (status === 'all' || item.getAttribute('data-status') === status) {
-      item.style.display = '';
-    } else {
-      item.style.display = 'none';
-    }
-  });
-}
-
-// Filter appointments by room
-function filterAppointmentsByRoom(roomId) {
-  const appointmentItems = document.querySelectorAll('.appointment-item');
-  
-  appointmentItems.forEach(item => {
-    if (roomId === 'all' || item.getAttribute('data-room-id') === roomId) {
-      item.style.display = '';
-    } else {
-      item.style.display = 'none';
-    }
-  });
-}
-
-// Initialize appointment detail popup
-function initializeAppointmentDetailPopup() {
-  const detailPopup = document.getElementById('appointment-detail-popup');
-  if (!detailPopup) return;
-  
-  // Close button functionality
-  const closeBtn = detailPopup.querySelector('.appointment-detail-close');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', function() {
-      detailPopup.classList.remove('show');
-    });
-  }
-  
-  // Close when clicking outside the content
-  detailPopup.addEventListener('click', function(e) {
-    if (e.target === detailPopup) {
-      detailPopup.classList.remove('show');
-    }
-  });
-  
-  // Check-in button
-  const checkInBtn = document.getElementById('appointment-check-in');
-  if (checkInBtn) {
-    checkInBtn.addEventListener('click', function() {
-      const appointmentId = this.getAttribute('data-id');
-      checkInAppointment(appointmentId);
-    });
-  }
-  
-  // Add service button
-  const addServiceBtn = document.getElementById('appointment-add-service');
-  if (addServiceBtn) {
-    addServiceBtn.addEventListener('click', function() {
-      const appointmentId = this.getAttribute('data-id');
-      showAddServiceModal(appointmentId);
-    });
-  }
-  
-  // Edit appointment button
-  const editAppointmentBtn = document.getElementById('appointment-edit');
-  if (editAppointmentBtn) {
-    editAppointmentBtn.addEventListener('click', function() {
-      const appointmentId = this.getAttribute('data-id');
-      editAppointment(appointmentId);
-    });
-  }
-  
-  // Cancel appointment button
-  const cancelAppointmentBtn = document.getElementById('appointment-cancel');
-  if (cancelAppointmentBtn) {
-    cancelAppointmentBtn.addEventListener('click', function() {
-      const appointmentId = this.getAttribute('data-id');
-      
-      if (confirm('Are you sure you want to cancel this appointment?')) {
-        cancelAppointment(appointmentId);
-      }
-    });
-  }
-}
-
-// Check-in an appointment
-function checkInAppointment(appointmentId) {
-  fetch(`/appointments/${appointmentId}/check-in`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    }
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.success) {
-      showToast('Client checked in successfully', 'success');
-      
-      // Close the detail popup
-      const detailPopup = document.getElementById('appointment-detail-popup');
-      if (detailPopup) {
-        detailPopup.classList.remove('show');
-      }
-      
-      // Refresh calendar events
-      if (calendar) {
-        calendar.refetchEvents();
-      }
-      
-      // Update appointment item in list view if present
-      const appointmentItem = document.querySelector(`.appointment-item[data-id="${appointmentId}"]`);
-      if (appointmentItem) {
-        appointmentItem.setAttribute('data-status', 'checked-in');
-        appointmentItem.classList.remove('scheduled');
-        appointmentItem.classList.add('checked-in');
-        
-        const statusBadge = appointmentItem.querySelector('.appointment-item-status');
-        if (statusBadge) {
-          statusBadge.textContent = 'Checked-in';
-          statusBadge.className = 'appointment-item-status checked-in';
-        }
-      }
-    } else {
-      showToast('Failed to check in client: ' + data.error, 'error');
-    }
-  })
-  .catch(error => {
-    console.error('Error checking in appointment:', error);
-    showToast('Failed to check in client', 'error');
-  });
-}
-
-// Show modal to add a service to an appointment
-function showAddServiceModal(appointmentId) {
-  const addServiceModal = document.getElementById('addServiceModal');
-  if (!addServiceModal) return;
-  
-  // Set the appointment ID on the form
-  const appointmentIdInput = addServiceModal.querySelector('#add-service-appointment-id');
-  if (appointmentIdInput) {
-    appointmentIdInput.value = appointmentId;
-  }
-  
-  // Show the modal
-  const modal = new bootstrap.Modal(addServiceModal);
-  modal.show();
+// Open form to add a service to an appointment
+function openAddServiceForm(appointmentId) {
+    // Hide the details modal first
+    const detailsModal = document.getElementById('appointment-details-modal');
+    const detailsModalInstance = bootstrap.Modal.getInstance(detailsModal);
+    detailsModalInstance.hide();
+    
+    // Show the add service modal
+    const modal = document.getElementById('add-service-modal');
+    const modalBody = modal.querySelector('.modal-body');
+    
+    // Show loading state
+    modalBody.innerHTML = '<div class="text-center py-5"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+    
+    // Initialize the modal
+    const modalInstance = new bootstrap.Modal(modal);
+    modalInstance.show();
+    
+    // Fetch available services
+    fetch('/services/api')
+        .then(response => response.json())
+        .then(services => {
+            let servicesHTML = '';
+            
+            if (services.length > 0) {
+                services.forEach(service => {
+                    servicesHTML += `
+                        <div class="form-check service-item mb-2">
+                            <input class="form-check-input" type="radio" name="service_id" id="service-${service.id}" value="${service.id}" required>
+                            <label class="form-check-label d-flex justify-content-between w-100" for="service-${service.id}">
+                                <div>
+                                    <div class="fw-bold">${service.name}</div>
+                                    <div class="text-muted small">${service.duration} minutes</div>
+                                </div>
+                                <div class="text-end">${formatCurrency(service.price)}</div>
+                            </label>
+                        </div>
+                    `;
+                });
+            } else {
+                servicesHTML = '<div class="alert alert-info">No services available</div>';
+            }
+            
+            modalBody.innerHTML = `
+                <form id="add-service-form" data-appointment-id="${appointmentId}">
+                    <div class="form-group mb-3">
+                        <label class="form-label">Select Service</label>
+                        <div class="service-selection">
+                            ${servicesHTML}
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end mt-4">
+                        <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Add Service</button>
+                    </div>
+                </form>
+            `;
+            
+            // Initialize form submission
+            const form = document.getElementById('add-service-form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const serviceId = this.querySelector('input[name="service_id"]:checked')?.value;
+                    
+                    if (serviceId) {
+                        addServiceToAppointment(appointmentId, serviceId);
+                    } else {
+                        showAlert('Please select a service', 'warning');
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching services:', error);
+            modalBody.innerHTML = '<div class="alert alert-danger">Error loading services. Please try again.</div>';
+        });
 }
 
 // Add a service to an appointment
 function addServiceToAppointment(appointmentId, serviceId) {
-  fetch(`/appointments/${appointmentId}/add-service`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ service_id: serviceId })
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.success) {
-      showToast('Service added successfully', 'success');
-      
-      // Close the modal
-      const addServiceModal = document.getElementById('addServiceModal');
-      if (addServiceModal) {
-        const modal = bootstrap.Modal.getInstance(addServiceModal);
-        if (modal) modal.hide();
-      }
-      
-      // Refresh calendar events
-      if (calendar) {
-        calendar.refetchEvents();
-      }
-    } else {
-      showToast('Failed to add service: ' + data.error, 'error');
-    }
-  })
-  .catch(error => {
-    console.error('Error adding service:', error);
-    showToast('Failed to add service', 'error');
-  });
-}
-
-// Edit an appointment
-function editAppointment(appointmentId) {
-  // Fetch appointment details first
-  fetch(`/appointments/${appointmentId}`)
+    fetch(`/appointments/${appointmentId}/add-service`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ service_id: serviceId })
+    })
     .then(response => response.json())
-    .then(appointment => {
-      showAppointmentForm({
-        id: appointment.id,
-        start: new Date(appointment.start_time),
-        end: new Date(appointment.end_time),
-        resourceId: appointment.room_id,
-        clientId: appointment.client.id,
-        status: appointment.status,
-        notes: appointment.notes,
-        services: appointment.services
-      });
+    .then(data => {
+        if (data.success) {
+            // Close the modal
+            const modal = document.getElementById('add-service-modal');
+            const modalInstance = bootstrap.Modal.getInstance(modal);
+            modalInstance.hide();
+            
+            // Show success message
+            showAlert(`Service "${data.service.name}" added to the appointment`, 'success');
+            
+            // Reload the page to reflect changes
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showAlert(`Failed to add service: ${data.error}`, 'danger');
+        }
     })
     .catch(error => {
-      console.error('Error fetching appointment for editing:', error);
-      showToast('Failed to load appointment details', 'error');
+        console.error('Error adding service:', error);
+        showAlert('Failed to add service. Please try again.', 'danger');
     });
 }
 
-// Cancel an appointment
-function cancelAppointment(appointmentId) {
-  fetch(`/appointments/${appointmentId}/update`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ status: 'cancelled' })
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.success) {
-      showToast('Appointment cancelled successfully', 'success');
-      
-      // Close the detail popup
-      const detailPopup = document.getElementById('appointment-detail-popup');
-      if (detailPopup) {
-        detailPopup.classList.remove('show');
-      }
-      
-      // Refresh calendar events
-      if (calendar) {
-        calendar.refetchEvents();
-      }
-      
-      // Update appointment item in list view if present
-      const appointmentItem = document.querySelector(`.appointment-item[data-id="${appointmentId}"]`);
-      if (appointmentItem) {
-        appointmentItem.setAttribute('data-status', 'cancelled');
-        appointmentItem.classList.remove('scheduled', 'checked-in', 'completed');
-        appointmentItem.classList.add('cancelled');
-        
-        const statusBadge = appointmentItem.querySelector('.appointment-item-status');
-        if (statusBadge) {
-          statusBadge.textContent = 'Cancelled';
-          statusBadge.className = 'appointment-item-status cancelled';
-        }
-      }
-    } else {
-      showToast('Failed to cancel appointment: ' + data.error, 'error');
+// Initialize appointment details modal
+function initAppointmentDetails() {
+    // Close button should clear the modal
+    const modal = document.getElementById('appointment-details-modal');
+    if (modal) {
+        modal.addEventListener('hidden.bs.modal', function() {
+            this.querySelector('.modal-body').innerHTML = '';
+            this.querySelector('.modal-title').textContent = 'Appointment Details';
+        });
     }
-  })
-  .catch(error => {
-    console.error('Error cancelling appointment:', error);
-    showToast('Failed to cancel appointment', 'error');
-  });
+}
+
+// Open form to create a new appointment
+function openNewAppointmentForm(roomId, timeSlot) {
+    const modal = document.getElementById('appointment-form-modal');
+    const modalTitle = modal.querySelector('.modal-title');
+    const modalBody = modal.querySelector('.modal-body');
+    
+    modalTitle.textContent = 'New Appointment';
+    
+    // Get the date and time from the timeSlot attribute
+    const [date, time] = timeSlot.split(' ');
+    const startTime = new Date(`${date}T${time}`);
+    
+    // Default end time is 1 hour later
+    const endTime = new Date(startTime);
+    endTime.setHours(endTime.getHours() + 1);
+    
+    // Format the times for the inputs
+    const formattedStartDate = formatDate(startTime);
+    const formattedStartTime = formatTime(startTime);
+    const formattedEndTime = formatTime(endTime);
+    
+    // Fetch clients and services in parallel
+    Promise.all([
+        fetch('/clients/api').then(response => response.json()),
+        fetch('/services/api').then(response => response.json())
+    ])
+    .then(([clients, services]) => {
+        // Generate client options
+        let clientOptionsHTML = '<option value="">Select a client</option>';
+        if (clients.length > 0) {
+            clients.forEach(client => {
+                clientOptionsHTML += `<option value="${client.id}">${client.first_name} ${client.last_name}</option>`;
+            });
+        }
+        
+        // Generate service checkboxes
+        let servicesHTML = '';
+        if (services.length > 0) {
+            services.forEach(service => {
+                servicesHTML += `
+                    <div class="service-checkbox">
+                        <input type="checkbox" class="form-check-input" id="service-${service.id}" name="service_ids" value="${service.id}">
+                        <label for="service-${service.id}" class="form-check-label">
+                            <div class="service-checkbox-info">
+                                <div class="service-checkbox-name">${service.name}</div>
+                                <div class="service-checkbox-details">${service.duration} minutes</div>
+                            </div>
+                            <div class="service-checkbox-price">${formatCurrency(service.price)}</div>
+                        </label>
+                    </div>
+                `;
+            });
+        } else {
+            servicesHTML = '<div class="alert alert-info">No services available</div>';
+        }
+        
+        // Create the form HTML
+        modalBody.innerHTML = `
+            <form id="appointment-form" class="appointment-form">
+                <input type="hidden" name="room_id" value="${roomId}">
+                
+                <div class="form-group">
+                    <label for="client_id">Client</label>
+                    <select class="form-select" id="client_id" name="client_id" required>
+                        ${clientOptionsHTML}
+                    </select>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="start_date">Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" value="${formattedStartDate}" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="start_time">Start Time</label>
+                            <input type="time" class="form-control" id="start_time" name="start_time" value="${formattedStartTime}" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="end_time">End Time</label>
+                            <input type="time" class="form-control" id="end_time" name="end_time" value="${formattedEndTime}" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group mt-3">
+                    <label>Services</label>
+                    <div class="service-selection">
+                        ${servicesHTML}
+                    </div>
+                </div>
+                
+                <div class="form-group mt-3">
+                    <label for="notes">Notes</label>
+                    <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                </div>
+                
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Appointment</button>
+                </div>
+            </form>
+        `;
+        
+        // Initialize the modal
+        const modalInstance = new bootstrap.Modal(modal);
+        modalInstance.show();
+        
+        // Auto-update end time based on selected services
+        const serviceCheckboxes = document.querySelectorAll('input[name="service_ids"]');
+        const startTimeInput = document.getElementById('start_time');
+        const endTimeInput = document.getElementById('end_time');
+        
+        function updateEndTime() {
+            const startDate = document.getElementById('start_date').value;
+            const startTime = startTimeInput.value;
+            
+            if (startDate && startTime) {
+                // Calculate total duration of selected services
+                let totalDuration = 0;
+                serviceCheckboxes.forEach(checkbox => {
+                    if (checkbox.checked) {
+                        const serviceId = checkbox.value;
+                        const service = services.find(s => s.id == serviceId);
+                        if (service) {
+                            totalDuration += service.duration;
+                        }
+                    }
+                });
+                
+                // If no services selected, default to 1 hour
+                if (totalDuration === 0) {
+                    totalDuration = 60;
+                }
+                
+                // Calculate new end time
+                const startDateTime = new Date(`${startDate}T${startTime}`);
+                const endDateTime = new Date(startDateTime.getTime() + totalDuration * 60000);
+                
+                // Update end time input
+                endTimeInput.value = formatTime(endDateTime);
+            }
+        }
+        
+        // Update end time when services or start time changes
+        serviceCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updateEndTime);
+        });
+        
+        startTimeInput.addEventListener('change', updateEndTime);
+    })
+    .catch(error => {
+        console.error('Error fetching data:', error);
+        modalBody.innerHTML = '<div class="alert alert-danger">Error loading form data. Please try again.</div>';
+    });
 }
 
 // Initialize appointment form
-function initializeAppointmentForm() {
-  const appointmentForm = document.getElementById('appointment-form');
-  if (!appointmentForm) return;
-  
-  appointmentForm.addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    const formData = new FormData(this);
-    const appointment = {
-      client_id: formData.get('client_id'),
-      room_id: formData.get('room_id'),
-      start_time: formData.get('start_time'),
-      end_time: formData.get('end_time'),
-      service_ids: [...formData.getAll('service_ids')],
-      notes: formData.get('notes')
-    };
-    
-    // If there's an appointment ID, update it, otherwise create a new one
-    const appointmentId = formData.get('appointment_id');
-    
-    if (appointmentId) {
-      updateAppointment(appointmentId, appointment);
-    } else {
-      createAppointment(appointment);
+function initAppointmentForm() {
+    const modal = document.getElementById('appointment-form-modal');
+    if (modal) {
+        modal.addEventListener('shown.bs.modal', function() {
+            // Focus the client select when modal opens
+            const clientSelect = document.getElementById('client_id');
+            if (clientSelect) {
+                clientSelect.focus();
+            }
+        });
+        
+        // Handle form submission via event delegation
+        modal.addEventListener('submit', function(e) {
+            if (e.target && e.target.id === 'appointment-form') {
+                e.preventDefault();
+                createAppointment(e.target);
+            }
+        });
     }
-  });
-  
-  // Service selection handling
-  const serviceCheckboxes = document.querySelectorAll('.service-option input[type="checkbox"]');
-  serviceCheckboxes.forEach(checkbox => {
-    checkbox.addEventListener('change', function() {
-      const serviceOption = this.closest('.service-option');
-      if (this.checked) {
-        serviceOption.classList.add('selected');
-      } else {
-        serviceOption.classList.remove('selected');
-      }
-    });
-  });
-  
-  // Duration calculation based on selected services
-  document.querySelectorAll('input[name="service_ids"]').forEach(input => {
-    input.addEventListener('change', function() {
-      calculateAppointmentDuration();
-    });
-  });
-}
-
-// Calculate appointment duration based on selected services
-function calculateAppointmentDuration() {
-  const startInput = document.getElementById('appointment-start');
-  const endInput = document.getElementById('appointment-end');
-  
-  if (!startInput || !endInput) return;
-  
-  // Get selected services
-  const selectedServices = document.querySelectorAll('input[name="service_ids"]:checked');
-  
-  if (selectedServices.length === 0) return;
-  
-  // Calculate total duration
-  let totalDuration = 0;
-  selectedServices.forEach(service => {
-    const duration = parseInt(service.getAttribute('data-duration')) || 0;
-    totalDuration += duration;
-  });
-  
-  // Update end time
-  const startTime = new Date(startInput.value);
-  const endTime = new Date(startTime.getTime() + totalDuration * 60 * 1000);
-  
-  endInput.value = formatDateTimeForInput(endTime);
 }
 
 // Create a new appointment
-function createAppointment(appointment) {
-  fetch('/appointments/create', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(appointment)
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.success) {
-      showToast('Appointment created successfully', 'success');
-      
-      // Close the form modal
-      const appointmentFormModal = document.getElementById('appointmentFormModal');
-      if (appointmentFormModal) {
-        const modal = bootstrap.Modal.getInstance(appointmentFormModal);
-        if (modal) modal.hide();
-      }
-      
-      // Refresh calendar events
-      if (calendar) {
-        calendar.refetchEvents();
-      }
-    } else {
-      showToast('Failed to create appointment: ' + data.error, 'error');
-    }
-  })
-  .catch(error => {
-    console.error('Error creating appointment:', error);
-    showToast('Failed to create appointment', 'error');
-  });
+function createAppointment(form) {
+    // Extract form data
+    const roomId = form.querySelector('[name="room_id"]').value;
+    const clientId = form.querySelector('[name="client_id"]').value;
+    const startDate = form.querySelector('[name="start_date"]').value;
+    const startTime = form.querySelector('[name="start_time"]').value;
+    const endTime = form.querySelector('[name="end_time"]').value;
+    const notes = form.querySelector('[name="notes"]').value;
+    
+    // Get selected services
+    const serviceIds = [];
+    form.querySelectorAll('[name="service_ids"]:checked').forEach(checkbox => {
+        serviceIds.push(checkbox.value);
+    });
+    
+    // Create datetime strings
+    const startDateTime = `${startDate}T${startTime}:00`;
+    const endDateTime = `${startDate}T${endTime}:00`;
+    
+    // Create request payload
+    const payload = {
+        room_id: roomId,
+        client_id: clientId,
+        start_time: startDateTime,
+        end_time: endDateTime,
+        service_ids: serviceIds,
+        notes: notes
+    };
+    
+    // Submit the request
+    fetch('/appointments/create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close the modal
+            const modal = document.getElementById('appointment-form-modal');
+            const modalInstance = bootstrap.Modal.getInstance(modal);
+            modalInstance.hide();
+            
+            // Show success message
+            showAlert('Appointment created successfully', 'success');
+            
+            // Reload the page to reflect changes
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showAlert(`Failed to create appointment: ${data.error}`, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error creating appointment:', error);
+        showAlert('Failed to create appointment. Please try again.', 'danger');
+    });
+}
+
+// Open form to edit an existing appointment
+function openEditAppointmentForm(appointmentId) {
+    // Hide the details modal first
+    const detailsModal = document.getElementById('appointment-details-modal');
+    const detailsModalInstance = bootstrap.Modal.getInstance(detailsModal);
+    detailsModalInstance.hide();
+    
+    // Show the appointment form modal
+    const modal = document.getElementById('appointment-form-modal');
+    const modalTitle = modal.querySelector('.modal-title');
+    const modalBody = modal.querySelector('.modal-body');
+    
+    modalTitle.textContent = 'Edit Appointment';
+    
+    // Show loading state
+    modalBody.innerHTML = '<div class="text-center py-5"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+    
+    // Initialize the modal
+    const modalInstance = new bootstrap.Modal(modal);
+    modalInstance.show();
+    
+    // Fetch appointment, clients, and services in parallel
+    Promise.all([
+        fetch(`/appointments/${appointmentId}`).then(response => response.json()),
+        fetch('/clients/api').then(response => response.json()),
+        fetch('/services/api').then(response => response.json()),
+        fetch('/rooms/api').then(response => response.json())
+    ])
+    .then(([appointment, clients, services, rooms]) => {
+        // Parse dates
+        const startDateTime = new Date(appointment.start_time);
+        const endDateTime = new Date(appointment.end_time);
+        
+        // Format the dates for the inputs
+        const formattedStartDate = formatDate(startDateTime);
+        const formattedStartTime = formatTime(startDateTime);
+        const formattedEndTime = formatTime(endDateTime);
+        
+        // Generate client options
+        let clientOptionsHTML = '<option value="">Select a client</option>';
+        if (clients.length > 0) {
+            clients.forEach(client => {
+                const selected = client.id == appointment.client.id ? 'selected' : '';
+                clientOptionsHTML += `<option value="${client.id}" ${selected}>${client.first_name} ${client.last_name}</option>`;
+            });
+        }
+        
+        // Generate room options
+        let roomOptionsHTML = '<option value="">Select a room</option>';
+        if (rooms.length > 0) {
+            rooms.forEach(room => {
+                const selected = room.id == appointment.room_id ? 'selected' : '';
+                roomOptionsHTML += `<option value="${room.id}" ${selected}>${room.name}</option>`;
+            });
+        }
+        
+        // Generate service checkboxes
+        let servicesHTML = '';
+        if (services.length > 0) {
+            services.forEach(service => {
+                // Check if this service is already in the appointment
+                const isSelected = appointment.services.some(s => s.id == service.id);
+                
+                servicesHTML += `
+                    <div class="service-checkbox">
+                        <input type="checkbox" class="form-check-input" id="service-${service.id}" name="service_ids" value="${service.id}" ${isSelected ? 'checked' : ''}>
+                        <label for="service-${service.id}" class="form-check-label">
+                            <div class="service-checkbox-info">
+                                <div class="service-checkbox-name">${service.name}</div>
+                                <div class="service-checkbox-details">${service.duration} minutes</div>
+                            </div>
+                            <div class="service-checkbox-price">${formatCurrency(service.price)}</div>
+                        </label>
+                    </div>
+                `;
+            });
+        } else {
+            servicesHTML = '<div class="alert alert-info">No services available</div>';
+        }
+        
+        // Create the form HTML
+        modalBody.innerHTML = `
+            <form id="edit-appointment-form" class="appointment-form" data-appointment-id="${appointmentId}">
+                <div class="form-group">
+                    <label for="client_id">Client</label>
+                    <select class="form-select" id="client_id" name="client_id" required>
+                        ${clientOptionsHTML}
+                    </select>
+                </div>
+                
+                <div class="form-group mt-3">
+                    <label for="room_id">Room</label>
+                    <select class="form-select" id="room_id" name="room_id">
+                        ${roomOptionsHTML}
+                    </select>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="start_date">Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" value="${formattedStartDate}" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="start_time">Start Time</label>
+                            <input type="time" class="form-control" id="start_time" name="start_time" value="${formattedStartTime}" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="end_time">End Time</label>
+                            <input type="time" class="form-control" id="end_time" name="end_time" value="${formattedEndTime}" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group mt-3">
+                    <label for="status">Status</label>
+                    <select class="form-select" id="status" name="status" required>
+                        <option value="scheduled" ${appointment.status === 'scheduled' ? 'selected' : ''}>Scheduled</option>
+                        <option value="checked-in" ${appointment.status === 'checked-in' ? 'selected' : ''}>Checked In</option>
+                        <option value="completed" ${appointment.status === 'completed' ? 'selected' : ''}>Completed</option>
+                        <option value="cancelled" ${appointment.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+                    </select>
+                </div>
+                
+                <div class="form-group mt-3">
+                    <label>Services</label>
+                    <div class="service-selection">
+                        ${servicesHTML}
+                    </div>
+                </div>
+                
+                <div class="form-group mt-3">
+                    <label for="notes">Notes</label>
+                    <textarea class="form-control" id="notes" name="notes" rows="3">${appointment.notes || ''}</textarea>
+                </div>
+                
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Appointment</button>
+                </div>
+            </form>
+        `;
+        
+        // Initialize the form submission
+        const form = document.getElementById('edit-appointment-form');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                updateAppointment(appointmentId, this);
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error fetching appointment data:', error);
+        modalBody.innerHTML = '<div class="alert alert-danger">Error loading appointment data. Please try again.</div>';
+    });
 }
 
 // Update an existing appointment
-function updateAppointment(appointmentId, appointment) {
-  fetch(`/appointments/${appointmentId}/update`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(appointment)
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.success) {
-      showToast('Appointment updated successfully', 'success');
-      
-      // Close the form modal
-      const appointmentFormModal = document.getElementById('appointmentFormModal');
-      if (appointmentFormModal) {
-        const modal = bootstrap.Modal.getInstance(appointmentFormModal);
-        if (modal) modal.hide();
-      }
-      
-      // Refresh calendar events
-      if (calendar) {
-        calendar.refetchEvents();
-      }
-    } else {
-      showToast('Failed to update appointment: ' + data.error, 'error');
-    }
-  })
-  .catch(error => {
-    console.error('Error updating appointment:', error);
-    showToast('Failed to update appointment', 'error');
-  });
-}
-
-// Initialize check-in functionality for list view
-function initializeCheckIn() {
-  document.querySelectorAll('.btn-check-in').forEach(btn => {
-    btn.addEventListener('click', function(e) {
-      e.preventDefault();
-      const appointmentId = this.getAttribute('data-id');
-      checkInAppointment(appointmentId);
-    });
-  });
-}
-
-// Initialize room status display
-function initializeRoomStatus() {
-  // Refresh room status every 2 minutes
-  setInterval(refreshRoomStatus, 120000);
-}
-
-// Refresh room status
-function refreshRoomStatus() {
-  // Get all room status cards
-  const roomStatusCards = document.querySelectorAll('.room-status-card');
-  
-  // For each room, check if there's a current appointment
-  roomStatusCards.forEach(card => {
-    const roomId = card.getAttribute('data-room-id');
+function updateAppointment(appointmentId, form) {
+    // Extract form data
+    const clientId = form.querySelector('[name="client_id"]').value;
+    const roomId = form.querySelector('[name="room_id"]').value;
+    const startDate = form.querySelector('[name="start_date"]').value;
+    const startTime = form.querySelector('[name="start_time"]').value;
+    const endTime = form.querySelector('[name="end_time"]').value;
+    const status = form.querySelector('[name="status"]').value;
+    const notes = form.querySelector('[name="notes"]').value;
     
-    fetch(`/rooms/${roomId}/status`)
-      .then(response => response.json())
-      .then(data => {
-        const statusIndicator = card.querySelector('.room-status-indicator');
-        const currentAppointment = card.querySelector('.room-current-appointment');
-        
-        if (data.occupied) {
-          // Room is occupied
-          card.classList.add('occupied');
-          card.classList.remove('available');
-          
-          if (statusIndicator) {
-            statusIndicator.classList.add('occupied');
-            statusIndicator.classList.remove('available');
-          }
-          
-          if (currentAppointment) {
-            currentAppointment.innerHTML = `
-              <div class="room-appointment-time">${formatTime(new Date(data.appointment.start_time))} - ${formatTime(new Date(data.appointment.end_time))}</div>
-              <div class="room-appointment-client">${data.appointment.client_name}</div>
-              <div class="room-appointment-service">${data.appointment.service}</div>
-            `;
-          }
+    // Get selected services
+    const serviceIds = [];
+    form.querySelectorAll('[name="service_ids"]:checked').forEach(checkbox => {
+        serviceIds.push(checkbox.value);
+    });
+    
+    // Create datetime strings
+    const startDateTime = `${startDate}T${startTime}:00`;
+    const endDateTime = `${startDate}T${endTime}:00`;
+    
+    // Create request payload
+    const payload = {
+        client_id: clientId,
+        room_id: roomId,
+        start_time: startDateTime,
+        end_time: endDateTime,
+        status: status,
+        service_ids: serviceIds,
+        notes: notes
+    };
+    
+    // Submit the request
+    fetch(`/appointments/${appointmentId}/update`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close the modal
+            const modal = document.getElementById('appointment-form-modal');
+            const modalInstance = bootstrap.Modal.getInstance(modal);
+            modalInstance.hide();
+            
+            // Show success message
+            showAlert('Appointment updated successfully', 'success');
+            
+            // Reload the page to reflect changes
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
         } else {
-          // Room is available
-          card.classList.add('available');
-          card.classList.remove('occupied');
-          
-          if (statusIndicator) {
-            statusIndicator.classList.add('available');
-            statusIndicator.classList.remove('occupied');
-          }
-          
-          if (currentAppointment) {
-            currentAppointment.innerHTML = '<div class="text-muted">No current appointment</div>';
-          }
+            showAlert(`Failed to update appointment: ${data.error}`, 'danger');
         }
-      })
-      .catch(error => {
-        console.error('Error fetching room status:', error);
-      });
-  });
-}
-
-// Initialize Calendly integration
-function initializeCalendly() {
-  const calendlyContainer = document.getElementById('calendly-container');
-  if (!calendlyContainer) return;
-  
-  const calendlyConfig = calendlyContainer.getAttribute('data-config');
-  if (!calendlyConfig) return;
-  
-  try {
-    const config = JSON.parse(calendlyConfig);
-    
-    // Initialize Calendly widget
-    Calendly.initInlineWidget({
-      url: config.url,
-      parentElement: calendlyContainer,
-      prefill: {
-        name: config.name,
-        email: config.email,
-        custom_answers: config.custom_answers
-      }
+    })
+    .catch(error => {
+        console.error('Error updating appointment:', error);
+        showAlert('Failed to update appointment. Please try again.', 'danger');
     });
-  } catch (e) {
-    console.error('Error initializing Calendly:', e);
-    calendlyContainer.innerHTML = '<div class="alert alert-danger">Failed to initialize Calendly</div>';
-  }
 }
 
-// Show a toast notification
-function showToast(message, type = 'info') {
-  // Check if the toast container exists, create it if not
-  let toastContainer = document.querySelector('.toast-container');
-  if (!toastContainer) {
-    toastContainer = document.createElement('div');
-    toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
-    document.body.appendChild(toastContainer);
-  }
-  
-  // Create the toast element
-  const toastId = 'toast-' + Date.now();
-  const toastHtml = `
-    <div id="${toastId}" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-      <div class="toast-header ${type === 'success' ? 'bg-success text-white' : type === 'error' ? 'bg-danger text-white' : 'bg-primary text-white'}">
-        <strong class="me-auto">${type === 'success' ? 'Success' : type === 'error' ? 'Error' : 'Notification'}</strong>
-        <small>just now</small>
-        <button type="button" class="btn-close ${type === 'success' || type === 'error' ? 'btn-close-white' : ''}" data-bs-dismiss="toast" aria-label="Close"></button>
-      </div>
-      <div class="toast-body">
+// Handle the current time indicator
+function handleTimeIndicator() {
+    // Add the current time indicator
+    updateTimeIndicator();
+    
+    // Update the indicator every minute
+    setInterval(updateTimeIndicator, 60000);
+}
+
+// Update the time indicator position
+function updateTimeIndicator() {
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    
+    // Calculate position as percentage of the hour
+    const positionPercent = (currentMinute / 60) * 100;
+    
+    // Find all time slots for the current hour
+    const timeSlots = document.querySelectorAll(`.time-slot[data-hour="${currentHour}"]`);
+    
+    // Remove existing time markers
+    document.querySelectorAll('.time-marker').forEach(marker => marker.remove());
+    
+    // Add a time marker to each matching time slot
+    timeSlots.forEach(slot => {
+        const marker = document.createElement('div');
+        marker.className = 'time-marker';
+        marker.style.top = `${positionPercent}%`;
+        
+        slot.appendChild(marker);
+    });
+}
+
+// Utility functions
+function formatDate(date) {
+    return date.toISOString().split('T')[0];
+}
+
+function formatTime(date) {
+    return date.toTimeString().substring(0, 5);
+}
+
+function formatCurrency(amount) {
+    return '$' + amount.toFixed(2);
+}
+
+function getStatusBadgeClass(status) {
+    switch (status) {
+        case 'scheduled': return 'bg-warning';
+        case 'checked-in': return 'bg-info';
+        case 'completed': return 'bg-success';
+        case 'cancelled': return 'bg-danger';
+        default: return 'bg-secondary';
+    }
+}
+
+function showAlert(message, type = 'info') {
+    const alertContainer = document.getElementById('alert-container');
+    if (!alertContainer) {
+        // Create the alert container if it doesn't exist
+        const container = document.createElement('div');
+        container.id = 'alert-container';
+        container.style.position = 'fixed';
+        container.style.top = '20px';
+        container.style.right = '20px';
+        container.style.zIndex = '9999';
+        document.body.appendChild(container);
+    }
+    
+    // Create alert element
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show`;
+    alert.innerHTML = `
         ${message}
-      </div>
-    </div>
-  `;
-  
-  // Add the toast to the container
-  toastContainer.insertAdjacentHTML('beforeend', toastHtml);
-  
-  // Initialize and show the toast
-  const toastElement = document.getElementById(toastId);
-  const toast = new bootstrap.Toast(toastElement, {
-    autohide: true,
-    delay: 5000
-  });
-  toast.show();
-  
-  // Clean up the toast after it's hidden
-  toastElement.addEventListener('hidden.bs.toast', function() {
-    toastElement.remove();
-  });
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    `;
+    
+    // Add to container
+    document.getElementById('alert-container').appendChild(alert);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        if (alert.parentNode) {
+            alert.classList.remove('show');
+            setTimeout(() => alert.remove(), 150);
+        }
+    }, 5000);
 }
