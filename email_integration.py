@@ -34,7 +34,9 @@ def send_custom_notification(
         response = sg.send(message)
         return response.status_code in [200, 201, 202]
     except Exception as e:
-        print(f"Error sending email: {str(e)}")
+        error_msg = f"Error sending email: {str(e)}"
+        logger.error(error_msg)
+        print(error_msg)
         return False
 
 def send_appointment_reminder(
