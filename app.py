@@ -51,7 +51,7 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
     "pool_pre_ping": True,
     "pool_timeout": 30,
-    "connect_args": {
+    "connect_args": {} if not os.environ.get('REPLIT_DEPLOYMENT') else {
         "connect_timeout": 10,
         "application_name": "aloha_light_center"
     },
