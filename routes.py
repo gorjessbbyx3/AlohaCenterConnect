@@ -1353,7 +1353,20 @@ def sync_calendly_events():
 @login_required
 def calendly_settings():
     """Calendly integration settings page"""
-    return render_template('calendly_settings.html')
+    calendly_api_token = os.environ.get('CALENDLY_API_TOKEN', '')
+    calendly_user_uri = os.environ.get('CALENDLY_USER_URI', '')
+    
+    # Check if connection is working
+    calendly_connected = False
+    if calendly_api_token:
+        calendly_connected = calendly_integration.verify_calendly_credentials()
+    
+    return render_template(
+        'calendly_settings.html',
+        calendly_api_token=calendly_api_token,
+        calendly_user_uri=calendly_user_uri,
+        calendly_connected=calendly_connected
+    )
 
 @app.route('/settings/calendly/save', methods=['POST'])
 @login_required
