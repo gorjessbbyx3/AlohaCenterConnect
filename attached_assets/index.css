@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+      --background: 210 50% 98%;
+--foreground: 205 30% 15%;
+--muted: 210 40% 93%;
+--muted-foreground: 205 25% 40%;
+
+/* Improved background and text contrast */
+body {
+  background-color: #f0f4f8;
+  color: #1a202c;
+}
+
+.text-gray-900 {
+  color: #1a202c;
+}
+
+.text-gray-600, .text-gray-500 {
+  color: #4a5568;
+}
+
+/* Ensure content pages have proper backgrounds */
+.bg-white {
+  background-color: #ffffff;
+}
+
+/* Add box shadow to cards for better visibility */
+.card {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+/* Improve contrasts for buttons and interactive elements */
+button.bg-primary, .bg-primary {
+  color: white;
+}
+
+--popover: 210 50% 98%;
+--popover-foreground: 205 30% 15%;
+--card: 0 0% 100%;
+--card-foreground: 205 30% 15%;
+--border: 210 40% 90%;
+--input: 210 40% 90%;
+/* Ocean colors */
+--primary: 200 70% 50%; /* Ocean Blue */
+--primary-foreground: 0 0% 100%;
+--secondary: 180 45% 65%; /* Aqua */
+--secondary-foreground: 205 30% 15%;
+--accent: 220 35% 60%; /* Slate Blue */
+--accent-foreground: 0 0% 100%;
+--destructive: 0 84.2% 60.2%;
+--destructive-foreground: 60 9.1% 97.8%;
+--ring: 205 30% 15%;
+--radius: 0.5rem;
+--chart-1: 200 70% 50%; /* Ocean Blue */
+--chart-2: 180 45% 65%; /* Aqua */
+--chart-3: 220 35% 60%; /* Slate Blue */
+--chart-4: 195 55% 70%; /* Sky Blue */
+--chart-5: 215 30% 75%; /* Powder Blue */
+--sidebar-background: 215 50% 20%; /* Deep Navy */
+--sidebar-foreground: 0 0% 100%;
+--sidebar-primary: 200 70% 50%;
+--sidebar-primary-foreground: 0 0% 100%;
+--sidebar-accent: 210 40% 30%;
+--sidebar-accent-foreground: 0 0% 100%;
+--sidebar-border: 210 40% 25%;
+--sidebar-ring: 210 40% 83.9%;
+  }
+
+  .dark {
+      --background: 215 50% 10%;
+--foreground: 210 40% 98%;
+--muted: 215 40% 15%;
+--muted-foreground: 215 40% 70%;
+--popover: 215 50% 10%;
+--popover-foreground: 210 40% 98%;
+--card: 215 50% 12%;
+--card-foreground: 210 40% 98%;
+--border: 215 40% 20%;
+--input: 215 40% 20%;
+--primary: 200 70% 45%;
+--primary-foreground: 0 0% 100%;
+--secondary: 180 45% 55%;
+--secondary-foreground: 0 0% 100%;
+--accent: 220 35% 50%;
+--accent-foreground: 0 0% 100%;
+--destructive: 0 62.8% 30.6%;
+--destructive-foreground: 0 0% 98%;
+--ring: 215 40% 60%;
+--radius: 0.5rem;
+--chart-1: 200 70% 45%;
+--chart-2: 180 45% 55%;
+--chart-3: 220 35% 50%;
+--chart-4: 195 55% 60%;
+--chart-5: 215 30% 65%;
+--sidebar-background: 220 50% 8%;
+--sidebar-foreground: 210 40% 98%;
+--sidebar-primary: 200 70% 45%;
+--sidebar-primary-foreground: 0 0% 100%;
+--sidebar-accent: 215 40% 25%;
+--sidebar-accent-foreground: 210 40% 98%;
+--sidebar-border: 220 30% 15%;
+--sidebar-ring: 215 40% 60%;
+  }
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .calendar-day {
+    min-height: 100px;
+  }
+  
+  .appointment-item {
+    transition: all 0.2s ease;
+  }
+  
+  .appointment-item:hover {
+    transform: translateY(-2px);
+  }
+}
