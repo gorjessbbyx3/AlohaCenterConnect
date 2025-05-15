@@ -5,8 +5,10 @@ channel = "stable-24_05"
 packages = ["cargo", "libiconv", "libxcrypt", "openssl", "pkg-config", "postgresql", "rustc"]
 
 [deployment]
-deploymentTarget = "autoscale"
-run = ["gunicorn", "--bind", "0.0.0.0:5000", "main:app"]
+deploymentTarget = "static"
+build = ["sh", "-c", "sh -c 'gunicorn --bind 0.0.0.0:5000 main:app'"]
+publicDir = "static"
+run = ["sh", "-c", "gunicorn --bind 0.0.0.0:5000 main:app"]
 
 [workflows]
 runButton = "Project"
