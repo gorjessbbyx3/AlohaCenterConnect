@@ -18,6 +18,11 @@ from models import (
 )
 from utils import calculate_tax, format_currency, send_notification, generate_gift_card_code
 import calendly_integration
+import stripe_integration
+from api_routes import api
+
+# Register API blueprint
+app.register_blueprint(api)
 
 # Routes for authentication
 @app.route('/login', methods=['GET', 'POST'])

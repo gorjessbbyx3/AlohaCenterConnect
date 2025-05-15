@@ -144,6 +144,7 @@ class Transaction(db.Model):
     total = db.Column(db.Float, nullable=False)
     payment_method = db.Column(db.String(20), nullable=False)  # cash, credit, gift_card
     payment_status = db.Column(db.String(20), default='completed')  # pending, completed, refunded
+    payment_details = db.Column(db.Text)  # Stores payment details as JSON string
     notes = db.Column(db.Text)
     
     # Relationships

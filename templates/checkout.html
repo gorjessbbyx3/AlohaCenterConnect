@@ -1,0 +1,1091 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .checkout-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .checkout-card {
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .checkout-header {
+        border-bottom: 1px solid #f1f1f1;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .checkout-title {
+        font-size: 1.5rem;
+        margin: 0;
+    }
+    
+    .item-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid #f9f9f9;
+    }
+    
+    .item-row:last-child {
+        border-bottom: none;
+    }
+    
+    .total-row {
+        font-weight: bold;
+        border-top: 2px solid #f1f1f1;
+        padding-top: 12px;
+    }
+    
+    .payment-methods {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .payment-method {
+        border: 2px solid #e1e1e1;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .payment-method:hover {
+        border-color: #aaa;
+    }
+    
+    .payment-method.selected {
+        border-color: #4CAF50;
+        background-color: rgba(76, 175, 80, 0.1);
+    }
+    
+    .payment-method i {
+        font-size: 24px;
+        margin-bottom: 8px;
+    }
+    
+    .tip-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    
+    .tip-option {
+        background: #f1f1f1;
+        border: none;
+        border-radius: 4px;
+        padding: 8px 15px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .tip-option:hover {
+        background: #e1e1e1;
+    }
+    
+    .tip-option.selected {
+        background: #4CAF50;
+        color: white;
+    }
+    
+    .custom-tip {
+        display: flex;
+        align-items: center;
+        margin-top: 10px;
+    }
+    
+    .custom-tip input {
+        width: 80px;
+        margin-left: 10px;
+    }
+    
+    .payment-form {
+        margin-top: 20px;
+    }
+    
+    #card-element {
+        border: 1px solid #e1e1e1;
+        border-radius: 4px;
+        padding: 12px;
+        background: white;
+    }
+    
+    #card-errors {
+        color: #dc3545;
+        font-size: 0.85rem;
+        margin-top: 8px;
+    }
+    
+    .addon-item {
+        margin-bottom: 10px;
+        padding: 8px;
+        border: 1px solid #f1f1f1;
+        border-radius: 4px;
+    }
+    
+    .loyalty-points {
+        display: flex;
+        align-items: center;
+        margin: 15px 0;
+        padding: 10px;
+        background: #f9f9f9;
+        border-radius: 4px;
+    }
+    
+    .points-available {
+        font-weight: bold;
+        margin-left: 10px;
+    }
+    
+    .discount-section {
+        margin: 15px 0;
+    }
+    
+    .checkout-submit {
+        margin-top: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="checkout-container">
+    <div class="terminal-header">
+        <div class="terminal-button terminal-close"></div>
+        <div class="terminal-button terminal-minimize"></div>
+        <div class="terminal-button terminal-maximize"></div>
+        <div class="terminal-title">aloha-center ~ checkout</div>
+    </div>
+    
+    <div class="checkout-card">
+        <div class="checkout-header">
+            <h2 class="checkout-title">Checkout</h2>
+        </div>
+        
+        <div class="client-info mb-4">
+            <h5>Client</h5>
+            <div class="d-flex align-items-center">
+                <div class="avatar">
+                    <div class="avatar-text">
+                        {{ client.first_name[0] }}{{ client.last_name[0] }}
+                    </div>
+                </div>
+                <div class="ms-3">
+                    <div class="fw-bold">{{ client.first_name }} {{ client.last_name }}</div>
+                    <div class="text-muted small">{{ client.email }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="items-section mb-4">
+            <h5>Items</h5>
+            {% for item in items %}
+            <div class="item-row">
+                <div>
+                    <div class="fw-bold">{{ item.name }}</div>
+                    <div class="text-muted small">{{ item.type }}</div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="me-3 text-muted">x{{ item.quantity }}</div>
+                    <div class="fw-bold">${{ "%.2f"|format(item.price) }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="addon-section mb-4">
+            <h5>Add-ons</h5>
+            <div class="row">
+                {% for addon in addons %}
+                <div class="col-md-6">
+                    <div class="form-check addon-item">
+                        <input class="form-check-input addon-checkbox" type="checkbox" id="addon-{{ addon.id }}" data-id="{{ addon.id }}" data-price="{{ addon.price }}" data-name="{{ addon.name }}">
+                        <label class="form-check-label d-flex justify-content-between w-100" for="addon-{{ addon.id }}">
+                            <span>{{ addon.name }}</span>
+                            <span>${{ "%.2f"|format(addon.price) }}</span>
+                        </label>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="tip-section mb-4">
+            <h5>Tip</h5>
+            <div class="tip-options">
+                <button type="button" class="tip-option" data-percent="0">No Tip</button>
+                <button type="button" class="tip-option" data-percent="0.15">15%</button>
+                <button type="button" class="tip-option" data-percent="0.18">18%</button>
+                <button type="button" class="tip-option" data-percent="0.20">20%</button>
+                <button type="button" class="tip-option" data-percent="0.25">25%</button>
+            </div>
+            <div class="custom-tip">
+                <label for="custom-tip-amount">Custom tip amount:</label>
+                <div class="input-group" style="width: 150px;">
+                    <span class="input-group-text">$</span>
+                    <input type="number" class="form-control" id="custom-tip-amount" min="0" step="0.01">
+                </div>
+            </div>
+        </div>
+        
+        {% if client.loyalty_points > 0 %}
+        <div class="loyalty-section mb-4">
+            <h5>Loyalty Points</h5>
+            <div class="loyalty-points">
+                <i class="fas fa-star"></i>
+                <span class="points-available">{{ client.loyalty_points }} points available</span>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="use-loyalty-points">
+                <label class="form-check-label" for="use-loyalty-points">
+                    Use points for discount (100 points = $5 off)
+                </label>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="discount-section mb-4">
+            <h5>Discount</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <label for="discount-percent" class="form-label">Percentage discount</label>
+                    <div class="input-group mb-3">
+                        <input type="number" class="form-control" id="discount-percent" min="0" max="100" step="1">
+                        <span class="input-group-text">%</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label for="discount-amount" class="form-label">Amount discount</label>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" id="discount-amount" min="0" step="0.01">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="summary-section mb-4">
+            <h5>Summary</h5>
+            <div class="item-row">
+                <div>Subtotal</div>
+                <div id="subtotal">${{ "%.2f"|format(subtotal) }}</div>
+            </div>
+            <div class="item-row">
+                <div>Tax ({{ tax_rate * 100 }}%)</div>
+                <div id="tax">${{ "%.2f"|format(tax) }}</div>
+            </div>
+            <div class="item-row">
+                <div>Tip</div>
+                <div id="tip">$0.00</div>
+            </div>
+            <div class="item-row" id="loyalty-discount-row" style="display: none;">
+                <div>Loyalty Discount</div>
+                <div id="loyalty-discount">-$0.00</div>
+            </div>
+            <div class="item-row" id="discount-row" style="display: none;">
+                <div>Discount</div>
+                <div id="discount">-$0.00</div>
+            </div>
+            <div class="item-row total-row">
+                <div>Total</div>
+                <div id="total">${{ "%.2f"|format(total) }}</div>
+            </div>
+        </div>
+        
+        <div class="payment-section mb-4">
+            <h5>Payment Method</h5>
+            <div class="payment-methods">
+                <div class="payment-method selected" data-method="card">
+                    <i class="fas fa-credit-card"></i>
+                    <div>Credit Card</div>
+                </div>
+                <div class="payment-method" data-method="cash">
+                    <i class="fas fa-money-bill-wave"></i>
+                    <div>Cash</div>
+                </div>
+                <div class="payment-method" data-method="gift_card">
+                    <i class="fas fa-gift"></i>
+                    <div>Gift Card</div>
+                </div>
+            </div>
+            
+            <div id="card-payment-form" class="payment-form">
+                <div class="form-group mb-3">
+                    <label for="cardholder-name">Cardholder Name</label>
+                    <input type="text" class="form-control" id="cardholder-name">
+                </div>
+                
+                <div class="form-group mb-3">
+                    <label for="card-element">Card Details</label>
+                    <div id="card-element">
+                        <!-- Stripe.js will insert the card element here -->
+                    </div>
+                    <div id="card-errors" role="alert"></div>
+                </div>
+                
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="save-card">
+                    <label class="form-check-label" for="save-card">
+                        Save card for future transactions
+                    </label>
+                </div>
+            </div>
+            
+            <div id="cash-payment-form" class="payment-form" style="display: none;">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="cash-received">Cash Received</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="cash-received" min="0" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="cash-change">Change</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="text" class="form-control" id="cash-change" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="gift-card-payment-form" class="payment-form" style="display: none;">
+                <div class="form-group mb-3">
+                    <label for="gift-card-code">Gift Card Code</label>
+                    <input type="text" class="form-control" id="gift-card-code">
+                </div>
+                <button type="button" class="btn btn-outline-primary" id="verify-gift-card">
+                    Verify Gift Card
+                </button>
+                <div id="gift-card-balance" class="mt-2" style="display: none;">
+                    <div class="alert alert-info">
+                        <div>Gift Card Balance: <span id="gift-card-balance-amount">$0.00</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="notes-section mb-4">
+            <h5>Notes</h5>
+            <textarea class="form-control" id="transaction-notes" rows="3" placeholder="Add notes about this transaction..."></textarea>
+        </div>
+        
+        <div class="checkout-submit">
+            <button type="button" class="btn btn-primary btn-lg w-100" id="submit-payment">
+                <i class="fas fa-check-circle"></i> Complete Transaction
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal fade" id="receipt-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Transaction Complete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-4">
+                    <div class="d-inline-block p-3 rounded-circle bg-success bg-opacity-10 mb-3">
+                        <i class="fas fa-check-circle fa-3x text-success"></i>
+                    </div>
+                    <h4>Payment Successful!</h4>
+                    <p>Transaction ID: <span id="receipt-transaction-id"></span></p>
+                </div>
+                
+                <div class="receipt-details">
+                    <h5>Receipt</h5>
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="text-center mb-3">
+                                <h5>Aloha Light Center</h5>
+                                <p class="mb-0">123 Healing Way, Honolulu, HI</p>
+                                <p class="mb-0">Tel: (808) 555-1234</p>
+                                <p id="receipt-date"></p>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div id="receipt-items">
+                                <!-- Items will be inserted here -->
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="d-flex justify-content-between">
+                                <div>Subtotal</div>
+                                <div id="receipt-subtotal"></div>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <div>Tax</div>
+                                <div id="receipt-tax"></div>
+                            </div>
+                            <div class="d-flex justify-content-between" id="receipt-tip-row">
+                                <div>Tip</div>
+                                <div id="receipt-tip"></div>
+                            </div>
+                            <div class="d-flex justify-content-between" id="receipt-discount-row" style="display: none;">
+                                <div>Discount</div>
+                                <div id="receipt-discount"></div>
+                            </div>
+                            <div class="d-flex justify-content-between fw-bold mt-2">
+                                <div>Total</div>
+                                <div id="receipt-total"></div>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="text-center">
+                                <p id="receipt-payment-method"></p>
+                                <p class="mb-0" id="receipt-card-info" style="display: none;"></p>
+                                <p class="mb-0" id="receipt-auth-code" style="display: none;"></p>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="text-center">
+                                <p>Thank you for your visit!</p>
+                                <p class="mb-0" id="receipt-loyalty-points"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="print-receipt">
+                    <i class="fas fa-print"></i> Print Receipt
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="email-receipt">
+                    <i class="fas fa-envelope"></i> Email Receipt
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Stripe initialization
+        const stripe = Stripe('{{ stripe_publishable_key }}');
+        const elements = stripe.elements();
+        const cardElement = elements.create('card');
+        cardElement.mount('#card-element');
+        
+        // Variables
+        let subtotal = {{ subtotal }};
+        let taxRate = {{ tax_rate }};
+        let tax = {{ tax }};
+        let total = {{ total }};
+        let tipAmount = 0;
+        let discountAmount = 0;
+        let loyaltyDiscount = 0;
+        let selectedPaymentMethod = 'card';
+        let giftCardBalance = 0;
+        let giftCardCode = '';
+        let addons = [];
+        
+        // Elements
+        const tipOptions = document.querySelectorAll('.tip-option');
+        const customTipInput = document.getElementById('custom-tip-amount');
+        const discountPercentInput = document.getElementById('discount-percent');
+        const discountAmountInput = document.getElementById('discount-amount');
+        const useLoyaltyPointsCheckbox = document.getElementById('use-loyalty-points');
+        const paymentMethods = document.querySelectorAll('.payment-method');
+        const cardPaymentForm = document.getElementById('card-payment-form');
+        const cashPaymentForm = document.getElementById('cash-payment-form');
+        const giftCardPaymentForm = document.getElementById('gift-card-payment-form');
+        const cashReceivedInput = document.getElementById('cash-received');
+        const cashChangeInput = document.getElementById('cash-change');
+        const giftCardCodeInput = document.getElementById('gift-card-code');
+        const verifyGiftCardBtn = document.getElementById('verify-gift-card');
+        const giftCardBalanceDiv = document.getElementById('gift-card-balance');
+        const giftCardBalanceAmount = document.getElementById('gift-card-balance-amount');
+        const submitPaymentBtn = document.getElementById('submit-payment');
+        const addonCheckboxes = document.querySelectorAll('.addon-checkbox');
+        
+        // Receipt modal elements
+        const receiptModal = new bootstrap.Modal(document.getElementById('receipt-modal'));
+        const receiptTransactionId = document.getElementById('receipt-transaction-id');
+        const receiptDate = document.getElementById('receipt-date');
+        const receiptItems = document.getElementById('receipt-items');
+        const receiptSubtotal = document.getElementById('receipt-subtotal');
+        const receiptTax = document.getElementById('receipt-tax');
+        const receiptTip = document.getElementById('receipt-tip');
+        const receiptTipRow = document.getElementById('receipt-tip-row');
+        const receiptDiscount = document.getElementById('receipt-discount');
+        const receiptDiscountRow = document.getElementById('receipt-discount-row');
+        const receiptTotal = document.getElementById('receipt-total');
+        const receiptPaymentMethod = document.getElementById('receipt-payment-method');
+        const receiptCardInfo = document.getElementById('receipt-card-info');
+        const receiptAuthCode = document.getElementById('receipt-auth-code');
+        const receiptLoyaltyPoints = document.getElementById('receipt-loyalty-points');
+        const printReceiptBtn = document.getElementById('print-receipt');
+        const emailReceiptBtn = document.getElementById('email-receipt');
+        
+        // Event listeners
+        
+        // Tip options
+        tipOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                // Remove selected class from all options
+                tipOptions.forEach(opt => opt.classList.remove('selected'));
+                
+                // Add selected class to clicked option
+                this.classList.add('selected');
+                
+                // Clear custom tip input
+                customTipInput.value = '';
+                
+                // Calculate tip based on percentage
+                const percent = parseFloat(this.dataset.percent);
+                tipAmount = subtotal * percent;
+                
+                // Update display
+                updateSummary();
+            });
+        });
+        
+        // Custom tip input
+        customTipInput.addEventListener('input', function() {
+            // Remove selected class from all tip options
+            tipOptions.forEach(opt => opt.classList.remove('selected'));
+            
+            // Get custom tip amount
+            tipAmount = parseFloat(this.value) || 0;
+            
+            // Update display
+            updateSummary();
+        });
+        
+        // Discount inputs
+        discountPercentInput.addEventListener('input', function() {
+            // Clear amount discount
+            discountAmountInput.value = '';
+            
+            // Calculate discount
+            const percent = parseFloat(this.value) || 0;
+            discountAmount = subtotal * (percent / 100);
+            
+            // Update display
+            updateSummary();
+        });
+        
+        discountAmountInput.addEventListener('input', function() {
+            // Clear percent discount
+            discountPercentInput.value = '';
+            
+            // Calculate discount
+            discountAmount = parseFloat(this.value) || 0;
+            
+            // Update display
+            updateSummary();
+        });
+        
+        // Loyalty points
+        if (useLoyaltyPointsCheckbox) {
+            useLoyaltyPointsCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    // Calculate loyalty discount (100 points = $5)
+                    const points = {{ client.loyalty_points or 0 }};
+                    const pointsToUse = Math.min(points, Math.floor(total / 5) * 100);
+                    loyaltyDiscount = Math.floor(pointsToUse / 100) * 5;
+                    
+                    // Show loyalty discount row
+                    document.getElementById('loyalty-discount-row').style.display = 'flex';
+                } else {
+                    // Reset loyalty discount
+                    loyaltyDiscount = 0;
+                    
+                    // Hide loyalty discount row
+                    document.getElementById('loyalty-discount-row').style.display = 'none';
+                }
+                
+                // Update display
+                updateSummary();
+            });
+        }
+        
+        // Payment methods
+        paymentMethods.forEach(method => {
+            method.addEventListener('click', function() {
+                // Remove selected class from all methods
+                paymentMethods.forEach(m => m.classList.remove('selected'));
+                
+                // Add selected class to clicked method
+                this.classList.add('selected');
+                
+                // Get selected payment method
+                selectedPaymentMethod = this.dataset.method;
+                
+                // Show/hide appropriate payment form
+                cardPaymentForm.style.display = 'none';
+                cashPaymentForm.style.display = 'none';
+                giftCardPaymentForm.style.display = 'none';
+                
+                if (selectedPaymentMethod === 'card') {
+                    cardPaymentForm.style.display = 'block';
+                } else if (selectedPaymentMethod === 'cash') {
+                    cashPaymentForm.style.display = 'block';
+                    // Update cash received with total by default
+                    cashReceivedInput.value = total.toFixed(2);
+                    calculateChange();
+                } else if (selectedPaymentMethod === 'gift_card') {
+                    giftCardPaymentForm.style.display = 'block';
+                }
+            });
+        });
+        
+        // Cash received input
+        cashReceivedInput.addEventListener('input', calculateChange);
+        
+        // Verify gift card button
+        verifyGiftCardBtn.addEventListener('click', function() {
+            const code = giftCardCodeInput.value.trim();
+            
+            if (code) {
+                // Simulate API call to verify gift card
+                // In a real implementation, this would be an AJAX call to the server
+                fetch(`/api/gift-cards/verify/${code}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.valid) {
+                            giftCardBalance = data.balance;
+                            giftCardCode = code;
+                            
+                            // Show gift card balance
+                            giftCardBalanceAmount.textContent = `$${giftCardBalance.toFixed(2)}`;
+                            giftCardBalanceDiv.style.display = 'block';
+                            
+                            // Enable submit button if balance is sufficient
+                            submitPaymentBtn.disabled = giftCardBalance < total;
+                        } else {
+                            // Show error
+                            alert('Invalid gift card code or insufficient balance.');
+                            giftCardBalanceDiv.style.display = 'none';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error verifying gift card:', error);
+                        alert('Error verifying gift card. Please try again.');
+                    });
+            }
+        });
+        
+        // Add-on checkboxes
+        addonCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    // Add add-on to list
+                    addons.push({
+                        id: this.dataset.id,
+                        name: this.dataset.name,
+                        price: parseFloat(this.dataset.price),
+                        quantity: 1
+                    });
+                } else {
+                    // Remove add-on from list
+                    addons = addons.filter(addon => addon.id !== this.dataset.id);
+                }
+                
+                // Recalculate subtotal
+                calculateSubtotal();
+                
+                // Update display
+                updateSummary();
+            });
+        });
+        
+        // Submit payment button
+        submitPaymentBtn.addEventListener('click', function() {
+            // Disable button to prevent double submission
+            this.disabled = true;
+            
+            // Validate inputs based on payment method
+            if (selectedPaymentMethod === 'card') {
+                // Process card payment with Stripe
+                processCardPayment();
+            } else if (selectedPaymentMethod === 'cash') {
+                // Process cash payment
+                processCashPayment();
+            } else if (selectedPaymentMethod === 'gift_card') {
+                // Process gift card payment
+                processGiftCardPayment();
+            }
+        });
+        
+        // Print receipt button
+        printReceiptBtn.addEventListener('click', function() {
+            // Open print dialog
+            window.print();
+        });
+        
+        // Email receipt button
+        emailReceiptBtn.addEventListener('click', function() {
+            // Simulate sending email
+            // In a real implementation, this would be an AJAX call to the server
+            alert('Receipt has been sent to {{ client.email }}');
+        });
+        
+        // Functions
+        
+        // Calculate change for cash payments
+        function calculateChange() {
+            const cashReceived = parseFloat(cashReceivedInput.value) || 0;
+            const change = cashReceived - total;
+            
+            cashChangeInput.value = change.toFixed(2);
+            
+            // Enable submit button if cash received is sufficient
+            submitPaymentBtn.disabled = cashReceived < total;
+        }
+        
+        // Calculate subtotal including add-ons
+        function calculateSubtotal() {
+            let newSubtotal = {{ subtotal }};
+            
+            // Add add-ons
+            addons.forEach(addon => {
+                newSubtotal += addon.price * addon.quantity;
+            });
+            
+            subtotal = newSubtotal;
+            
+            // Recalculate tax
+            tax = subtotal * taxRate;
+            
+            return subtotal;
+        }
+        
+        // Update summary display
+        function updateSummary() {
+            // Update subtotal
+            document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
+            
+            // Update tax
+            document.getElementById('tax').textContent = `$${tax.toFixed(2)}`;
+            
+            // Update tip
+            document.getElementById('tip').textContent = `$${tipAmount.toFixed(2)}`;
+            
+            // Update loyalty discount if applicable
+            if (loyaltyDiscount > 0) {
+                document.getElementById('loyalty-discount').textContent = `-$${loyaltyDiscount.toFixed(2)}`;
+            }
+            
+            // Update discount if applicable
+            if (discountAmount > 0) {
+                document.getElementById('discount').textContent = `-$${discountAmount.toFixed(2)}`;
+                document.getElementById('discount-row').style.display = 'flex';
+            } else {
+                document.getElementById('discount-row').style.display = 'none';
+            }
+            
+            // Calculate total
+            total = subtotal + tax + tipAmount - discountAmount - loyaltyDiscount;
+            
+            // Update total
+            document.getElementById('total').textContent = `$${total.toFixed(2)}`;
+            
+            // Update cash change if cash payment is selected
+            if (selectedPaymentMethod === 'cash') {
+                calculateChange();
+            }
+        }
+        
+        // Process card payment
+        function processCardPayment() {
+            const cardHolderName = document.getElementById('cardholder-name').value;
+            const saveCard = document.getElementById('save-card').checked;
+            
+            // Create payment intent on the server
+            fetch('/api/payment-intents', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    amount: Math.round(total * 100), // Convert to cents
+                    currency: 'usd',
+                    payment_method_types: ['card'],
+                    save_payment_method: saveCard
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.client_secret) {
+                    // Confirm card payment
+                    return stripe.confirmCardPayment(data.client_secret, {
+                        payment_method: {
+                            card: cardElement,
+                            billing_details: {
+                                name: cardHolderName
+                            }
+                        }
+                    });
+                } else {
+                    throw new Error('Failed to create payment intent');
+                }
+            })
+            .then(result => {
+                if (result.error) {
+                    // Show error message
+                    document.getElementById('card-errors').textContent = result.error.message;
+                    submitPaymentBtn.disabled = false;
+                } else if (result.paymentIntent.status === 'succeeded') {
+                    // Payment succeeded, create transaction record
+                    createTransaction({
+                        payment_method: 'card',
+                        payment_id: result.paymentIntent.id,
+                        auth_code: result.paymentIntent.id.slice(-6).toUpperCase()
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Payment error:', error);
+                document.getElementById('card-errors').textContent = 'An error occurred while processing the payment.';
+                submitPaymentBtn.disabled = false;
+            });
+        }
+        
+        // Process cash payment
+        function processCashPayment() {
+            const cashReceived = parseFloat(cashReceivedInput.value) || 0;
+            
+            if (cashReceived < total) {
+                alert('Cash received must be at least equal to the total amount.');
+                submitPaymentBtn.disabled = false;
+                return;
+            }
+            
+            // Create transaction record
+            createTransaction({
+                payment_method: 'cash',
+                cash_received: cashReceived,
+                cash_change: cashReceived - total
+            });
+        }
+        
+        // Process gift card payment
+        function processGiftCardPayment() {
+            if (!giftCardCode || giftCardBalance < total) {
+                alert('Invalid gift card or insufficient balance.');
+                submitPaymentBtn.disabled = false;
+                return;
+            }
+            
+            // Create transaction record
+            createTransaction({
+                payment_method: 'gift_card',
+                gift_card_code: giftCardCode,
+                gift_card_balance_before: giftCardBalance,
+                gift_card_balance_after: giftCardBalance - total
+            });
+        }
+        
+        // Create transaction record
+        function createTransaction(paymentDetails) {
+            // Get all the transaction data
+            const transactionData = {
+                client_id: {{ client.id }},
+                subtotal: subtotal,
+                tax: tax,
+                tip: tipAmount,
+                discount: discountAmount,
+                loyalty_discount: loyaltyDiscount,
+                total: total,
+                payment_method: selectedPaymentMethod,
+                payment_details: paymentDetails,
+                notes: document.getElementById('transaction-notes').value,
+                items: [
+                    // Original items
+                    {% for item in items %}
+                    {
+                        item_type: '{{ item.type }}',
+                        item_id: {{ item.id }},
+                        name: '{{ item.name }}',
+                        quantity: {{ item.quantity }},
+                        price: {{ item.price }},
+                        total: {{ item.price * item.quantity }}
+                    },
+                    {% endfor %}
+                    // Add-ons
+                    ...addons.map(addon => ({
+                        item_type: 'service',
+                        item_id: addon.id,
+                        name: addon.name,
+                        quantity: addon.quantity,
+                        price: addon.price,
+                        total: addon.price * addon.quantity,
+                        is_addon: true
+                    }))
+                ],
+                loyalty_points_used: useLoyaltyPointsCheckbox && useLoyaltyPointsCheckbox.checked ? 
+                    Math.floor(loyaltyDiscount / 5) * 100 : 0,
+                loyalty_points_earned: Math.floor(total / 10) // $10 = 1 point
+            };
+            
+            // Send transaction data to server
+            fetch('/api/transactions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(transactionData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show receipt
+                    showReceipt(data.transaction);
+                } else {
+                    throw new Error(data.error || 'Failed to create transaction');
+                }
+            })
+            .catch(error => {
+                console.error('Transaction error:', error);
+                alert('An error occurred while recording the transaction. Please try again.');
+                submitPaymentBtn.disabled = false;
+            });
+        }
+        
+        // Show receipt
+        function showReceipt(transaction) {
+            // Format date
+            const date = new Date(transaction.timestamp);
+            const dateStr = date.toLocaleDateString();
+            const timeStr = date.toLocaleTimeString();
+            
+            // Set receipt data
+            receiptTransactionId.textContent = transaction.id;
+            receiptDate.textContent = `${dateStr} ${timeStr}`;
+            
+            // Set items
+            let itemsHtml = '';
+            transaction.items.forEach(item => {
+                itemsHtml += `
+                    <div class="d-flex justify-content-between mb-2">
+                        <div>
+                            <div>${item.name} ${item.is_addon ? '(Add-on)' : ''}</div>
+                            <div class="text-muted small">x${item.quantity}</div>
+                        </div>
+                        <div>$${item.total.toFixed(2)}</div>
+                    </div>
+                `;
+            });
+            receiptItems.innerHTML = itemsHtml;
+            
+            // Set summary
+            receiptSubtotal.textContent = `$${transaction.subtotal.toFixed(2)}`;
+            receiptTax.textContent = `$${transaction.tax.toFixed(2)}`;
+            
+            // Set tip if applicable
+            if (transaction.tip > 0) {
+                receiptTip.textContent = `$${transaction.tip.toFixed(2)}`;
+                receiptTipRow.style.display = 'flex';
+            } else {
+                receiptTipRow.style.display = 'none';
+            }
+            
+            // Set discount if applicable
+            const totalDiscount = transaction.discount + transaction.loyalty_discount;
+            if (totalDiscount > 0) {
+                receiptDiscount.textContent = `-$${totalDiscount.toFixed(2)}`;
+                receiptDiscountRow.style.display = 'flex';
+            } else {
+                receiptDiscountRow.style.display = 'none';
+            }
+            
+            // Set total
+            receiptTotal.textContent = `$${transaction.total.toFixed(2)}`;
+            
+            // Set payment method
+            let paymentMethodText = '';
+            let cardInfo = '';
+            let authCode = '';
+            
+            if (transaction.payment_method === 'card') {
+                paymentMethodText = 'Paid by Credit Card';
+                if (transaction.payment_details.last4) {
+                    cardInfo = `Card ending in ${transaction.payment_details.last4}`;
+                }
+                if (transaction.payment_details.auth_code) {
+                    authCode = `Auth code: ${transaction.payment_details.auth_code}`;
+                }
+            } else if (transaction.payment_method === 'cash') {
+                paymentMethodText = 'Paid in Cash';
+                if (transaction.payment_details.cash_received) {
+                    cardInfo = `Cash received: $${transaction.payment_details.cash_received.toFixed(2)}`;
+                    authCode = `Change: $${transaction.payment_details.cash_change.toFixed(2)}`;
+                }
+            } else if (transaction.payment_method === 'gift_card') {
+                paymentMethodText = 'Paid by Gift Card';
+                if (transaction.payment_details.gift_card_code) {
+                    cardInfo = `Gift Card: ${transaction.payment_details.gift_card_code}`;
+                    authCode = `Remaining balance: $${transaction.payment_details.gift_card_balance_after.toFixed(2)}`;
+                }
+            }
+            
+            receiptPaymentMethod.textContent = paymentMethodText;
+            
+            if (cardInfo) {
+                receiptCardInfo.textContent = cardInfo;
+                receiptCardInfo.style.display = 'block';
+            } else {
+                receiptCardInfo.style.display = 'none';
+            }
+            
+            if (authCode) {
+                receiptAuthCode.textContent = authCode;
+                receiptAuthCode.style.display = 'block';
+            } else {
+                receiptAuthCode.style.display = 'none';
+            }
+            
+            // Set loyalty points
+            if (transaction.loyalty_points_earned > 0 || transaction.loyalty_points_used > 0) {
+                let loyaltyText = '';
+                if (transaction.loyalty_points_used > 0) {
+                    loyaltyText += `${transaction.loyalty_points_used} points redeemed. `;
+                }
+                if (transaction.loyalty_points_earned > 0) {
+                    loyaltyText += `${transaction.loyalty_points_earned} points earned!`;
+                }
+                receiptLoyaltyPoints.textContent = loyaltyText;
+            } else {
+                receiptLoyaltyPoints.textContent = '';
+            }
+            
+            // Show modal
+            receiptModal.show();
+            
+            // Re-enable submit button
+            submitPaymentBtn.disabled = false;
+        }
+        
+        // Initialize
+        updateSummary();
+    });
+</script>
+{% endblock %}
