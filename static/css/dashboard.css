@@ -1,7 +1,74 @@
-/* Dashboard Specific Styles */
+/* Meevo-inspired Dashboard Styles */
+:root {
+  --meevo-primary: #2B4BF2;
+  --meevo-secondary: #6366F1;
+  --meevo-accent: #F59E0B;
+  --meevo-text: #1F2937;
+  --meevo-background: #F9FAFB;
+  --meevo-card: #FFFFFF;
+}
 
-/* Dashboard Tiles */
+/* Dashboard Layout */
 .dashboard-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: var(--meevo-background);
+}
+
+.dashboard-container {
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: 0;
+  background: var(--meevo-background);
+}
+
+.dashboard-welcome {
+  background: linear-gradient(135deg, var(--meevo-primary), var(--meevo-secondary));
+  color: white;
+  padding: 2rem;
+  margin: 0;
+  border-radius: 0;
+}
+
+.dashboard-tile {
+  background: var(--meevo-card);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 1.5rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.dashboard-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.dashboard-tile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.dashboard-tile-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--meevo-text);
+}
+
+.dashboard-tile-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--meevo-background);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--meevo-primary);
+}
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 24px;
