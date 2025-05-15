@@ -608,7 +608,14 @@ def create_service():
     try:
         name = request.form.get('name')
         description = request.form.get('description')
-        price = float(request.form.get('price'))
+        price_str = request.form.get('price', '')
+        
+        # Check for NaN before conversion
+        if price_str.lower() == 'nan':
+            flash('Invalid price value', 'error')
+            return redirect(url_for('services'))
+            
+        price = float(price_str)
         duration = int(request.form.get('duration'))
         category_id = request.form.get('category_id')
         
@@ -638,7 +645,14 @@ def update_service(service_id):
         
         service.name = request.form.get('name')
         service.description = request.form.get('description')
-        service.price = float(request.form.get('price'))
+        
+        price_str = request.form.get('price', '')
+        # Check for NaN before conversion
+        if price_str.lower() == 'nan':
+            flash('Invalid price value', 'error')
+            return redirect(url_for('services'))
+        
+        service.price = float(price_str)
         service.duration = int(request.form.get('duration'))
         service.category_id = request.form.get('category_id')
         service.is_active = 'is_active' in request.form
@@ -680,7 +694,14 @@ def create_package():
     try:
         name = request.form.get('name')
         description = request.form.get('description')
-        price = float(request.form.get('price'))
+        price_str = request.form.get('price', '')
+        
+        # Check for NaN before conversion
+        if price_str.lower() == 'nan':
+            flash('Invalid price value', 'error')
+            return redirect(url_for('services'))
+            
+        price = float(price_str)
         service_ids = request.form.getlist('service_ids')
         
         package = Package(
@@ -847,7 +868,14 @@ def giftcards():
 @login_required
 def create_giftcard():
     try:
-        initial_value = float(request.form.get('initial_value'))
+        value_str = request.form.get('initial_value', '')
+        
+        # Check for NaN before conversion
+        if value_str.lower() == 'nan':
+            flash('Invalid amount value', 'error')
+            return redirect(url_for('giftcards'))
+            
+        initial_value = float(value_str)
         is_digital = 'is_digital' in request.form
         recipient_name = request.form.get('recipient_name')
         recipient_email = request.form.get('recipient_email')
