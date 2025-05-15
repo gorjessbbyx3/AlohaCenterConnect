@@ -1327,6 +1327,47 @@ def handle_calendly_webhook():
         logging.error(f"Error processing Calendly webhook: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/calendly/test-connection', methods=['POST'])
+@login_required
+def test_calendly_connection():
+    """Test Calendly API connection with provided credentials"""
+    try:
+        data = request.get_json()
+        api_token = data.get('api_key')
+        user_uri = data.get('user_uri')
+        
+        # Store temporarily for testing
+        temp_token = os.environ.get('CALENDLY_API_TOKEN')
+        temp_user_uri = os.environ.get('CALENDLY_USER_URI')
+        
+        # Set the provided values temporarily
+        if api_token:
+            os.environ['CALENDLY_API_TOKEN'] = api_token
+        if user_uri:
+            os.environ['CALENDLY_USER_URI'] = user_uri
+        
+        # Test the connection
+        is_valid = calendly_integration.verify_calendly_credentials()
+        
+        # Restore original values
+        if temp_token:
+            os.environ['CALENDLY_API_TOKEN'] = temp_token
+        else:
+            os.environ.pop('CALENDLY_API_TOKEN', None)
+            
+        if temp_user_uri:
+            os.environ['CALENDLY_USER_URI'] = temp_user_uri
+        elif 'CALENDLY_USER_URI' in os.environ:
+            os.environ.pop('CALENDLY_USER_URI', None)
+        
+        if is_valid:
+            return jsonify({'success': True})
+        else:
+            return jsonify({'success': False, 'error': 'Could not validate Calendly credentials'})
+    except Exception as e:
+        logging.error(f"Error testing Calendly connection: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @app.route('/calendly/sync', methods=['POST'])
 @login_required
 def sync_calendly_events():
@@ -1376,10 +1417,15 @@ def save_calendly_settings():
         api_token = request.form.get('api_key')
         user_uri = request.form.get('user_uri')
         
-        # Save settings to environment variables or database
-        # This is a simplified example - you may want to use a more secure method
-        os.environ['CALENDLY_API_TOKEN'] = api_token
-        os.environ['CALENDLY_USER_URI'] = user_uri
+        # Save settings to environment variables
+        if api_token:
+            os.environ['CALENDLY_API_TOKEN'] = api_token
+            
+        if user_uri:
+            os.environ['CALENDLY_USER_URI'] = user_uri
+        elif 'CALENDLY_USER_URI' in os.environ:
+            # If user cleared the field, remove the variable
+            os.environ.pop('CALENDLY_USER_URI', None)
         
         # Verify credentials and set up integration
         if calendly_integration.setup_calendly_integration():
