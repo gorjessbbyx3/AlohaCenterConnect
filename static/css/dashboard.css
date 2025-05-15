@@ -36,15 +36,18 @@ body {
 }
 
 .welcome-header {
-    font-size: 2.5rem;
-    font-weight: 700;
-    color: #333;
+    font-size: 2.8rem;
+    font-weight: 600;
+    color: var(--meevo-primary);
     margin-bottom: 0.5rem;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    letter-spacing: 1px;
 }
 
 .welcome-subtext {
-    font-size: 1.2rem;
-    color: #666;
+    font-size: 1.3rem;
+    color: var(--meevo-text);
+    font-family: 'Helvetica Neue', Arial, sans-serif;
 }
 
 .dashboard-tile {
