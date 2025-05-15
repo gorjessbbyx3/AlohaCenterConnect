@@ -42,7 +42,11 @@ app.secret_key = os.environ.get("SESSION_SECRET", "temporarysecretkey")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Configure the database connection
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///aloha_light.db")
+# Use PostgreSQL in production, SQLite in development
+if os.environ.get('REPLIT_DEPLOYMENT'):
+    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/aloha_light")
+else:
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///aloha_light.db"
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
     "pool_pre_ping": True,
