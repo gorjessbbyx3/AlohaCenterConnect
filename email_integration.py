@@ -1,10 +1,14 @@
 
 import os
+import logging
 from typing import Optional
 from datetime import datetime
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Email, To, Content, Subject
 from utils import format_datetime
+
+# Configure logging
+logger = logging.getLogger(__name__)
 
 def get_sendgrid_client() -> Optional[SendGridAPIClient]:
     api_key = os.environ.get('SENDGRID_API_KEY')
