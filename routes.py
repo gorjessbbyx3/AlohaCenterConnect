@@ -768,6 +768,14 @@ def pos_checkout():
         client_id = data.get('client_id')
         appointment_id = data.get('appointment_id')
         items = data.get('items', [])
+        
+        # Safe conversion of numeric values with NaN check
+        for field in ['subtotal', 'tax', 'tip', 'discount', 'total']:
+            value = data.get(field, '0')
+            if isinstance(value, str) and value.lower() == 'nan':
+                flash('Invalid numeric value', 'error')
+                return jsonify({'error': f'Invalid {field} value'}), 400
+        
         subtotal = float(data.get('subtotal'))
         tax = float(data.get('tax'))
         tip = float(data.get('tip'))
