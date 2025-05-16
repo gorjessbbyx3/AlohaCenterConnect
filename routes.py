@@ -3,6 +3,7 @@ import json
 import os
 import logging
 import uuid
+import math
 import requests
 from flask import render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_user, logout_user, login_required, current_user
@@ -887,7 +888,16 @@ def create_giftcard():
             flash('Invalid amount value', 'error')
             return redirect(url_for('giftcards'))
             
-        initial_value = float(value_str)
+        # Additional validation
+        try:
+            initial_value = float(value_str)
+            # After conversion, check if the result is a valid number
+            if math.isnan(initial_value):
+                flash('Invalid amount value', 'error')
+                return redirect(url_for('giftcards'))
+        except ValueError:
+            flash('Invalid amount format', 'error')
+            return redirect(url_for('giftcards'))
         is_digital = 'is_digital' in request.form
         recipient_name = request.form.get('recipient_name')
         recipient_email = request.form.get('recipient_email')
