@@ -69,6 +69,10 @@ class Service(db.Model):
     duration = db.Column(db.Integer, nullable=False)  # in minutes
     category_id = db.Column(db.Integer, db.ForeignKey('service_category.id'))
     is_active = db.Column(db.Boolean, default=True)
+    calendly_event_type_id = db.Column(db.String(128))
+    calendly_synced = db.Column(db.Boolean, default=False)
+    calendly_last_sync = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
     calendly_event_type_id = db.Column(db.String(128))  # Store Calendly event type ID
     calendly_synced = db.Column(db.Boolean, default=False)  # Track sync status
     calendly_last_sync = db.Column(db.DateTime)  # Last sync timestamp
