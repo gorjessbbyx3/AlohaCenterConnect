@@ -1,0 +1,155 @@
+{
+  "services": [
+    {
+      "id": 1,
+      "name": "Massage Therapy",
+      "description": "Traditional Hawaiian Lomi Lomi massage therapy to relieve tension and promote relaxation.",
+      "price": 85.00,
+      "duration": 60,
+      "category": "Bodywork"
+    },
+    {
+      "id": 2,
+      "name": "Energy Healing",
+      "description": "Holistic energy healing session to balance and align your energetic field.",
+      "price": 95.00,
+      "duration": 60,
+      "category": "Energy Work"
+    },
+    {
+      "id": 3,
+      "name": "Aromatherapy",
+      "description": "Therapeutic use of essential oils to enhance physical and emotional well-being.",
+      "price": 75.00,
+      "duration": 45,
+      "category": "Holistic Therapy"
+    },
+    {
+      "id": 4,
+      "name": "Sound Healing",
+      "description": "Vibrational therapy using singing bowls and instruments to promote healing.",
+      "price": 90.00,
+      "duration": 60,
+      "category": "Sound Therapy"
+    },
+    {
+      "id": 5,
+      "name": "Reiki",
+      "description": "Japanese energy healing technique for stress reduction and relaxation.",
+      "price": 80.00,
+      "duration": 60,
+      "category": "Energy Work"
+    },
+    {
+      "id": 6,
+      "name": "Hawaiian Crystal Healing",
+      "description": "Traditional crystal healing practice using stones native to Hawaii.",
+      "price": 95.00,
+      "duration": 75,
+      "category": "Crystal Therapy"
+    },
+    {
+      "id": 7,
+      "name": "Craniosacral Therapy",
+      "description": "Gentle touch therapy focusing on the central nervous system.",
+      "price": 110.00,
+      "duration": 60,
+      "category": "Bodywork"
+    },
+    {
+      "id": 8,
+      "name": "Ho'oponopono Healing",
+      "description": "Ancient Hawaiian practice of reconciliation and forgiveness.",
+      "price": 120.00,
+      "duration": 90,
+      "category": "Spiritual Healing"
+    },
+    {
+      "id": 9,
+      "name": "Hot Stone Therapy",
+      "description": "Therapeutic massage using heated volcanic stones from the Hawaiian islands.",
+      "price": 110.00,
+      "duration": 75,
+      "category": "Bodywork"
+    },
+    {
+      "id": 10,
+      "name": "Meditation Session",
+      "description": "Guided meditation for stress relief and mindfulness.",
+      "price": 65.00,
+      "duration": 45,
+      "category": "Mindfulness"
+    }
+  ],
+  "packages": [
+    {
+      "id": 1,
+      "name": "Aloha Wellness Package",
+      "description": "A complete relaxation experience including massage therapy, aromatherapy, and sound healing.",
+      "price": 225.00,
+      "services": [1, 3, 4],
+      "is_active": true
+    },
+    {
+      "id": 2,
+      "name": "Energy Balancing Bundle",
+      "description": "Combination of energy healing, reiki, and meditation to restore your energetic balance.",
+      "price": 199.00,
+      "services": [2, 5, 10],
+      "is_active": true
+    },
+    {
+      "id": 3,
+      "name": "Hawaiian Spirit Journey",
+      "description": "Traditional Hawaiian healing practices including Ho'oponopono, Crystal Healing, and Sound Therapy.",
+      "price": 270.00,
+      "services": [4, 6, 8],
+      "is_active": true
+    },
+    {
+      "id": 4,
+      "name": "Deep Relaxation Package",
+      "description": "Intensive relaxation with Hot Stone Therapy, Craniosacral Therapy, and Aromatherapy.",
+      "price": 249.00,
+      "services": [3, 7, 9],
+      "is_active": true
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "name": "Bodywork",
+      "description": "Physical therapeutic treatments focused on the body."
+    },
+    {
+      "id": 2,
+      "name": "Energy Work",
+      "description": "Treatments focusing on balancing and aligning energy."
+    },
+    {
+      "id": 3,
+      "name": "Holistic Therapy",
+      "description": "Comprehensive approaches addressing mind, body, and spirit."
+    },
+    {
+      "id": 4,
+      "name": "Sound Therapy",
+      "description": "Using sound vibrations for therapeutic effects."
+    },
+    {
+      "id": 5,
+      "name": "Crystal Therapy",
+      "description": "Healing practices using crystals and gemstones."
+    },
+    {
+      "id": 6,
+      "name": "Spiritual Healing",
+      "description": "Practices focused on spiritual and emotional wellbeing."
+    },
+    {
+      "id": 7,
+      "name": "Mindfulness",
+      "description": "Practices promoting present-moment awareness and mental clarity."
+    }
+  ]
+}
