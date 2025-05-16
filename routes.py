@@ -140,8 +140,12 @@ def login():
             login_user(user)
             next_page = request.args.get('next')
             # Validate that next_page is a relative URL to prevent open redirect
-            if next_page and not next_page.startswith('/'):
-                next_page = None
+            if next_page:
+                from urllib.parse import urlparse
+                parsed_url = urlparse(next_page)
+                # Ensure the URL has no netloc component (domain) and is relative
+                if parsed_url.netloc or not next_page.startswith('/'):
+                    next_page = None
             return redirect(next_page or url_for('dashboard'))
         else:
             flash('Invalid username or password', 'error')
