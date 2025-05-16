@@ -1,6 +1,15 @@
 from app import app
 import routes  # Import main routes
 import routes_pos  # Import POS routes
+import routes_calendly_sync  # Import Calendly sync routes
+import calendly_service_sync  # Import Calendly service sync module
+
+# Register the Calendly sync blueprint
+app.register_blueprint(routes_calendly_sync.calendly_sync_bp)
+
+# Initialize the Calendly service sync module with app context
+with app.app_context():
+    calendly_service_sync.init_calendly_service_sync()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
