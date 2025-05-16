@@ -178,7 +178,17 @@ def process_calendly_event(event):
         
         # Get event type and associate with a service
         event_type_name = event.get('name', '')
-        service = Service.query.filter(Service.name.ilike(f"%{event_type_name}%")).first()
+        
+        # Check if the event is related to one of our new package names
+        if "aloha light system" in event_type_name.lower():
+            service = Service.query.filter(Service.name.ilike("%Aloha Light System%")).first()
+        elif "wellness package" in event_type_name.lower():
+            service = Service.query.filter(Service.name.ilike("%Wellness Package%")).first()
+        elif "hawaiian healing" in event_type_name.lower() or "traditional" in event_type_name.lower():
+            service = Service.query.filter(Service.name.ilike("%Hawaiian Healing%")).first()
+        else:
+            # Fall back to general matching
+            service = Service.query.filter(Service.name.ilike(f"%{event_type_name}%")).first()
         
         # If no matching service, use a default service
         if not service:
