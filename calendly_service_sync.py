@@ -105,6 +105,12 @@ def update_calendly_event_type(event_type_id, name, description, duration, color
         return False
     
     try:
+        # The API uses the UUID format without any prefixes
+        # If event_type_id contains URI format (https://api.calendly.com/event_types/xxx)
+        # we need to extract just the UUID part
+        if '/' in event_type_id:
+            event_type_id = event_type_id.split('/')[-1]
+            
         # Prepare the payload for the update
         payload = {
             "name": name,
@@ -116,8 +122,11 @@ def update_calendly_event_type(event_type_id, name, description, duration, color
             payload["color"] = color
         
         # Make the API request to update the event type
+        api_url = f"{CALENDLY_API_BASE}/event_types/{event_type_id}"
+        logger.info(f"Updating event type at: {api_url}")
+        
         response = requests.patch(
-            f"{CALENDLY_API_BASE}/event_types/{event_type_id}",
+            api_url,
             headers=headers,
             json=payload
         )
@@ -125,6 +134,11 @@ def update_calendly_event_type(event_type_id, name, description, duration, color
         if response.status_code in [200, 201, 204]:
             logger.info(f"Successfully updated Calendly event type: {name}")
             return True
+        elif response.status_code == 404:
+            logger.warning(f"Event type not found (404). Attempting to create new event type instead.")
+            # If the event type doesn't exist, try to create it
+            new_event_type = create_calendly_event_type(name, description, duration, color)
+            return new_event_type is not None
         else:
             logger.error(f"Failed to update Calendly event type: {response.status_code} {response.text}")
             return False
@@ -259,6 +273,22 @@ def update_calendly_email_notifications(event_type_id, appointment_template, can
         logger.error(f"Error updating notification templates: {str(e)}")
         return False
 
+def get_clean_uuid(uri_or_id):
+    """
+    Extract a clean UUID from a URI or ID string.
+    
+    Args:
+        uri_or_id (str): URI or ID string that might contain a UUID
+        
+    Returns:
+        str: Clean UUID or original string if no UUID pattern found
+    """
+    # If it's a full URI, extract the last part
+    if '/' in uri_or_id:
+        uri_or_id = uri_or_id.split('/')[-1]
+        
+    return uri_or_id
+
 def sync_service_to_calendly(service):
     """
     Sync a local service to Calendly by creating or updating an event type.
@@ -273,12 +303,18 @@ def sync_service_to_calendly(service):
         # Get all event types from Calendly
         event_types = get_calendly_event_types()
         
-        # Check if this service already exists in Calendly
-        matching_event_types = [
-            et for et in event_types 
-            if et.get('name', '').lower() == service.name.lower()
-        ]
+        # Log for debugging
+        logger.info(f"Syncing service '{service.name}' to Calendly")
+        logger.info(f"Found {len(event_types)} event types in Calendly")
         
+        # Check if this service already exists in Calendly
+        matching_event_types = []
+        for et in event_types:
+            et_name = et.get('name', '')
+            if et_name.lower() == service.name.lower():
+                matching_event_types.append(et)
+                logger.info(f"Found matching event type: '{et_name}'")
+                
         # Generate description
         description = f"{service.description or ''}\n\nPrice: ${service.price:.2f}"
         
@@ -298,7 +334,10 @@ def sync_service_to_calendly(service):
         if matching_event_types:
             # Update existing event type
             event_type = matching_event_types[0]
-            event_type_id = event_type.get('uri', '').split('/')[-1]
+            event_uri = event_type.get('uri', '')
+            event_type_id = get_clean_uuid(event_uri)
+            
+            logger.info(f"Updating existing event type with ID: {event_type_id}")
             
             result = update_calendly_event_type(
                 event_type_id=event_type_id,
@@ -312,9 +351,28 @@ def sync_service_to_calendly(service):
                 # Update email templates
                 email_template = generate_email_template_for_service(service)
                 update_calendly_email_notifications(event_type_id, email_template)
+                logger.info(f"Successfully updated service '{service.name}' in Calendly")
+            else:
+                logger.warning(f"Failed to update service '{service.name}' in Calendly, trying to create it instead")
+                # If update failed, try to create it
+                event_type = create_calendly_event_type(
+                    name=service.name,
+                    description=description,
+                    duration=service.duration,
+                    color=color
+                )
+                
+                if event_type:
+                    # Update email templates
+                    event_type_id = get_clean_uuid(event_type.get('uri', ''))
+                    email_template = generate_email_template_for_service(service)
+                    update_calendly_email_notifications(event_type_id, email_template)
+                    logger.info(f"Successfully created service '{service.name}' in Calendly after update failed")
+                    return True
             
             return result
         else:
+            logger.info(f"Creating new event type for service '{service.name}'")
             # Create new event type
             event_type = create_calendly_event_type(
                 name=service.name,
@@ -325,10 +383,13 @@ def sync_service_to_calendly(service):
             
             if event_type:
                 # Update email templates
-                event_type_id = event_type.get('uri', '').split('/')[-1]
+                event_type_id = get_clean_uuid(event_type.get('uri', ''))
                 email_template = generate_email_template_for_service(service)
                 update_calendly_email_notifications(event_type_id, email_template)
+                logger.info(f"Successfully created service '{service.name}' in Calendly")
                 return True
+            else:
+                logger.error(f"Failed to create service '{service.name}' in Calendly")
             
             return False
     

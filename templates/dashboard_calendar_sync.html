@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Calendar Integration Status</h5>
+                </div>
+                <div class="card-body">
+                    <p>
+                        Your Calendly account is connected. The system will automatically sync services and packages with Calendly.
+                    </p>
+                    <div class="alert alert-info">
+                        <p><i class="fas fa-info-circle"></i> Email templates are now synchronized between your Calendly events and the system emails. This ensures consistent branding and messaging for all customer notifications.</p>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <form action="{{ url_for('dashboard.sync_calendly') }}" method="post">
+                                <button type="submit" class="btn btn-primary mb-3">
+                                    <i class="fas fa-sync-alt"></i> Sync Calendly Now
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Services</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Duration</th>
+                                    <th>Price</th>
+                                    <th>Calendly Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for service in services %}
+                                <tr>
+                                    <td>{{ service.name }}</td>
+                                    <td>{{ service.duration }} min</td>
+                                    <td>${{ service.price }}</td>
+                                    <td>
+                                        {% if service.calendly_synced %}
+                                        <span class="badge bg-success">Synced</span>
+                                        {% else %}
+                                        <span class="badge bg-warning">Not Synced</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <form action="{{ url_for('dashboard.sync_service', service_id=service.id) }}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-sync-alt"></i> Sync
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Packages</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Price</th>
+                                    <th>Calendly Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for package in packages %}
+                                <tr>
+                                    <td>{{ package.name }}</td>
+                                    <td>${{ package.price }}</td>
+                                    <td>
+                                        {% if package.calendly_synced %}
+                                        <span class="badge bg-success">Synced</span>
+                                        {% else %}
+                                        <span class="badge bg-warning">Not Synced</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <form action="{{ url_for('dashboard.sync_package', package_id=package.id) }}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-sync-alt"></i> Sync
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
