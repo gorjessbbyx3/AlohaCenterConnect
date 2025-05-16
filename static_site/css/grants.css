@@ -1,0 +1,543 @@
+/* Grants Module Specific Styles */
+
+/* Grants Overview */
+.grants-overview {
+  margin-bottom: 30px;
+}
+
+.grants-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.grant-summary-card {
+  background-color: var(--white);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 15px;
+  transition: var(--transition);
+}
+
+.grant-summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+}
+
+.grant-summary-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-bottom: 10px;
+}
+
+.grant-summary-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--secondary-color);
+  margin-bottom: 5px;
+}
+
+.grant-summary-label {
+  color: var(--gray-600);
+  font-size: 0.875rem;
+}
+
+/* Grants List */
+.grants-list {
+  background-color: var(--white);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 20px;
+  margin-bottom: 30px;
+}
+
+.grants-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gray-300);
+}
+
+.grants-list-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.grants-filters {
+  display: flex;
+  margin-bottom: 15px;
+}
+
+.filter-item {
+  margin-right: 10px;
+}
+
+/* Grant Card */
+.grant-card {
+  border-radius: var(--border-radius);
+  border: 1px solid var(--gray-300);
+  margin-bottom: 20px;
+  transition: var(--transition);
+  overflow: hidden;
+}
+
+.grant-card:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border-color: var(--primary-color);
+}
+
+.grant-card-header {
+  padding: 15px;
+  background-color: var(--gray-100);
+  border-bottom: 1px solid var(--gray-300);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.grant-card-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--primary-color);
+}
+
+.grant-card-status {
+  font-size: 0.75rem;
+  padding: 3px 8px;
+  border-radius: 50px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.grant-card-status.active {
+  background-color: rgba(40, 167, 69, 0.1);
+  color: var(--success-color);
+}
+
+.grant-card-status.pending {
+  background-color: rgba(255, 193, 7, 0.1);
+  color: var(--warning-color);
+}
+
+.grant-card-status.completed {
+  background-color: rgba(108, 117, 125, 0.1);
+  color: var(--gray-600);
+}
+
+.grant-card-body {
+  padding: 15px;
+}
+
+.grant-card-info {
+  margin-bottom: 15px;
+}
+
+.grant-card-row {
+  display: flex;
+  margin-bottom: 5px;
+}
+
+.grant-card-label {
+  width: 120px;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+
+.grant-card-value {
+  flex: 1;
+  color: var(--gray-800);
+}
+
+.grant-card-progress {
+  margin: 15px 0;
+}
+
+.grant-card-progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 0.875rem;
+}
+
+.grant-card-progress-title {
+  font-weight: 600;
+  color: var(--gray-700);
+}
+
+.grant-card-progress-value {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.grant-card-description {
+  color: var(--gray-600);
+  font-size: 0.875rem;
+  margin-bottom: 15px;
+}
+
+.grant-card-footer {
+  padding: 10px 15px;
+  border-top: 1px solid var(--gray-300);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.grant-card-footer button {
+  margin-left: 10px;
+}
+
+/* Grant Detail */
+.grant-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.grant-detail-main {
+  flex: 1;
+  min-width: 300px;
+}
+
+.grant-detail-sidebar {
+  width: 300px;
+}
+
+.grant-detail-card {
+  background-color: var(--white);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.grant-detail-header {
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--gray-300);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.grant-detail-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+.grant-detail-dates {
+  font-size: 0.875rem;
+  color: var(--gray-600);
+}
+
+.grant-detail-section {
+  margin-bottom: 20px;
+}
+
+.grant-detail-section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-bottom: 15px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.grant-overview-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.grant-stat {
+  text-align: center;
+  padding: 15px;
+  background-color: var(--gray-100);
+  border-radius: var(--border-radius);
+}
+
+.grant-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--secondary-color);
+  margin-bottom: 5px;
+}
+
+.grant-stat-label {
+  font-size: 0.875rem;
+  color: var(--gray-700);
+}
+
+/* Grant Goals */
+.grant-goals {
+  margin-bottom: 20px;
+}
+
+.grant-goal {
+  background-color: var(--gray-100);
+  border-radius: var(--border-radius);
+  padding: 15px;
+  margin-bottom: 15px;
+}
+
+.grant-goal-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.grant-goal-title {
+  font-weight: 600;
+  color: var(--gray-800);
+}
+
+.grant-goal-status {
+  font-size: 0.75rem;
+  padding: 2px 6px;
+  border-radius: 50px;
+  text-transform: uppercase;
+}
+
+.grant-goal-status.completed {
+  background-color: rgba(40, 167, 69, 0.1);
+  color: var(--success-color);
+}
+
+.grant-goal-status.in-progress {
+  background-color: rgba(0, 128, 128, 0.1);
+  color: var(--primary-color);
+}
+
+.grant-goal-progress {
+  margin-bottom: 10px;
+}
+
+.grant-goal-metrics {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 0.875rem;
+  color: var(--gray-600);
+}
+
+.grant-goal-metrics span {
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+/* Grant Accomplishments */
+.grant-accomplishments {
+  margin-bottom: 20px;
+}
+
+.grant-accomplishment {
+  display: flex;
+  margin-bottom: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.grant-accomplishment:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.grant-accomplishment-date {
+  min-width: 100px;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.grant-accomplishment-content {
+  flex: 1;
+}
+
+.grant-accomplishment-description {
+  margin-bottom: 5px;
+  color: var(--gray-800);
+}
+
+.grant-accomplishment-notes {
+  font-size: 0.875rem;
+  color: var(--gray-600);
+}
+
+/* Grant Testimonials */
+.grant-testimonials {
+  margin-bottom: 20px;
+}
+
+.grant-testimonial {
+  background-color: var(--gray-100);
+  border-radius: var(--border-radius);
+  padding: 15px;
+  margin-bottom: 15px;
+  position: relative;
+}
+
+.grant-testimonial::before {
+  content: '"';
+  position: absolute;
+  top: 5px;
+  left: 10px;
+  font-size: 3rem;
+  font-family: Georgia, serif;
+  color: var(--gray-300);
+  line-height: 1;
+}
+
+.grant-testimonial-content {
+  font-style: italic;
+  color: var(--gray-800);
+  margin-bottom: 10px;
+  padding-left: 30px;
+}
+
+.grant-testimonial-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--gray-300);
+  padding-top: 10px;
+  font-size: 0.875rem;
+}
+
+.grant-testimonial-author {
+  font-weight: 600;
+  color: var(--gray-700);
+}
+
+.grant-testimonial-date {
+  color: var(--gray-600);
+}
+
+/* Forms */
+.grant-form {
+  background-color: var(--white);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 20px;
+  margin-bottom: 30px;
+}
+
+.grant-form-header {
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--gray-300);
+}
+
+.grant-form-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.grant-form-section {
+  margin-bottom: 20px;
+}
+
+.grant-form-section-title {
+  font-weight: 600;
+  color: var(--gray-700);
+  margin-bottom: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.grant-form-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 15px;
+  border-top: 1px solid var(--gray-300);
+}
+
+/* Charts and Visualizations */
+.grant-chart-container {
+  background-color: var(--white);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.grant-chart-header {
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gray-300);
+}
+
+.grant-chart-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.grant-chart {
+  height: 300px;
+}
+
+/* Print Layout */
+@media print {
+  .grant-detail-card {
+    box-shadow: none;
+    border: 1px solid var(--gray-300);
+  }
+  
+  .grant-detail {
+    display: block;
+  }
+  
+  .grant-detail-sidebar {
+    width: 100%;
+  }
+  
+  .grant-form-footer,
+  .grant-card-footer,
+  button {
+    display: none;
+  }
+  
+  /* Other print-specific styles */
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+  .grant-overview-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .grant-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .grant-card-status {
+    margin-top: 5px;
+  }
+  
+  .grant-detail-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .grant-detail-dates {
+    margin-top: 5px;
+  }
+  
+  .grant-accomplishment {
+    flex-direction: column;
+  }
+  
+  .grant-accomplishment-date {
+    margin-bottom: 5px;
+  }
+}
