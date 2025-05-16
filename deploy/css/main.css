@@ -1,368 +1,440 @@
-:root {
-  --primary-color: #008080; /* Teal */
-  --primary-light: #b2d8d8;
-  --primary-dark: #006666;
-  --secondary-color: #daa520; /* Gold */
-  --secondary-light: #ffd700;
-  --secondary-dark: #b8860b;
-  --success-color: #28a745;
-  --danger-color: #dc3545;
-  --warning-color: #ffc107;
-  --info-color: #17a2b8;
-  --light-color: #f8f9fa;
-  --dark-color: #343a40;
-  --white: #ffffff;
-  --gray-100: #f8f9fa;
-  --gray-200: #e9ecef;
-  --gray-300: #dee2e6;
-  --gray-400: #ced4da;
-  --gray-500: #adb5bd;
-  --gray-600: #6c757d;
-  --gray-700: #495057;
-  --gray-800: #343a40;
-  --gray-900: #212529;
-  --black: #000000;
-  
-  --font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
-  --border-radius: 0.25rem;
-  --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --transition: all 0.3s ease;
-}
-
 /* Base Styles */
 body {
-  font-family: var(--font-family);
-  line-height: 1.5;
-  color: var(--gray-800);
-  background-color: var(--gray-100);
-  margin: 0;
-  padding: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f8f9fa;
+    color: #333;
 }
 
-main {
-  flex: 1;
-  padding: 20px;
+/* Header */
+.meevo-header {
+    background-color: #00549e;
+    color: white;
+    padding: 0.5rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-a {
-  color: var(--primary-color);
-  text-decoration: none;
-  transition: var(--transition);
+.meevo-logo {
+    font-size: 1.4rem;
+    font-weight: 600;
 }
 
-a:hover {
-  color: var(--primary-dark);
-  text-decoration: underline;
+.meevo-header-right {
+    display: flex;
+    align-items: center;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  margin-top: 0;
-  margin-bottom: 0.5rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--gray-900);
+.meevo-user-info {
+    display: flex;
+    align-items: center;
+    margin-right: 1rem;
 }
 
-/* Custom Button Styles */
-.btn-primary {
-  background-color: var(--primary-color);
-  border-color: var(--primary-color);
+.meevo-user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #f26b21;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 0.5rem;
+    font-weight: bold;
 }
 
-.btn-primary:hover {
-  background-color: var(--primary-dark);
-  border-color: var(--primary-dark);
+/* Sidebar */
+.meevo-sidebar {
+    width: 220px;
+    background-color: #343a40;
+    color: white;
+    height: calc(100vh - 56px);
+    position: fixed;
+    padding: 1rem 0;
+    overflow-y: auto;
 }
 
-.btn-secondary {
-  background-color: var(--secondary-color);
-  border-color: var(--secondary-color);
-  color: var(--white);
+.meevo-sidebar-menu {
+    list-style: none;
+    padding: 0;
+    margin: 0;
 }
 
-.btn-secondary:hover {
-  background-color: var(--secondary-dark);
-  border-color: var(--secondary-dark);
+.meevo-sidebar-item {
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s;
 }
 
-/* Custom Card Styles */
-.card {
-  border-radius: var(--border-radius);
-  box-shadow: var(--box-shadow);
-  border: 1px solid var(--gray-300);
-  background-color: var(--white);
-  margin-bottom: 1.5rem;
+.meevo-sidebar-item:hover {
+    background-color: #3f474e;
 }
 
-.card-header {
-  background-color: var(--white);
-  border-bottom: 1px solid var(--gray-300);
-  padding: 1rem;
-  font-weight: 600;
+.meevo-sidebar-item.active {
+    background-color: #f26b21;
 }
 
-/* Navbar Styles */
-.navbar-custom {
-  background-color: var(--primary-color);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.meevo-sidebar-icon {
+    margin-right: 0.75rem;
+    width: 18px;
+    text-align: center;
 }
 
-.navbar-custom .navbar-brand {
-  color: var(--white);
-  font-weight: 700;
+/* Content Area */
+.meevo-content {
+    margin-left: 220px;
+    padding: 1.5rem;
 }
 
-.navbar-custom .nav-link {
-  color: rgba(255, 255, 255, 0.85);
+.meevo-page-title {
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+    color: #343a40;
+    font-size: 1.75rem;
 }
 
-.navbar-custom .nav-link:hover {
-  color: var(--white);
+/* Dashboard Tiles */
+.meevo-tile {
+    background-color: white;
+    border-radius: 6px;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.05);
+    margin-bottom: 1.5rem;
+    overflow: hidden;
 }
 
-.navbar-custom .active > .nav-link,
-.navbar-custom .nav-link.active {
-  color: var(--white);
-  font-weight: 600;
+.meevo-tile-header {
+    padding: 1rem;
+    border-bottom: 1px solid #f0f0f0;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
-/* Sidebar Styles */
-.sidebar {
-  min-height: calc(100vh - 56px);
-  background-color: var(--white);
-  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.1);
-  padding-top: 20px;
+.meevo-tile-body {
+    padding: 1rem;
 }
 
-.sidebar .nav-link {
-  color: var(--gray-800);
-  font-weight: 500;
-  padding: 0.75rem 1rem;
-  border-radius: 0;
-  transition: var(--transition);
+/* Stats Widgets */
+.meevo-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 1rem;
 }
 
-.sidebar .nav-link:hover {
-  background-color: var(--gray-200);
+.meevo-stat {
+    padding: 1rem;
+    text-align: center;
+    background-color: white;
+    border-radius: 6px;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.05);
 }
 
-.sidebar .nav-link.active {
-  color: var(--primary-color);
-  background-color: var(--primary-light);
+.meevo-stat-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
 }
 
-.sidebar .nav-link i {
-  margin-right: 10px;
-  color: var(--gray-600);
-  width: 20px;
-  text-align: center;
+.meevo-stat-label {
+    font-size: 0.85rem;
+    color: #6c757d;
 }
 
-.sidebar .nav-link.active i {
-  color: var(--primary-color);
+/* Activity Timeline */
+.meevo-timeline {
+    position: relative;
 }
 
-/* Badge Styles */
-.badge-primary {
-  background-color: var(--primary-color);
+.meevo-timeline:before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 2px;
+    background-color: #e9ecef;
 }
 
-.badge-secondary {
-  background-color: var(--secondary-color);
-}
-
-/* Alert Styles */
-.alert-primary {
-  color: var(--primary-dark);
-  background-color: var(--primary-light);
-  border-color: var(--primary-light);
-}
-
-.alert-secondary {
-  color: var(--secondary-dark);
-  background-color: var(--secondary-light);
-  border-color: var(--secondary-light);
-}
-
-/* Form Styles */
-.form-control:focus {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 0.2rem rgba(0, 128, 128, 0.25);
-}
-
-/* Footer Styles */
-footer {
-  background-color: var(--primary-color);
-  color: var(--white);
-  padding: 1.5rem 0;
-  text-align: center;
-  margin-top: auto;
-}
-
-/* Utilities */
-.bg-primary {
-  background-color: var(--primary-color) !important;
-}
-
-.bg-secondary {
-  background-color: var(--secondary-color) !important;
-}
-
-.text-primary {
-  color: var(--primary-color) !important;
-}
-
-.text-secondary {
-  color: var(--secondary-color) !important;
-}
-
-.border-primary {
-  border-color: var(--primary-color) !important;
-}
-
-.border-secondary {
-  border-color: var(--secondary-color) !important;
-}
-
-/* Status Indicators */
-.status-indicator {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 5px;
-}
-
-.status-scheduled {
-  background-color: var(--success-color);
-}
-
-.status-checked-in {
-  background-color: var(--info-color);
-}
-
-.status-completed {
-  background-color: var(--gray-500);
-}
-
-.status-cancelled {
-  background-color: var(--danger-color);
-}
-
-/* Notification Badge */
-.notification-badge {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  line-height: 1;
-  border-radius: 50%;
-  background-color: var(--danger-color);
-  color: var(--white);
-}
-
-/* Custom Switches */
-.custom-switch {
-  padding-left: 2.25rem;
-}
-
-.custom-switch .custom-control-label::before {
-  left: -2.25rem;
-  width: 1.75rem;
-  height: 1rem;
-  pointer-events: all;
-  border-radius: 0.5rem;
-}
-
-.custom-switch .custom-control-label::after {
-  top: calc(0.25rem + 2px);
-  left: calc(-2.25rem + 2px);
-  width: calc(1rem - 4px);
-  height: calc(1rem - 4px);
-  background-color: var(--gray-500);
-  border-radius: 0.5rem;
-  transition: var(--transition);
-}
-
-.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
-  transform: translateX(0.75rem);
-  background-color: var(--white);
-}
-
-.custom-switch .custom-control-input:checked ~ .custom-control-label::before {
-  background-color: var(--primary-color);
-  border-color: var(--primary-color);
-}
-
-/* Login Page Styles */
-.login-container {
-  max-width: 400px;
-  margin: 100px auto;
-  padding: 30px;
-  background-color: var(--white);
-  box-shadow: var(--box-shadow);
-  border-radius: var(--border-radius);
-}
-
-.login-logo {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.login-logo img {
-  max-width: 150px;
-}
-
-/* Loading Indicator */
-.loading {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(255, 255, 255, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-}
-
-.loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid var(--primary-light);
-  border-top: 4px solid var(--primary-color);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-/* Responsive adjustments */
-@media (max-width: 992px) {
-  .sidebar {
-    min-height: auto;
-    box-shadow: none;
-  }
-}
-
-@media (max-width: 768px) {
-  .card {
+.meevo-timeline-item {
+    padding-left: 2rem;
+    position: relative;
     margin-bottom: 1rem;
-  }
-  
-  .btn {
+}
+
+.meevo-timeline-item:before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: 0.5rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #00549e;
+}
+
+.meevo-timeline-time {
+    font-size: 0.85rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+}
+
+.meevo-timeline-content {
+    background-color: #f8f9fa;
+    padding: 0.75rem;
+    border-radius: 4px;
+}
+
+/* Room Status */
+.meevo-rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.meevo-room {
+    border-radius: 6px;
+    padding: 1rem;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.05);
+}
+
+.meevo-room.occupied {
+    background-color: #fff3cd;
+}
+
+.meevo-room.available {
+    background-color: #d4edda;
+}
+
+.room-name {
+    font-weight: 600;
     margin-bottom: 0.5rem;
-  }
+}
+
+.room-status {
+    font-size: 0.85rem;
+    margin-bottom: 0.25rem;
+}
+
+.room-time {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+/* Calendar Widget */
+.meevo-calendar {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.meevo-calendar th {
+    padding: 0.5rem;
+    text-align: center;
+    background-color: #f8f9fa;
+}
+
+.meevo-calendar td {
+    padding: 0.5rem;
+    text-align: center;
+    border: 1px solid #f0f0f0;
+}
+
+.meevo-calendar .today {
+    background-color: #00549e;
+    color: white;
+    border-radius: 4px;
+}
+
+.meevo-calendar .has-events {
+    position: relative;
+}
+
+.meevo-calendar .has-events:after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: #f26b21;
+}
+
+/* Appointments */
+.meevo-appointment {
+    display: flex;
+    margin-bottom: 1rem;
+    background-color: white;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.05);
+}
+
+.meevo-appointment-time {
+    width: 80px;
+    background-color: #00549e;
+    color: white;
+    padding: 1rem 0.5rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.meevo-appointment-details {
+    flex: 1;
+    padding: 1rem;
+}
+
+.meevo-appointment-client {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.meevo-appointment-service {
+    font-size: 0.9rem;
+    color: #6c757d;
+}
+
+.meevo-appointment-status {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+}
+
+.meevo-appointment-status.scheduled {
+    background-color: #cce5ff;
+    color: #004085;
+}
+
+.meevo-appointment-status.checked-in {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.meevo-appointment-status.completed {
+    background-color: #d1ecf1;
+    color: #0c5460;
+}
+
+.meevo-appointment-status.cancelled {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+/* Quick Summary Charts */
+.meevo-chart-area {
+    height: 200px;
+    position: relative;
+}
+
+/* Sticky Notes Styling */
+.sticky-notes-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem;
+}
+
+.sticky-note {
+    background-color: #fff8dc;
+    padding: 1rem;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 220px;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    transform: rotate(-1deg);
+    transition: transform 0.2s ease;
+}
+
+.sticky-note:hover {
+    transform: rotate(0) scale(1.02);
+    z-index: 2;
+}
+
+.sticky-note-title {
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    font-size: 1.1rem;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+    padding-bottom: 0.5rem;
+}
+
+.sticky-note-content {
+    flex: 1;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.sticky-note-footer {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    text-align: right;
+    color: #6c757d;
+}
+
+/* Carousel Styling */
+.meevo-carousel {
+    background-color: white;
+    border-radius: 6px;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.05);
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+}
+
+.meevo-carousel-header {
+    padding: 1rem;
+    border-bottom: 1px solid #f0f0f0;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.carousel-item {
+    position: relative;
+}
+
+.package-img {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+}
+
+.carousel-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    color: white;
+    padding: 1.5rem;
+}
+
+.carousel-title {
+    font-size: 1.75rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+.carousel-description {
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+    max-width: 80%;
+}
+
+.carousel-price {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #ffc107;
 }
