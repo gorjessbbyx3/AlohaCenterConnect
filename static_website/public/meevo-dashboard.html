@@ -907,13 +907,94 @@
                 </div>
             </div>
             
-            <!-- Demo Note -->
-            <div class="row mt-2">
-                <div class="col-12">
+            <!-- Sticky Notes and Additional Information -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <!-- Sticky Notes Widget -->
+                    <div class="meevo-tile mb-4">
+                        <div class="meevo-tile-header">
+                            <span>Quick Notes</span>
+                            <button class="btn btn-sm btn-outline-secondary"><i class="fas fa-plus me-1"></i> Add Note</button>
+                        </div>
+                        <div class="meevo-tile-body sticky-notes-area">
+                            <div class="sticky-note">
+                                <div class="sticky-note-title">Staff Meeting</div>
+                                <div class="sticky-note-content">
+                                    Remember to discuss new Hawaiian healing packages in tomorrow's staff meeting. Need to finalize pricing and service details.
+                                </div>
+                                <div class="sticky-note-footer">05/15/2025</div>
+                            </div>
+                            
+                            <div class="sticky-note" style="transform: rotate(1deg); background-color: #dcf8e6;">
+                                <div class="sticky-note-title">Supply Order</div>
+                                <div class="sticky-note-content">
+                                    Order more aromatherapy oils and Hawaiian sea salt scrubs for next week's special events.
+                                </div>
+                                <div class="sticky-note-footer">05/14/2025</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <!-- Demo Note -->
                     <div class="alert alert-warning">
                         <h5><i class="fas fa-info-circle me-2"></i>Demo Note</h5>
                         <p>This is a static demonstration of the Aloha Light Center Management System styled like Meevo.</p>
                         <p>In the actual application, this dashboard would be fully interactive with real-time data.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carousel for Light System and Packages -->
+            <div class="row mt-2">
+                <div class="col-12">
+                    <div class="meevo-carousel">
+                        <div class="meevo-carousel-header">
+                            <span>Featured Packages & Services</span>
+                            <i class="fas fa-gift"></i>
+                        </div>
+                        <div id="packageCarousel" class="carousel slide" data-bs-ride="carousel">
+                            <div class="carousel-indicators">
+                                <button type="button" data-bs-target="#packageCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+                                <button type="button" data-bs-target="#packageCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+                                <button type="button" data-bs-target="#packageCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+                            </div>
+                            <div class="carousel-inner">
+                                <div class="carousel-item active">
+                                    <img src="images/carousel-1.svg" class="package-img" alt="Aloha Light System">
+                                    <div class="carousel-overlay">
+                                        <div class="carousel-title">Aloha Light System</div>
+                                        <div class="carousel-description">Our signature therapeutic approach combining traditional Hawaiian healing with modern energy techniques.</div>
+                                        <div class="carousel-price">Starting at $120 per session</div>
+                                    </div>
+                                </div>
+                                <div class="carousel-item">
+                                    <img src="images/carousel-2.svg" class="package-img" alt="Wellness Packages">
+                                    <div class="carousel-overlay">
+                                        <div class="carousel-title">Wellness Packages</div>
+                                        <div class="carousel-description">Custom designed multi-session packages for total mind, body and spirit rejuvenation.</div>
+                                        <div class="carousel-price">Packages from $249</div>
+                                    </div>
+                                </div>
+                                <div class="carousel-item">
+                                    <img src="images/carousel-3.svg" class="package-img" alt="Hawaiian Healing">
+                                    <div class="carousel-overlay">
+                                        <div class="carousel-title">Hawaiian Healing Traditions</div>
+                                        <div class="carousel-description">Ancient healing practices including Ho'oponopono and Lomi Lomi massage.</div>
+                                        <div class="carousel-price">Sessions from $95</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="carousel-control-prev" type="button" data-bs-target="#packageCarousel" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Previous</span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#packageCarousel" data-bs-slide="next">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Next</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aloha Light Center - Meevo Style Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --meevo-primary: #00549e;
+            --meevo-secondary: #f26b21;
+            --meevo-accent: #2cbef9;
+            --meevo-light: #f5f6fa;
+            --meevo-dark: #252c41;
+            --meevo-success: #0ab169;
+            --meevo-warning: #ffb822;
+            --meevo-danger: #f44336;
+        }
+        
+        body {
+            background-color: var(--meevo-light);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #444;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Header styling */
+        .meevo-header {
+            background-color: var(--meevo-primary);
+            color: white;
+            padding: 0;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            height: 60px;
+        }
+        
+        .meevo-brand {
+            font-size: 1.4rem;
+            font-weight: 600;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            height: 60px;
+        }
+        
+        .meevo-navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+        }
+        
+        .meevo-navbar-items {
+            display: flex;
+            height: 100%;
+        }
+        
+        .meevo-navbar-items > div {
+            padding: 0 15px;
+            display: flex;
+            align-items: center;
+            height: 100%;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .meevo-navbar-items > div:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .meevo-navbar-items i {
+            font-size: 1.2rem;
+            margin-right: 5px;
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            height: 100%;
+        }
+        
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background-color: var(--meevo-secondary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        
+        /* Left sidebar */
+        .meevo-sidebar {
+            background-color: var(--meevo-dark);
+            color: white;
+            width: 60px;
+            position: fixed;
+            left: 0;
+            top: 60px;
+            bottom: 0;
+            overflow: hidden;
+            transition: width 0.3s;
+            z-index: 900;
+        }
+        
+        .meevo-sidebar:hover {
+            width: 200px;
+        }
+        
+        .meevo-sidebar-item {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+        }
+        
+        .meevo-sidebar-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .meevo-sidebar-item.active {
+            background-color: var(--meevo-secondary);
+        }
+        
+        .meevo-sidebar-item i {
+            font-size: 1.2rem;
+            width: 30px;
+            text-align: center;
+        }
+        
+        .meevo-sidebar-item span {
+            margin-left: 10px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        .meevo-sidebar:hover .meevo-sidebar-item span {
+            opacity: 1;
+        }
+        
+        /* Main content area */
+        .meevo-content {
+            margin-left: 60px;
+            margin-top: 60px;
+            padding: 20px;
+        }
+        
+        /* Dashboard tiles */
+        .meevo-tile {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .meevo-tile-header {
+            background-color: white;
+            color: var(--meevo-dark);
+            padding: 15px;
+            font-weight: 600;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .meevo-tile-body {
+            padding: 15px;
+        }
+        
+        .meevo-stats {
+            display: flex;
+            flex-wrap: wrap;
+            margin: -10px;
+        }
+        
+        .meevo-stat-card {
+            flex: 1;
+            min-width: 200px;
+            margin: 10px;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            display: flex;
+        }
+        
+        .meevo-stat-icon {
+            width: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.8rem;
+        }
+        
+        .bg-primary {
+            background-color: var(--meevo-primary);
+        }
+        
+        .bg-secondary {
+            background-color: var(--meevo-secondary);
+        }
+        
+        .bg-accent {
+            background-color: var(--meevo-accent);
+        }
+        
+        .bg-success {
+            background-color: var(--meevo-success);
+        }
+        
+        .meevo-stat-info {
+            padding: 15px;
+            flex: 1;
+        }
+        
+        .meevo-stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+        
+        .meevo-stat-label {
+            color: #888;
+            font-size: 0.9rem;
+        }
+        
+        /* Appointment styling */
+        .meevo-appointment {
+            display: flex;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+        
+        .meevo-appointment:last-child {
+            border-bottom: none;
+        }
+        
+        .appointment-time {
+            width: 100px;
+            font-weight: 600;
+        }
+        
+        .appointment-client {
+            flex: 1;
+        }
+        
+        .appointment-service {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .appointment-status {
+            width: 120px;
+            text-align: right;
+        }
+        
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+        
+        .status-scheduled {
+            background-color: #e3f2fd;
+            color: var(--meevo-primary);
+        }
+        
+        .status-checked-in {
+            background-color: #e8f5e9;
+            color: var(--meevo-success);
+        }
+        
+        .meevo-timeline {
+            position: relative;
+            padding-left: 40px;
+        }
+        
+        .meevo-timeline::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20px;
+            height: 100%;
+            width: 2px;
+            background-color: #eee;
+        }
+        
+        .meevo-timeline-item {
+            position: relative;
+            padding-bottom: 20px;
+        }
+        
+        .meevo-timeline-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -27px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--meevo-primary);
+            border: 2px solid white;
+        }
+        
+        .meevo-timeline-time {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        
+        .meevo-timeline-content {
+            background-color: #f9f9f9;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        /* Room status */
+        .meevo-rooms {
+            display: flex;
+            flex-wrap: wrap;
+            margin: -5px;
+        }
+        
+        .meevo-room {
+            margin: 5px;
+            flex: 1;
+            min-width: 150px;
+            padding: 15px;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+            position: relative;
+        }
+        
+        .meevo-room.available {
+            background-color: #e8f5e9;
+            border-left: 4px solid var(--meevo-success);
+        }
+        
+        .meevo-room.occupied {
+            background-color: #ffebee;
+            border-left: 4px solid var(--meevo-danger);
+        }
+        
+        .room-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .room-status {
+            font-size: 0.9rem;
+        }
+        
+        .room-time {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        /* Calendar mini view */
+        .meevo-calendar {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .meevo-calendar th {
+            text-align: center;
+            padding: 10px;
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .meevo-calendar td {
+            text-align: center;
+            padding: 8px;
+        }
+        
+        .meevo-calendar .today {
+            background-color: var(--meevo-primary);
+            color: white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .meevo-calendar .has-events {
+            position: relative;
+        }
+        
+        .meevo-calendar .has-events::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background-color: var(--meevo-secondary);
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .meevo-sidebar {
+                width: 0;
+            }
+            
+            .meevo-sidebar:hover {
+                width: 200px;
+            }
+            
+            .meevo-content {
+                margin-left: 0;
+            }
+        }
+        
+        .demo-badge {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            background-color: rgba(242, 107, 33, 0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            z-index: 1000;
+            font-size: 12px;
+        }
+        
+        /* Sticky Note Widget Styling */
+        .sticky-note {
+            background-color: #fff8c6;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            padding: 15px;
+            border-radius: 2px;
+            position: relative;
+            min-height: 200px;
+            margin-bottom: 20px;
+            transform: rotate(-1deg);
+            border-top: 1px solid #f2e785;
+            border-left: 1px solid #f2e785;
+        }
+        
+        .sticky-note:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            border-width: 0 20px 20px 0;
+            border-style: solid;
+            border-color: #f2e785 #ffffff;
+            box-shadow: -2px 2px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sticky-note-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #9e6209;
+        }
+        
+        .sticky-notes-area {
+            min-height: 200px;
+        }
+        
+        .sticky-note-content {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            color: #555;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .sticky-note-footer {
+            font-size: 0.8rem;
+            color: #999;
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+        }
+        
+        /* Carousel Styling */
+        .meevo-carousel {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .meevo-carousel-header {
+            background-color: white;
+            color: var(--meevo-dark);
+            padding: 15px;
+            font-weight: 600;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .carousel-item {
+            height: 300px;
+            position: relative;
+        }
+        
+        .carousel-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(0, 0, 84, 0.7);
+            color: white;
+            padding: 20px;
+        }
+        
+        .carousel-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .carousel-description {
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+        
+        .carousel-price {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 0;
+        }
+        
+        .package-img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-badge">Static Demo Only</div>
+    
+    <!-- Header -->
+    <header class="meevo-header">
+        <div class="meevo-navbar">
+            <div class="meevo-brand">
+                Aloha Light Center
+            </div>
+            
+            <div class="meevo-navbar-items">
+                <div>
+                    <i class="fas fa-bell"></i>
+                    <span class="badge bg-danger rounded-pill">3</span>
+                </div>
+                <div>
+                    <i class="fas fa-cog"></i>
+                </div>
+                <div class="user-profile">
+                    <div class="user-avatar">A</div>
+                    <span>Admin</span>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <!-- Sidebar -->
+    <div class="meevo-sidebar">
+        <div class="meevo-sidebar-item active">
+            <i class="fas fa-home"></i>
+            <span>Dashboard</span>
+        </div>
+        <div class="meevo-sidebar-item">
+            <i class="fas fa-calendar-alt"></i>
+            <span>Appointments</span>
+        </div>
+        <div class="meevo-sidebar-item">
+            <i class="fas fa-users"></i>
+            <span>Clients</span>
+        </div>
+        <div class="meevo-sidebar-item">
+            <i class="fas fa-tag"></i>
+            <span>Services</span>
+        </div>
+        <div class="meevo-sidebar-item">
+            <i class="fas fa-cash-register"></i>
+            <span>Point of Sale</span>
+        </div>
+        <div class="meevo-sidebar-item">
+            <i class="fas fa-gift"></i>
+            <span>Gift Cards</span>
+        </div>
+        <div class="meevo-sidebar-item">
+            <i class="fas fa-award"></i>
+            <span>Grants</span>
+        </div>
+        <div class="meevo-sidebar-item">
+            <i class="fas fa-chart-bar"></i>
+            <span>Reports</span>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="meevo-content">
+        <div class="container-fluid">
+            <!-- Statistics -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="meevo-stats">
+                        <div class="meevo-stat-card">
+                            <div class="meevo-stat-icon bg-primary">
+                                <i class="fas fa-calendar-check"></i>
+                            </div>
+                            <div class="meevo-stat-info">
+                                <div class="meevo-stat-value">12</div>
+                                <div class="meevo-stat-label">Today's Appointments</div>
+                            </div>
+                        </div>
+                        
+                        <div class="meevo-stat-card">
+                            <div class="meevo-stat-icon bg-secondary">
+                                <i class="fas fa-dollar-sign"></i>
+                            </div>
+                            <div class="meevo-stat-info">
+                                <div class="meevo-stat-value">$985</div>
+                                <div class="meevo-stat-label">Today's Revenue</div>
+                            </div>
+                        </div>
+                        
+                        <div class="meevo-stat-card">
+                            <div class="meevo-stat-icon bg-accent">
+                                <i class="fas fa-user-plus"></i>
+                            </div>
+                            <div class="meevo-stat-info">
+                                <div class="meevo-stat-value">3</div>
+                                <div class="meevo-stat-label">New Clients</div>
+                            </div>
+                        </div>
+                        
+                        <div class="meevo-stat-card">
+                            <div class="meevo-stat-icon bg-success">
+                                <i class="fas fa-gift"></i>
+                            </div>
+                            <div class="meevo-stat-info">
+                                <div class="meevo-stat-value">5</div>
+                                <div class="meevo-stat-label">Active Gift Cards</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <!-- Upcoming Appointments -->
+                <div class="col-md-6 mb-4">
+                    <div class="meevo-tile">
+                        <div class="meevo-tile-header">
+                            <span>Today's Appointments</span>
+                            <i class="fas fa-calendar-day"></i>
+                        </div>
+                        <div class="meevo-tile-body p-0">
+                            <div class="meevo-appointment">
+                                <div class="appointment-time">9:00 AM</div>
+                                <div class="appointment-client">
+                                    <div>Sarah Johnson</div>
+                                    <div class="appointment-service">Massage Therapy</div>
+                                </div>
+                                <div class="appointment-status">
+                                    <span class="status-badge status-scheduled">Scheduled</span>
+                                </div>
+                            </div>
+                            <div class="meevo-appointment">
+                                <div class="appointment-time">11:30 AM</div>
+                                <div class="appointment-client">
+                                    <div>Michael Smith</div>
+                                    <div class="appointment-service">Energy Healing</div>
+                                </div>
+                                <div class="appointment-status">
+                                    <span class="status-badge status-checked-in">Checked In</span>
+                                </div>
+                            </div>
+                            <div class="meevo-appointment">
+                                <div class="appointment-time">1:00 PM</div>
+                                <div class="appointment-client">
+                                    <div>Jennifer Lopez</div>
+                                    <div class="appointment-service">Aromatherapy</div>
+                                </div>
+                                <div class="appointment-status">
+                                    <span class="status-badge status-scheduled">Scheduled</span>
+                                </div>
+                            </div>
+                            <div class="meevo-appointment">
+                                <div class="appointment-time">2:30 PM</div>
+                                <div class="appointment-client">
+                                    <div>Emily Wilder</div>
+                                    <div class="appointment-service">Aromatherapy Package</div>
+                                </div>
+                                <div class="appointment-status">
+                                    <span class="status-badge status-scheduled">Scheduled</span>
+                                </div>
+                            </div>
+                            <div class="meevo-appointment">
+                                <div class="appointment-time">4:00 PM</div>
+                                <div class="appointment-client">
+                                    <div>Robert Chen</div>
+                                    <div class="appointment-service">Hot Stone Massage</div>
+                                </div>
+                                <div class="appointment-status">
+                                    <span class="status-badge status-scheduled">Scheduled</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Activity Timeline -->
+                    <div class="meevo-tile">
+                        <div class="meevo-tile-header">
+                            <span>Recent Activity</span>
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <div class="meevo-tile-body">
+                            <div class="meevo-timeline">
+                                <div class="meevo-timeline-item">
+                                    <div class="meevo-timeline-time">10:45 AM</div>
+                                    <div class="meevo-timeline-content">
+                                        <strong>Michael Smith</strong> checked in for Energy Healing
+                                    </div>
+                                </div>
+                                <div class="meevo-timeline-item">
+                                    <div class="meevo-timeline-time">10:30 AM</div>
+                                    <div class="meevo-timeline-content">
+                                        <strong>New appointment</strong> booked for Robert Chen at 4:00 PM
+                                    </div>
+                                </div>
+                                <div class="meevo-timeline-item">
+                                    <div class="meevo-timeline-time">9:15 AM</div>
+                                    <div class="meevo-timeline-content">
+                                        <strong>Gift card #5432</strong> sold for $100
+                                    </div>
+                                </div>
+                                <div class="meevo-timeline-item">
+                                    <div class="meevo-timeline-time">8:45 AM</div>
+                                    <div class="meevo-timeline-content">
+                                        <strong>Jennifer Lopez</strong> registered as a new client
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <!-- Room Status -->
+                    <div class="meevo-tile mb-4">
+                        <div class="meevo-tile-header">
+                            <span>Room Status</span>
+                            <i class="fas fa-door-open"></i>
+                        </div>
+                        <div class="meevo-tile-body">
+                            <div class="meevo-rooms">
+                                <div class="meevo-room occupied">
+                                    <div class="room-name">Blue Room</div>
+                                    <div class="room-status">Michael Smith - Energy Healing</div>
+                                    <div class="room-time">Until 12:30 PM</div>
+                                </div>
+                                <div class="meevo-room available">
+                                    <div class="room-name">Green Room</div>
+                                    <div class="room-status">Available</div>
+                                </div>
+                                <div class="meevo-room available">
+                                    <div class="room-name">Red Room</div>
+                                    <div class="room-status">Available</div>
+                                </div>
+                                <div class="meevo-room available">
+                                    <div class="room-name">White Room</div>
+                                    <div class="room-status">Available</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Calendar -->
+                    <div class="meevo-tile mb-4">
+                        <div class="meevo-tile-header">
+                            <span>Calendar</span>
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="meevo-tile-body">
+                            <table class="meevo-calendar">
+                                <thead>
+                                    <tr>
+                                        <th colspan="7">May 2025</th>
+                                    </tr>
+                                    <tr>
+                                        <th>Su</th>
+                                        <th>Mo</th>
+                                        <th>Tu</th>
+                                        <th>We</th>
+                                        <th>Th</th>
+                                        <th>Fr</th>
+                                        <th>Sa</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td></td>
+                                        <td></td>
+                                        <td></td>
+                                        <td>1</td>
+                                        <td>2</td>
+                                        <td>3</td>
+                                        <td>4</td>
+                                    </tr>
+                                    <tr>
+                                        <td>5</td>
+                                        <td>6</td>
+                                        <td>7</td>
+                                        <td>8</td>
+                                        <td>9</td>
+                                        <td>10</td>
+                                        <td>11</td>
+                                    </tr>
+                                    <tr>
+                                        <td>12</td>
+                                        <td>13</td>
+                                        <td>14</td>
+                                        <td>15</td>
+                                        <td class="today">16</td>
+                                        <td class="has-events">17</td>
+                                        <td>18</td>
+                                    </tr>
+                                    <tr>
+                                        <td>19</td>
+                                        <td class="has-events">20</td>
+                                        <td class="has-events">21</td>
+                                        <td>22</td>
+                                        <td>23</td>
+                                        <td class="has-events">24</td>
+                                        <td>25</td>
+                                    </tr>
+                                    <tr>
+                                        <td>26</td>
+                                        <td>27</td>
+                                        <td>28</td>
+                                        <td>29</td>
+                                        <td>30</td>
+                                        <td>31</td>
+                                        <td></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Active Grants -->
+                    <div class="meevo-tile">
+                        <div class="meevo-tile-header">
+                            <span>Active Grants</span>
+                            <i class="fas fa-award"></i>
+                        </div>
+                        <div class="meevo-tile-body">
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <strong>Community Wellness Initiative</strong>
+                                    <span>65%</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" role="progressbar" style="width: 65%;" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1">
+                                    <small>$13,000 / $20,000</small>
+                                    <small>Ends: Dec 31, 2025</small>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <strong>Senior Care Program</strong>
+                                    <span>40%</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-info" role="progressbar" style="width: 40%;" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1">
+                                    <small>$8,000 / $20,000</small>
+                                    <small>Ends: Aug 15, 2025</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sticky Notes and Additional Information -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <!-- Sticky Notes Widget -->
+                    <div class="meevo-tile mb-4">
+                        <div class="meevo-tile-header">
+                            <span>Quick Notes</span>
+                            <button class="btn btn-sm btn-outline-secondary"><i class="fas fa-plus me-1"></i> Add Note</button>
+                        </div>
+                        <div class="meevo-tile-body sticky-notes-area">
+                            <div class="sticky-note">
+                                <div class="sticky-note-title">Staff Meeting</div>
+                                <div class="sticky-note-content">
+                                    Remember to discuss new Hawaiian healing packages in tomorrow's staff meeting. Need to finalize pricing and service details.
+                                </div>
+                                <div class="sticky-note-footer">05/15/2025</div>
+                            </div>
+                            
+                            <div class="sticky-note" style="transform: rotate(1deg); background-color: #dcf8e6;">
+                                <div class="sticky-note-title">Supply Order</div>
+                                <div class="sticky-note-content">
+                                    Order more aromatherapy oils and Hawaiian sea salt scrubs for next week's special events.
+                                </div>
+                                <div class="sticky-note-footer">05/14/2025</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <!-- Demo Note -->
+                    <div class="alert alert-warning">
+                        <h5><i class="fas fa-info-circle me-2"></i>Demo Note</h5>
+                        <p>This is a static demonstration of the Aloha Light Center Management System styled like Meevo.</p>
+                        <p>In the actual application, this dashboard would be fully interactive with real-time data.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carousel for Light System and Packages -->
+            <div class="row mt-2">
+                <div class="col-12">
+                    <div class="meevo-carousel">
+                        <div class="meevo-carousel-header">
+                            <span>Featured Packages & Services</span>
+                            <i class="fas fa-gift"></i>
+                        </div>
+                        <div id="packageCarousel" class="carousel slide" data-bs-ride="carousel">
+                            <div class="carousel-indicators">
+                                <button type="button" data-bs-target="#packageCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+                                <button type="button" data-bs-target="#packageCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+                                <button type="button" data-bs-target="#packageCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+                            </div>
+                            <div class="carousel-inner">
+                                <div class="carousel-item active">
+                                    <img src="images/carousel-1.svg" class="package-img" alt="Aloha Light System">
+                                    <div class="carousel-overlay">
+                                        <div class="carousel-title">Aloha Light System</div>
+                                        <div class="carousel-description">Our signature therapeutic approach combining traditional Hawaiian healing with modern energy techniques.</div>
+                                        <div class="carousel-price">Starting at $120 per session</div>
+                                    </div>
+                                </div>
+                                <div class="carousel-item">
+                                    <img src="images/carousel-2.svg" class="package-img" alt="Wellness Packages">
+                                    <div class="carousel-overlay">
+                                        <div class="carousel-title">Wellness Packages</div>
+                                        <div class="carousel-description">Custom designed multi-session packages for total mind, body and spirit rejuvenation.</div>
+                                        <div class="carousel-price">Packages from $249</div>
+                                    </div>
+                                </div>
+                                <div class="carousel-item">
+                                    <img src="images/carousel-3.svg" class="package-img" alt="Hawaiian Healing">
+                                    <div class="carousel-overlay">
+                                        <div class="carousel-title">Hawaiian Healing Traditions</div>
+                                        <div class="carousel-description">Ancient healing practices including Ho'oponopono and Lomi Lomi massage.</div>
+                                        <div class="carousel-price">Sessions from $95</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="carousel-control-prev" type="button" data-bs-target="#packageCarousel" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Previous</span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#packageCarousel" data-bs-slide="next">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Next</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+</body>
+</html>
