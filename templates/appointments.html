@@ -216,6 +216,27 @@
                 <button class="btn btn-sm btn-light" id="refresh-btn">
                     <i class="fas fa-sync-alt"></i> Refresh
                 </button>
+                
+                <!-- Export Dropdown Button -->
+                <div class="dropdown me-2 d-inline-block">
+                    <button class="btn btn-sm btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-file-export"></i> Export
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="/export/appointments/current-month" target="_blank">
+                            <i class="fas fa-file-pdf"></i> Current Month (PDF)
+                        </a></li>
+                        <li><a class="dropdown-item" href="/export/appointments/current-month?format=csv" target="_blank">
+                            <i class="fas fa-file-csv"></i> Current Month (CSV)
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" id="custom-export-btn" data-bs-toggle="modal" data-bs-target="#exportModal">
+                            <i class="fas fa-calendar-alt"></i> Custom Date Range...
+                        </a></li>
+                    </ul>
+                </div>
+                
+                <!-- Reminders Dropdown -->
                 <div class="dropdown me-2 d-inline-block">
                     <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                         <i class="fas fa-bell"></i> Reminders
