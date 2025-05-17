@@ -1,0 +1,90 @@
+<!-- Edit Grant Modal -->
+<div class="modal fade" id="editGrantModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Grant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('update_grant', grant_id=grant.id) }}" method="post" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <input type="hidden" name="grant_id" value="{{ grant.id }}">
+                    
+                    <div class="mb-3">
+                        <label for="edit-grant-name" class="form-label">Grant Name</label>
+                        <input type="text" class="form-control" id="edit-grant-name" name="name" value="{{ grant.name }}" required>
+                        <div class="invalid-feedback">
+                            Please provide a grant name.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="edit-grant-grantor" class="form-label">Grantor</label>
+                        <input type="text" class="form-control" id="edit-grant-grantor" name="grantor" value="{{ grant.grantor }}" required>
+                        <div class="invalid-feedback">
+                            Please provide the grantor's name.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="edit-grant-description" class="form-label">Description</label>
+                        <textarea class="form-control" id="edit-grant-description" name="description" rows="3" required>{{ grant.description }}</textarea>
+                        <div class="invalid-feedback">
+                            Please provide a description.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="edit-grant-amount" class="form-label">Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="edit-grant-amount" name="amount" value="{{ grant.amount }}" min="0" step="0.01" required>
+                            <div class="invalid-feedback">
+                                Please provide a valid amount.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="edit-grant-start-date" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="edit-grant-start-date" name="start_date" value="{{ grant.start_date.strftime('%Y-%m-%d') }}" required>
+                                <div class="invalid-feedback">
+                                    Please select a start date.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="edit-grant-end-date" class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="edit-grant-end-date" name="end_date" value="{{ grant.end_date.strftime('%Y-%m-%d') }}" required>
+                                <div class="invalid-feedback">
+                                    Please select an end date.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="edit-grant-status" class="form-label">Status</label>
+                        <select class="form-select" id="edit-grant-status" name="status" required>
+                            <option value="pending" {{ 'selected' if grant.status == 'pending' else '' }}>Pending</option>
+                            <option value="active" {{ 'selected' if grant.status == 'active' else '' }}>Active</option>
+                            <option value="upcoming" {{ 'selected' if grant.status == 'upcoming' else '' }}>Upcoming</option>
+                            <option value="completed" {{ 'selected' if grant.status == 'completed' else '' }}>Completed</option>
+                            <option value="rejected" {{ 'selected' if grant.status == 'rejected' else '' }}>Rejected</option>
+                        </select>
+                        <div class="invalid-feedback">
+                            Please select a status.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
