@@ -19,6 +19,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Set up send reminders button
     setupSendRemindersButton();
     
+    // Initialize reminder log modal and settings
+    initReminderLogModal();
+    
     // Initialize tooltips
     initializeTooltips();
 });
@@ -391,4 +394,280 @@ function initializeTooltips() {
     // Initialize all elements with data-bs-toggle="tooltip" attribute
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
     const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+}
+
+// Functions for the Reminder Log Modal
+function initReminderLogModal() {
+    const refreshLogBtn = document.getElementById('refresh-reminder-log');
+    const exportLogBtn = document.getElementById('export-reminder-log');
+    const dateRangeSelect = document.getElementById('reminder-log-date-range');
+    const statusSelect = document.getElementById('reminder-log-status');
+    
+    if (refreshLogBtn) {
+        refreshLogBtn.addEventListener('click', function() {
+            loadReminderLogData();
+        });
+    }
+    
+    if (exportLogBtn) {
+        exportLogBtn.addEventListener('click', function() {
+            exportReminderLog();
+        });
+    }
+    
+    // Load log data when dropdown values change
+    if (dateRangeSelect) {
+        dateRangeSelect.addEventListener('change', function() {
+            loadReminderLogData();
+        });
+    }
+    
+    if (statusSelect) {
+        statusSelect.addEventListener('change', function() {
+            loadReminderLogData();
+        });
+    }
+    
+    // Initialize reminder settings handlers
+    initReminderSettings();
+    
+    // Load reminder log data when the modal is shown
+    const reminderLogModal = document.getElementById('reminder-log-modal');
+    if (reminderLogModal) {
+        reminderLogModal.addEventListener('show.bs.modal', function() {
+            loadReminderLogData();
+        });
+    }
+}
+
+function initReminderSettings() {
+    // Handle reminder days selector
+    const reminderDaysSelect = document.getElementById('reminder-days');
+    if (reminderDaysSelect) {
+        // Get the saved preference or default to 1 day
+        const savedDays = localStorage.getItem('reminder_days') || '1';
+        reminderDaysSelect.value = savedDays;
+        
+        // Save preference when changed
+        reminderDaysSelect.addEventListener('change', function() {
+            localStorage.setItem('reminder_days', this.value);
+            
+            // Notify user
+            showNotification('success', 'Settings Updated', `Reminder timeframe set to ${this.value} day(s) before appointment.`);
+            
+            // Update the reminder endpoint parameters
+            updateReminderEndpoint(this.value);
+        });
+    }
+    
+    // Handle auto-reminders toggle
+    const autoRemindersToggle = document.getElementById('auto-reminders');
+    if (autoRemindersToggle) {
+        // Get the saved preference or default to true
+        const autoSend = localStorage.getItem('auto_reminders');
+        autoRemindersToggle.checked = autoSend === null || autoSend === 'true';
+        
+        // Save preference when changed
+        autoRemindersToggle.addEventListener('change', function() {
+            localStorage.setItem('auto_reminders', this.checked);
+            
+            // Notify user
+            const message = this.checked ? 
+                'Reminders will be sent automatically.' : 
+                'Automatic reminders have been disabled.';
+            showNotification('success', 'Settings Updated', message);
+            
+            // Update the auto-reminder setting on the server
+            updateAutoReminders(this.checked);
+        });
+    }
+}
+
+function updateReminderEndpoint(days) {
+    // Send AJAX request to update the reminder days setting
+    fetch('/appointments/settings/reminder-days', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+            days: parseInt(days)
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            console.error('Failed to update reminder days setting');
+        }
+    })
+    .catch(error => {
+        console.error('Error updating reminder days setting:', error);
+    });
+}
+
+function updateAutoReminders(enabled) {
+    // Send AJAX request to update the auto-reminder setting
+    fetch('/appointments/settings/auto-reminders', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+            enabled: enabled
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            console.error('Failed to update auto-reminder setting');
+        }
+    })
+    .catch(error => {
+        console.error('Error updating auto-reminder setting:', error);
+    });
+}
+
+function loadReminderLogData() {
+    const tableBody = document.getElementById('reminder-log-table-body');
+    const dateRange = document.getElementById('reminder-log-date-range').value;
+    const status = document.getElementById('reminder-log-status').value;
+    
+    if (tableBody) {
+        // Show loading placeholder
+        tableBody.innerHTML = '<tr class="placeholder-row"><td colspan="6" class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading reminder log...</td></tr>';
+        
+        // Fetch reminder log data
+        fetch(`/appointments/reminder-log?date_range=${dateRange}&status=${status}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    populateReminderLogTable(tableBody, data.reminders);
+                } else {
+                    tableBody.innerHTML = `<tr class="placeholder-row"><td colspan="6" class="text-center text-danger">${data.error || 'Error loading reminder log'}</td></tr>`;
+                }
+            })
+            .catch(error => {
+                console.error('Error loading reminder log:', error);
+                tableBody.innerHTML = '<tr class="placeholder-row"><td colspan="6" class="text-center text-danger">Failed to load reminder log. Check console for details.</td></tr>';
+            });
+    }
+}
+
+function populateReminderLogTable(tableBody, reminders) {
+    if (reminders.length === 0) {
+        tableBody.innerHTML = '<tr class="placeholder-row"><td colspan="6" class="text-center">No reminders found for the selected filters.</td></tr>';
+        return;
+    }
+    
+    let html = '';
+    
+    reminders.forEach(reminder => {
+        const sentDate = new Date(reminder.sent_at).toLocaleString();
+        const apptDate = new Date(reminder.appointment_date).toLocaleString();
+        
+        html += `
+            <tr>
+                <td>${sentDate}</td>
+                <td>${reminder.client_name}</td>
+                <td>${apptDate}</td>
+                <td>${reminder.service_name}</td>
+                <td>
+                    <span class="badge ${reminder.status === 'sent' ? 'bg-success' : 'bg-danger'}">
+                        ${reminder.status === 'sent' ? 'Sent' : 'Failed'}
+                    </span>
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary resend-reminder" data-appointment-id="${reminder.appointment_id}">
+                        <i class="fas fa-paper-plane"></i> Resend
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    tableBody.innerHTML = html;
+    
+    // Add event listeners to resend buttons
+    tableBody.querySelectorAll('.resend-reminder').forEach(button => {
+        button.addEventListener('click', function() {
+            const appointmentId = this.getAttribute('data-appointment-id');
+            resendReminder(appointmentId, this);
+        });
+    });
+}
+
+function resendReminder(appointmentId, button) {
+    // Disable the button and show loading state
+    button.disabled = true;
+    const originalHtml = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    
+    // Send AJAX request to resend the reminder
+    fetch(`/appointments/${appointmentId}/resend-reminder`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Reset button
+        button.disabled = false;
+        button.innerHTML = originalHtml;
+        
+        if (data.success) {
+            showNotification('success', 'Reminder Sent', data.message || 'Reminder was resent successfully.');
+            
+            // Refresh the log data
+            loadReminderLogData();
+        } else {
+            showNotification('error', 'Error', data.error || 'Failed to resend reminder.');
+        }
+    })
+    .catch(error => {
+        console.error('Error resending reminder:', error);
+        button.disabled = false;
+        button.innerHTML = originalHtml;
+        showNotification('error', 'Error', 'Failed to resend reminder. Check console for details.');
+    });
+}
+
+function exportReminderLog() {
+    const dateRange = document.getElementById('reminder-log-date-range').value;
+    const status = document.getElementById('reminder-log-status').value;
+    
+    // Show notification
+    showNotification('success', 'Exporting Log', 'Preparing reminder log for export...');
+    
+    // Fetch data for export
+    fetch(`/appointments/reminder-log/export?date_range=${dateRange}&status=${status}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Failed to export reminder log');
+            }
+            return response.blob();
+        })
+        .then(blob => {
+            // Create a download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            a.href = url;
+            a.download = `reminder-log-${timestamp}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            
+            // Cleanup
+            window.URL.revokeObjectURL(url);
+            a.remove();
+            
+            showNotification('success', 'Export Complete', 'Reminder log has been exported.');
+        })
+        .catch(error => {
+            console.error('Error exporting reminder log:', error);
+            showNotification('error', 'Export Failed', 'Failed to export reminder log. Check console for details.');
+        });
 }

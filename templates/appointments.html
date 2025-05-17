@@ -872,4 +872,71 @@
         }, 30000);
     });
 </script>
+
+<!-- Reminder Log Modal -->
+<div class="modal fade" id="reminder-log-modal" tabindex="-1" aria-labelledby="reminder-log-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reminder-log-modal-label">Appointment Reminder Log</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="reminder-log-filters mb-3">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="reminder-log-date-range" class="form-label">Date Range</label>
+                            <select class="form-select" id="reminder-log-date-range">
+                                <option value="today">Today</option>
+                                <option value="yesterday">Yesterday</option>
+                                <option value="week" selected>Last 7 days</option>
+                                <option value="month">Last 30 days</option>
+                                <option value="all">All time</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="reminder-log-status" class="form-label">Status</label>
+                            <select class="form-select" id="reminder-log-status">
+                                <option value="all" selected>All statuses</option>
+                                <option value="sent">Sent</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button class="btn btn-sm btn-primary" id="refresh-reminder-log">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date/Time</th>
+                                <th>Client</th>
+                                <th>Appointment Date</th>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reminder-log-table-body">
+                            <!-- Reminder log entries will be loaded here -->
+                            <tr class="placeholder-row">
+                                <td colspan="6" class="text-center">Loading reminder log...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="export-reminder-log">
+                    <i class="fas fa-download"></i> Export to CSV
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
