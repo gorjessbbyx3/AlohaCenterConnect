@@ -248,14 +248,15 @@
     }
 
     .sacred-header {
-        background: linear-gradient(to right, #00549e, #6a11cb);
-        padding: 8px 12px;
+        background: linear-gradient(to right, #004785, #5a0eb0);
+        padding: 10px 15px;
         border-radius: 15px 15px 0 0;
         display: flex;
         align-items: center;
         margin-bottom: 0;
         position: relative;
         overflow: hidden;
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
     }
     
     .sacred-header::after {
@@ -332,12 +333,14 @@
 
     .sacred-title {
         color: white;
-        font-size: 14px;
+        font-size: 16px;
         margin-left: 10px;
         flex-grow: 1;
         letter-spacing: 0.5px;
         position: relative;
         z-index: 2;
+        font-weight: 600;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     }
 
     .dashboard-tiles .dashboard-tile {
@@ -423,14 +426,14 @@
                 <div class="sacred-title">Sacred Energy Sessions</div>
             </div>
             <div class="dashboard-tile-header">
-                <h3 class="dashboard-tile-title">Upcoming Energy Sessions</h3>
+                <h3 class="dashboard-tile-title">Upcoming Appointments</h3>
                 <i class="fas fa-calendar-alt dashboard-tile-icon"></i>
             </div>
             <div class="dashboard-tile-content">
                 {% if upcoming_appointments %}
                     {% for appointment in upcoming_appointments %}
                     <div class="appointment-item">
-                        <div class="appointment-time">{{ appointment.start_time.strftime('%Y-%m-%d %H:%M') }}</div>
+                        <div class="appointment-time">{{ appointment.start_time.strftime('%b %d, %I:%M %p') }}</div>
                         <div class="appointment-client">{{ appointment.client.first_name }} {{ appointment.client.last_name }}</div>
                         <div class="appointment-services">
                             {% for service in appointment.appointment_services %}
@@ -440,11 +443,11 @@
                     </div>
                     {% endfor %}
                 {% else %}
-                    <p class="text-muted text-center mt-3">No upcoming energy sessions scheduled</p>
+                    <p class="text-muted text-center mt-3">No upcoming appointments scheduled</p>
                 {% endif %}
             </div>
             <div class="dashboard-tile-footer">
-                <a href="{{ url_for('appointments') }}" class="dashboard-tile-link">View All Energy Sessions &rarr;</a>
+                <a href="{{ url_for('appointments') }}" class="dashboard-tile-link">View All Appointments &rarr;</a>
             </div>
         </div>
 
