@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice - Aloha Light Center</title>
+    <style>
+        body {
+            font-family: 'Helvetica', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #333;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 40px;
+            border-bottom: 2px solid #8a2be2;
+            padding-bottom: 20px;
+        }
+        .company-info {
+            flex: 1;
+        }
+        .company-name {
+            color: #8a2be2;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .company-details {
+            font-size: 14px;
+            color: #555;
+        }
+        .invoice-info {
+            text-align: right;
+            flex: 1;
+        }
+        .invoice-label {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #8a2be2;
+        }
+        .invoice-details {
+            font-size: 14px;
+            color: #555;
+        }
+        .client-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        .bill-to {
+            flex: 1;
+        }
+        .section-title {
+            font-weight: bold;
+            color: #8a2be2;
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+        .client-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        .client-details {
+            font-size: 14px;
+            color: #555;
+        }
+        .payment-details {
+            flex: 1;
+            text-align: right;
+        }
+        .services-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        .services-table th {
+            background-color: #8a2be2;
+            color: white;
+            text-align: left;
+            padding: 10px;
+            font-size: 14px;
+        }
+        .services-table td {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        .services-table tr:last-child td {
+            border-bottom: 2px solid #8a2be2;
+        }
+        .amount-column {
+            text-align: right;
+        }
+        .totals {
+            width: 50%;
+            margin-left: auto;
+            margin-bottom: 30px;
+        }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 14px;
+        }
+        .total-label {
+            font-weight: normal;
+        }
+        .total-value {
+            font-weight: normal;
+            text-align: right;
+        }
+        .grand-total {
+            font-weight: bold;
+            color: #8a2be2;
+            font-size: 18px;
+            border-top: 2px solid #8a2be2;
+            padding-top: 5px;
+            margin-top: 5px;
+        }
+        .notes {
+            margin-top: 30px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        .notes-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #8a2be2;
+            font-size: 16px;
+        }
+        .notes-content {
+            font-size: 14px;
+            color: #555;
+        }
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        .preview-watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 80px;
+            color: rgba(138, 43, 226, 0.2);
+            z-index: -1;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        {% if preview %}
+        <div class="preview-watermark">PREVIEW</div>
+        {% endif %}
+        
+        <div class="header">
+            <div class="company-info">
+                <div class="company-name">Aloha Light Center</div>
+                <div class="company-details">
+                    123 Healing Way<br>
+                    Honolulu, HI 96815<br>
+                    (808) 555-1234<br>
+                    info@aloha-center.org
+                </div>
+            </div>
+            <div class="invoice-info">
+                <div class="invoice-label">{% if preview %}PREVIEW INVOICE{% else %}INVOICE{% endif %}</div>
+                <div class="invoice-details">
+                    {% if transaction_id %}
+                    <div><strong>Invoice #:</strong> ALC-{{ transaction_id }}</div>
+                    {% endif %}
+                    <div><strong>Date:</strong> {{ transaction_date.strftime('%B %d, %Y') }}</div>
+                    {% if appointment_id %}
+                    <div><strong>Appointment #:</strong> {{ appointment_id }}</div>
+                    {% endif %}
+                    {% if payment_method %}
+                    <div><strong>Payment Method:</strong> {{ payment_method|title }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="client-section">
+            <div class="bill-to">
+                <div class="section-title">BILL TO:</div>
+                <div class="client-name">{{ client.first_name }} {{ client.last_name }}</div>
+                <div class="client-details">
+                    {{ client.email }}<br>
+                    {{ client.phone }}
+                </div>
+            </div>
+            <div class="payment-details">
+                <div class="section-title">PAYMENT STATUS:</div>
+                <div class="client-details">
+                    {% if preview %}
+                    <strong>Status:</strong> Preview<br>
+                    {% elif transaction and transaction.payment_status %}
+                    <strong>Status:</strong> {{ transaction.payment_status|title }}<br>
+                    {% endif %}
+                    <strong>Due Date:</strong> {{ transaction_date.strftime('%B %d, %Y') }}
+                </div>
+            </div>
+        </div>
+        
+        <table class="services-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.name if hasattr(item, 'name') else item.service.name }}</td>
+                    <td>{{ item.quantity if hasattr(item, 'quantity') else 1 }}</td>
+                    <td class="amount-column">${{ "%.2f"|format(item.price) }}</td>
+                    <td class="amount-column">${{ "%.2f"|format(item.total if hasattr(item, 'total') else item.price) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div class="totals">
+            <div class="total-row">
+                <div class="total-label">Subtotal:</div>
+                <div class="total-value">${{ "%.2f"|format(subtotal) }}</div>
+            </div>
+            <div class="total-row">
+                <div class="total-label">Tax (4%):</div>
+                <div class="total-value">${{ "%.2f"|format(tax) }}</div>
+            </div>
+            {% if tip > 0 %}
+            <div class="total-row">
+                <div class="total-label">Tip:</div>
+                <div class="total-value">${{ "%.2f"|format(tip) }}</div>
+            </div>
+            {% endif %}
+            {% if discount > 0 %}
+            <div class="total-row">
+                <div class="total-label">Discount:</div>
+                <div class="total-value">-${{ "%.2f"|format(discount) }}</div>
+            </div>
+            {% endif %}
+            <div class="total-row grand-total">
+                <div class="total-label">Total:</div>
+                <div class="total-value">${{ "%.2f"|format(total) }}</div>
+            </div>
+        </div>
+        
+        <div class="notes">
+            <div class="notes-title">NOTES:</div>
+            <div class="notes-content">
+                Thank you for choosing Aloha Light Center for your wellness journey. We appreciate your business and look forward to continuing to support your health and well-being.
+                {% if preview %}
+                <br><br>
+                <strong>This is a preview invoice and not a final bill.</strong>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Aloha Light Center | 123 Healing Way, Honolulu, HI 96815 | (808) 555-1234 | www.aloha-center.org</p>
+        </div>
+    </div>
+</body>
+</html>
