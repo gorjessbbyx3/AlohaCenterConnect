@@ -92,11 +92,15 @@ def generate_invoice_pdf(transaction_id):
     
     # Add client and business info
     content.append(Paragraph("Bill To:", styles['Heading3']))
-    client_info = f"{client.first_name} {client.last_name}<br/>"
-    if client.email:
-        client_info += f"Email: {client.email}<br/>"
-    if client.phone:
-        client_info += f"Phone: {client.phone}<br/>"
+    client_info = ""
+    if client:
+        client_info = f"{client.first_name} {client.last_name}<br/>"
+        if client.email:
+            client_info += f"Email: {client.email}<br/>"
+        if client.phone:
+            client_info += f"Phone: {client.phone}<br/>"
+    else:
+        client_info = "Guest Client<br/>"
     
     content.append(Paragraph(client_info, styles['Normal']))
     content.append(Spacer(1, 0.25*inch))
@@ -236,13 +240,15 @@ def generate_appointment_receipt(appointment_id):
     end_time = appointment.end_time.strftime('%I:%M %p')
     duration = int((appointment.end_time - appointment.start_time).total_seconds() / 60)
     
-    appt_info = [
-        ['Client:', f"{client.first_name} {client.last_name}"],
-        ['Date & Time:', f"{start_time} to {end_time}"],
-        ['Duration:', f"{duration} minutes"],
-        ['Practitioner:', staff_name],
-        ['Status:', appointment.status.upper()]
-    ]
+    appt_info = []
+    if client:
+        appt_info.append(['Client:', f"{client.first_name} {client.last_name}"])
+    else:
+        appt_info.append(['Client:', "Guest Client"])
+    appt_info.append(['Date & Time:', f"{start_time} to {end_time}"])
+    appt_info.append(['Duration:', f"{duration} minutes"])
+    appt_info.append(['Practitioner:', staff_name])
+    appt_info.append(['Status:', appointment.status.upper()])
     
     if appointment.room:
         appt_info.append(['Room:', appointment.room.name])

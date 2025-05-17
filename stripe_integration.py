@@ -387,10 +387,14 @@ def create_terminal_reader_payment_intent(amount, currency='usd', description=No
         api_key = get_api_key(organization_type)
         
         # Create the payment intent for terminal
+        safe_description = ""
+        if description is not None:
+            safe_description = str(description)
+            
         intent = stripe.PaymentIntent.create(
             amount=amount,
             currency=currency,
-            description=description,
+            description=safe_description,
             metadata=metadata or {},
             payment_method_types=['card_present'],
             capture_method='manual',  # allows for tips to be added before capture
