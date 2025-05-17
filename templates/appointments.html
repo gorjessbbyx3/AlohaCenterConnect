@@ -216,12 +216,44 @@
                 <button class="btn btn-sm btn-light" id="refresh-btn">
                     <i class="fas fa-sync-alt"></i> Refresh
                 </button>
-                <button class="btn btn-sm btn-primary" id="send-reminders-btn">
-                    <i class="fas fa-bell"></i> Send Reminders
-                </button>
+                <div class="dropdown me-2 d-inline-block">
+                    <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell"></i> Reminders
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#" id="send-reminders-btn">
+                            <i class="fas fa-paper-plane"></i> Send Reminders Now
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><h6 class="dropdown-header">Reminder Settings</h6></li>
+                        <li>
+                            <div class="px-3 py-2">
+                                <label for="reminder-days" class="form-label small mb-1">Days Before Appointment:</label>
+                                <select class="form-select form-select-sm" id="reminder-days">
+                                    <option value="1" selected>1 day</option>
+                                    <option value="2">2 days</option>
+                                    <option value="3">3 days</option>
+                                    <option value="7">7 days</option>
+                                </select>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="px-3 py-2">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="auto-reminders" checked>
+                                    <label class="form-check-label" for="auto-reminders">Auto-send reminders</label>
+                                </div>
+                            </div>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#reminder-log-modal">
+                            <i class="fas fa-history"></i> View Reminder Log
+                        </a></li>
+                    </ul>
+                </div>
                 <div class="dropdown me-2">
                     <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        <i class="fas fa-filter"></i> Filter
+                        <i class="fas fa-filter"></i> Status Filter
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item" href="#" data-filter="all">All Appointments</a></li>
@@ -229,6 +261,17 @@
                         <li><a class="dropdown-item" href="#" data-filter="checked-in">Checked In</a></li>
                         <li><a class="dropdown-item" href="#" data-filter="completed">Completed</a></li>
                         <li><a class="dropdown-item" href="#" data-filter="cancelled">Cancelled</a></li>
+                    </ul>
+                </div>
+                
+                <div class="dropdown me-2">
+                    <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell"></i> Reminder Filter
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item active" href="#" data-reminder-filter="all">All Appointments</a></li>
+                        <li><a class="dropdown-item" href="#" data-reminder-filter="sent">Reminder Sent</a></li>
+                        <li><a class="dropdown-item" href="#" data-reminder-filter="not-sent">Reminder Not Sent</a></li>
                     </ul>
                 </div>
                 

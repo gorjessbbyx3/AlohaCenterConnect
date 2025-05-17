@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Set up filtering
     setupFilterButtons();
     
+    // Set up reminder filtering
+    setupReminderFilterButtons();
+    
     // Set up send reminders button
     setupSendRemindersButton();
     
@@ -170,6 +173,99 @@ function setupFilterButtons() {
             }
         });
     });
+}
+
+// Setup the reminder filter buttons to filter appointments by reminder status
+function setupReminderFilterButtons() {
+    // Setup reminder filter buttons
+    document.querySelectorAll('[data-reminder-filter]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const filterType = this.getAttribute('data-reminder-filter');
+            
+            // Remove active class from all reminder filter options
+            document.querySelectorAll('[data-reminder-filter]').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Add active class to the clicked filter
+            this.classList.add('active');
+            
+            // Apply the reminder filter
+            applyReminderFilter(filterType);
+        });
+    });
+}
+
+// Apply the reminder filter to appointment elements
+function applyReminderFilter(filterType) {
+    if (filterType === 'all') {
+        // Show all appointments 
+        document.querySelectorAll('.appointment-card, .daily-appointment, .appointment-row').forEach(item => {
+            // If there's an active status filter, we need to respect it
+            if (!item.style.display || item.style.display === '') {
+                item.style.display = '';
+            }
+        });
+    } else if (filterType === 'sent') {
+        // Show only appointments with reminders sent
+        
+        // Weekly view
+        document.querySelectorAll('.appointment-card').forEach(card => {
+            if (card.querySelector('.reminder-sent-indicator:not(.d-none)')) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        // Daily view
+        document.querySelectorAll('.daily-appointment').forEach(appt => {
+            if (appt.querySelector('.reminder-sent-indicator:not(.d-none)')) {
+                appt.style.display = '';
+            } else {
+                appt.style.display = 'none';
+            }
+        });
+        
+        // List view
+        document.querySelectorAll('.appointment-row').forEach(row => {
+            if (row.querySelector('.reminder-sent-indicator:not(.d-none)')) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    } else if (filterType === 'not-sent') {
+        // Show only appointments without reminders sent
+        
+        // Weekly view
+        document.querySelectorAll('.appointment-card').forEach(card => {
+            if (!card.querySelector('.reminder-sent-indicator:not(.d-none)')) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        // Daily view
+        document.querySelectorAll('.daily-appointment').forEach(appt => {
+            if (!appt.querySelector('.reminder-sent-indicator:not(.d-none)')) {
+                appt.style.display = '';
+            } else {
+                appt.style.display = 'none';
+            }
+        });
+        
+        // List view
+        document.querySelectorAll('.appointment-row').forEach(row => {
+            if (!row.querySelector('.reminder-sent-indicator:not(.d-none)')) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
 }
 
 function setupSendRemindersButton() {
