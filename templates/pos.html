@@ -366,6 +366,122 @@
         max-height: 400px;
         overflow-y: auto;
     }
+    
+    /* Favorites bar styles */
+    .favorites-bar {
+        padding: 10px 15px;
+        border-bottom: 1px solid #eeeeee;
+    }
+    
+    .favorites-bar h5 {
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .favorites-container {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+    
+    .favorite-item {
+        min-width: 120px;
+        height: 70px;
+        border: 1px solid #e1e1e1;
+        border-radius: 8px;
+        padding: 10px;
+        background: white;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    
+    .favorite-item:hover {
+        border-color: #007bff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .favorite-name {
+        font-weight: bold;
+        font-size: 0.85rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .favorite-price {
+        color: #28a745;
+        font-weight: bold;
+    }
+    
+    .no-favorites {
+        color: #6c757d;
+        font-style: italic;
+        padding: 10px;
+        text-align: center;
+    }
+    
+    /* Favorites management styles */
+    .favorite-list-item {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        border: 1px solid #e1e1e1;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        background-color: #f8f9fa;
+    }
+    
+    .favorite-list-item-drag {
+        margin-right: 15px;
+        color: #6c757d;
+        cursor: grab;
+    }
+    
+    .favorite-list-item-content {
+        flex: 1;
+    }
+    
+    .favorite-list-item-name {
+        font-weight: bold;
+    }
+    
+    .favorite-list-item-type {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    
+    .remove-favorite-btn {
+        margin-left: 10px;
+    }
+    
+    /* Split payment styles */
+    .payment-method {
+        background-color: #f8f9fa;
+    }
+    
+    /* Tip suggestion styles */
+    .tip-suggestions .btn-group {
+        flex-wrap: wrap;
+    }
+    
+    .tip-suggestion small {
+        display: block;
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    
+    /* Toast notifications */
+    .toast-container {
+        z-index: 1100;
+    }
 </style>
 {% endblock %}
 
