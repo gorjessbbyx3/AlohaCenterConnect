@@ -50,7 +50,29 @@ def get_calendly_event_types(max_retries=3):
         
     for attempt in range(max_retries):
         try:
+            # Try to fetch event types
+            response = requests.get(
+                f"{CALENDLY_API_BASE}/event_types",
+                headers=headers,
+                params={"user": CALENDLY_USER_URI} if CALENDLY_USER_URI else {}
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                return data.get('collection', [])
+            elif response.status_code == 429:  # Rate limit
+                logger.warning(f"Rate limited by Calendly API. Attempt {attempt+1} of {max_retries}")
+                if attempt < max_retries - 1:
+                    continue
+            else:
+                logger.error(f"Failed to get event types: {response.status_code} {response.text}")
+                
+        except Exception as e:
+            logger.error(f"Error on attempt {attempt+1}: {str(e)}")
+            if attempt < max_retries - 1:
+                continue
     
+    # If we get here, all attempts failed or we need to fall back to user/me flow
     try:
         # Get the current user's URI if not already set
         user_uri = CALENDLY_USER_URI
