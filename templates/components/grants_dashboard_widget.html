@@ -1,0 +1,744 @@
+<!-- Enhanced Grants Dashboard Widget -->
+<div class="dashboard-widget grants-widget">
+    <div class="widget-header">
+        <h4 class="widget-title">
+            <i class="fas fa-file-contract text-primary me-2"></i>
+            Grant Management
+        </h4>
+        <div class="widget-actions">
+            <a href="{{ url_for('grants') }}" class="btn btn-sm btn-outline-secondary me-1">
+                <i class="fas fa-th-list me-1"></i>All Grants
+            </a>
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#quickGrantModal">
+                <i class="fas fa-plus me-1"></i>New
+            </button>
+        </div>
+    </div>
+    
+    <div class="widget-body">
+        <!-- Grant Summary Stats -->
+        <div class="grant-stats-row">
+            <div class="grant-stat-item">
+                <div class="grant-stat-value">{{ active_count|default(0) }}</div>
+                <div class="grant-stat-label">
+                    <div class="stat-dot active-dot"></div>
+                    Active
+                </div>
+            </div>
+            <div class="grant-stat-item">
+                <div class="grant-stat-value">{{ pending_count|default(0) }}</div>
+                <div class="grant-stat-label">
+                    <div class="stat-dot pending-dot"></div>
+                    Pending
+                </div>
+            </div>
+            <div class="grant-stat-item">
+                <div class="grant-stat-value">${{ "%.1f"|format(total_funding/1000) }}K</div>
+                <div class="grant-stat-label">
+                    <div class="stat-dot funding-dot"></div>
+                    Total Funding
+                </div>
+            </div>
+            <div class="grant-stat-item">
+                <div class="grant-stat-value">{{ upcoming_count|default(0) }}</div>
+                <div class="grant-stat-label">
+                    <div class="stat-dot upcoming-dot"></div>
+                    Upcoming
+                </div>
+            </div>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="widget-section">
+            <div class="grant-progress-container">
+                <div class="grant-progress-label">
+                    <span>Grant Funding Utilization</span>
+                    <span class="text-muted">{{ "%.1f"|format((spent_amount / total_funding * 100) if total_funding > 0 else 0) }}%</span>
+                </div>
+                <div class="grant-progress">
+                    <div class="grant-progress-bar" style="width: {{ (spent_amount / total_funding * 100) if total_funding > 0 else 0 }}%;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Active Grants List -->
+        <div class="widget-section">
+            <div class="section-header">
+                <h5 class="section-title">Active & Upcoming Grants</h5>
+                <div class="section-actions">
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-link dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-filter"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item active" href="#">All Active</a></li>
+                            <li><a class="dropdown-item" href="#">Deadlines Soon</a></li>
+                            <li><a class="dropdown-item" href="#">Recent Activity</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grants-list">
+                {% set displayed_grants = 0 %}
+                {% for grant in grants if grant.status in ['active', 'upcoming'] and displayed_grants < 3 %}
+                    {% set displayed_grants = displayed_grants + 1 %}
+                    <div class="grant-list-item {{ grant.status }}">
+                        <div class="grant-list-status">
+                            <div class="status-dot status-{{ grant.status }}"></div>
+                        </div>
+                        <div class="grant-list-content">
+                            <div class="grant-list-name">{{ grant.name }}</div>
+                            <div class="grant-list-grantor">{{ grant.grantor }}</div>
+                        </div>
+                        <div class="grant-list-metrics">
+                            <div class="grant-amount">${{ "%.2f"|format(grant.amount|default(0)) }}</div>
+                            <div class="grant-deadline text-muted">
+                                {% if grant.status == 'active' %}
+                                    <i class="far fa-clock me-1"></i>
+                                    {{ (grant.end_date - now).days if (grant.end_date - now).days > 0 else 0 }} days left
+                                {% else %}
+                                    <i class="far fa-calendar-alt me-1"></i>
+                                    {{ grant.start_date.strftime('%b %d') }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="grant-list-action">
+                            <a href="{{ url_for('grant_details', grant_id=grant.id) }}" class="btn btn-sm btn-icon btn-light">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="no-grants-message">
+                        <div class="no-grants-icon"><i class="fas fa-info-circle"></i></div>
+                        <div class="no-grants-text">No active grants found</div>
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#quickGrantModal">
+                            <i class="fas fa-plus me-1"></i>Add Grant
+                        </button>
+                    </div>
+                {% endfor %}
+                
+                {% if displayed_grants >= 3 and grants|selectattr('status', 'in', ['active', 'upcoming'])|list|length > 3 %}
+                    <div class="more-grants">
+                        <a href="{{ url_for('grants') }}" class="more-grants-link">
+                            <span>Show {{ grants|selectattr('status', 'in', ['active', 'upcoming'])|list|length - 3 }} more grants</span>
+                            <i class="fas fa-angle-right ms-1"></i>
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Upcoming Deadlines -->
+        <div class="widget-section">
+            <div class="section-header">
+                <h5 class="section-title">Upcoming Milestones</h5>
+            </div>
+            
+            <div class="milestones-timeline">
+                <!-- For demonstration. In a real app, these would come from the database -->
+                <div class="milestone-item">
+                    <div class="milestone-dot"></div>
+                    <div class="milestone-content">
+                        <div class="milestone-date">May 30, 2025</div>
+                        <div class="milestone-title">Quarterly Report Due</div>
+                        <div class="milestone-grant">Harmony Within Program</div>
+                    </div>
+                    <div class="milestone-days">
+                        <span class="badge bg-warning">13 days</span>
+                    </div>
+                </div>
+                
+                <div class="milestone-item">
+                    <div class="milestone-dot"></div>
+                    <div class="milestone-content">
+                        <div class="milestone-date">Jun 15, 2025</div>
+                        <div class="milestone-title">Mid-Year Review</div>
+                        <div class="milestone-grant">Community Wellness Initiative</div>
+                    </div>
+                    <div class="milestone-days">
+                        <span class="badge bg-info">29 days</span>
+                    </div>
+                </div>
+                
+                <div class="milestone-item">
+                    <div class="milestone-dot"></div>
+                    <div class="milestone-content">
+                        <div class="milestone-date">Jul 1, 2025</div>
+                        <div class="milestone-title">Renewal Application</div>
+                        <div class="milestone-grant">Youth Outreach Program</div>
+                    </div>
+                    <div class="milestone-days">
+                        <span class="badge bg-info">45 days</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Widget Footer -->
+    <div class="widget-footer">
+        <div class="funding-distribution">
+            <div class="funding-item">
+                <div class="funding-label">Active</div>
+                <div class="funding-bar">
+                    <div class="funding-progress" style="width: {{ (active_funding / total_funding * 100) if total_funding > 0 else 0 }}%;"></div>
+                </div>
+                <div class="funding-value">${{ "%.1f"|format(active_funding/1000) }}K</div>
+            </div>
+            <div class="funding-item">
+                <div class="funding-label">Pending</div>
+                <div class="funding-bar">
+                    <div class="funding-progress pending" style="width: {{ (pending_funding / total_funding * 100) if total_funding > 0 else 0 }}%;"></div>
+                </div>
+                <div class="funding-value">${{ "%.1f"|format(pending_funding/1000) }}K</div>
+            </div>
+            <div class="funding-item">
+                <div class="funding-label">Completed</div>
+                <div class="funding-bar">
+                    <div class="funding-progress completed" style="width: {{ (completed_funding / total_funding * 100) if total_funding > 0 else 0 }}%;"></div>
+                </div>
+                <div class="funding-value">${{ "%.1f"|format(completed_funding/1000) }}K</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Grant Modal -->
+<div class="modal fade" id="quickGrantModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Grant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('create_grant') }}" method="post" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="quick-grant-name" class="form-label">Grant Name</label>
+                        <input type="text" class="form-control" id="quick-grant-name" name="name" required>
+                        <div class="invalid-feedback">
+                            Please provide a grant name.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="quick-grant-grantor" class="form-label">Grantor</label>
+                        <input type="text" class="form-control" id="quick-grant-grantor" name="grantor" required>
+                        <div class="invalid-feedback">
+                            Please provide the grantor's name.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="quick-grant-amount" class="form-label">Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="quick-grant-amount" name="amount" step="0.01" min="0" required>
+                            <div class="invalid-feedback">
+                                Please provide a valid amount.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="quick-grant-start-date" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="quick-grant-start-date" name="start_date" required>
+                                <div class="invalid-feedback">
+                                    Please select a start date.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="quick-grant-end-date" class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="quick-grant-end-date" name="end_date" required>
+                                <div class="invalid-feedback">
+                                    Please select an end date.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="quick-grant-status" class="form-label">Status</label>
+                        <select class="form-select" id="quick-grant-status" name="status" required>
+                            <option value="pending">Pending</option>
+                            <option value="active" selected>Active</option>
+                            <option value="upcoming">Upcoming</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Grant</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Enhanced Grants Widget Styles */
+.dashboard-widget.grants-widget {
+    background-color: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.widget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.widget-title {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.widget-body {
+    padding: 20px;
+    flex: 1;
+    overflow: auto;
+}
+
+.widget-footer {
+    padding: 15px 20px;
+    border-top: 1px solid #eaeaea;
+    background-color: #f9f9f9;
+}
+
+.widget-section {
+    margin-bottom: 25px;
+}
+
+.widget-section:last-child {
+    margin-bottom: 0;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.section-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #333;
+}
+
+/* Grant Stats Row */
+.grant-stats-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.grant-stat-item {
+    text-align: center;
+    flex: 1;
+    min-width: 70px;
+    margin-bottom: 10px;
+}
+
+.grant-stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #333;
+    line-height: 1.2;
+}
+
+.grant-stat-label {
+    font-size: 0.8rem;
+    color: #666;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.stat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-bottom: 4px;
+}
+
+.active-dot {
+    background-color: #28a745;
+}
+
+.pending-dot {
+    background-color: #ffc107;
+}
+
+.upcoming-dot {
+    background-color: #17a2b8;
+}
+
+.funding-dot {
+    background-color: #6f42c1;
+}
+
+/* Progress Bar */
+.grant-progress-container {
+    margin-bottom: 15px;
+}
+
+.grant-progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    margin-bottom: 5px;
+}
+
+.grant-progress {
+    height: 6px;
+    background-color: #e9ecef;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.grant-progress-bar {
+    height: 100%;
+    background-color: #28a745;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+}
+
+/* Grants List */
+.grants-list {
+    margin-bottom: 10px;
+}
+
+.grant-list-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 15px;
+    background-color: #f8f9fa;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    transition: all 0.2s ease;
+}
+
+.grant-list-item:hover {
+    background-color: #f0f0f0;
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.grant-list-item.active {
+    border-left: 3px solid #28a745;
+}
+
+.grant-list-item.upcoming {
+    border-left: 3px solid #17a2b8;
+}
+
+.grant-list-item.pending {
+    border-left: 3px solid #ffc107;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 10px;
+}
+
+.status-active {
+    background-color: #28a745;
+}
+
+.status-upcoming {
+    background-color: #17a2b8;
+}
+
+.status-pending {
+    background-color: #ffc107;
+}
+
+.grant-list-content {
+    flex: 1;
+    min-width: 0; /* Needed for text truncation */
+}
+
+.grant-list-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #333;
+}
+
+.grant-list-grantor {
+    font-size: 0.8rem;
+    color: #6c757d;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.grant-list-metrics {
+    text-align: right;
+    margin: 0 15px;
+}
+
+.grant-amount {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #28a745;
+}
+
+.grant-deadline {
+    font-size: 0.75rem;
+}
+
+.grant-list-action {
+    flex-shrink: 0;
+}
+
+.btn-icon {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.more-grants {
+    text-align: center;
+    margin-top: 15px;
+}
+
+.more-grants-link {
+    color: #007bff;
+    font-size: 0.9rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+.more-grants-link:hover {
+    text-decoration: underline;
+}
+
+.no-grants-message {
+    text-align: center;
+    padding: 30px 15px;
+    color: #6c757d;
+}
+
+.no-grants-icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    color: #adb5bd;
+}
+
+.no-grants-text {
+    margin-bottom: 15px;
+}
+
+/* Milestones Timeline */
+.milestones-timeline {
+    position: relative;
+    padding-left: 20px;
+}
+
+.milestones-timeline::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    height: calc(100% - 20px);
+    width: 2px;
+    background-color: #e9ecef;
+}
+
+.milestone-item {
+    position: relative;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+}
+
+.milestone-item:last-child {
+    margin-bottom: 0;
+}
+
+.milestone-dot {
+    position: absolute;
+    left: -20px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #007bff;
+    z-index: 1;
+}
+
+.milestone-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.milestone-date {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.milestone-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.milestone-grant {
+    font-size: 0.8rem;
+    color: #6c757d;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.milestone-days {
+    margin-left: 10px;
+}
+
+/* Funding Distribution */
+.funding-distribution {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.funding-item {
+    display: flex;
+    align-items: center;
+    font-size: 0.85rem;
+}
+
+.funding-label {
+    width: 80px;
+    color: #6c757d;
+}
+
+.funding-bar {
+    flex: 1;
+    height: 6px;
+    background-color: #e9ecef;
+    border-radius: 3px;
+    margin: 0 10px;
+    overflow: hidden;
+}
+
+.funding-progress {
+    height: 100%;
+    background-color: #28a745;
+    border-radius: 3px;
+}
+
+.funding-progress.pending {
+    background-color: #ffc107;
+}
+
+.funding-progress.completed {
+    background-color: #6c757d;
+}
+
+.funding-value {
+    width: 50px;
+    text-align: right;
+    font-weight: 600;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize date inputs with today's date
+    const dateInputs = document.querySelectorAll('#quickGrantModal input[type="date"]');
+    const today = new Date().toISOString().split('T')[0];
+    
+    dateInputs.forEach(input => {
+        if (!input.value) {
+            if (input.id === 'quick-grant-start-date') {
+                input.value = today;
+            } else if (input.id === 'quick-grant-end-date') {
+                // Set end date to 1 year from today by default
+                const endDate = new Date();
+                endDate.setFullYear(endDate.getFullYear() + 1);
+                input.value = endDate.toISOString().split('T')[0];
+            }
+        }
+    });
+    
+    // Form validation
+    const form = document.querySelector('#quickGrantModal form');
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        });
+    }
+    
+    // Animation for stats
+    const statValues = document.querySelectorAll('.grant-stat-value');
+    statValues.forEach(stat => {
+        const finalValue = stat.textContent;
+        stat.textContent = '0';
+        
+        setTimeout(() => {
+            animateValue(stat, 0, parseInt(finalValue) || 0, 1000);
+        }, 300);
+    });
+    
+    // Animation for progress bars
+    const progressBars = document.querySelectorAll('.grant-progress-bar, .funding-progress');
+    progressBars.forEach(bar => {
+        const width = bar.style.width;
+        bar.style.width = '0%';
+        
+        setTimeout(() => {
+            bar.style.width = width;
+        }, 500);
+    });
+});
+
+function animateValue(obj, start, end, duration) {
+    if (start === end) return;
+    const range = end - start;
+    let current = start;
+    const increment = end > start ? 1 : -1;
+    const stepTime = Math.abs(Math.floor(duration / range));
+    
+    const timer = setInterval(function() {
+        current += increment;
+        obj.textContent = current;
+        if (current === end) {
+            clearInterval(timer);
+        }
+    }, stepTime);
+}
+</script>
