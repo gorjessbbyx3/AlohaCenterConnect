@@ -325,6 +325,27 @@ def logout():
     logout_user()
     return redirect(url_for('login'))
 
+# Reports route
+@app.route('/reports')
+@login_required
+def reports():
+    """
+    Render financial reports and analytics page
+    """
+    # Get transactions for financial reports
+    transactions = Transaction.query.order_by(Transaction.created_at.desc()).limit(50).all()
+    
+    # Calculate some basic statistics
+    total_revenue = sum(t.total_amount for t in transactions)
+    avg_transaction = total_revenue / len(transactions) if transactions else 0
+    
+    return render_template(
+        'reports.html',
+        transactions=transactions,
+        total_revenue=total_revenue,
+        avg_transaction=avg_transaction
+    )
+
 # Dashboard route
 @app.route('/')
 @login_required
