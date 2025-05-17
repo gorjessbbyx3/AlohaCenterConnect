@@ -3,7 +3,8 @@ PDF Generation Utility for Aloha Light Center using ReportLab
 
 This module provides functions for generating various PDF documents:
 - Invoices for client transactions
-- Appointment summaries
+- Individual appointment summaries
+- Batch appointment summary exports
 - Service brochures
 """
 import os
