@@ -94,7 +94,7 @@ def create_payment_intent(amount, currency='usd', description=None, metadata=Non
         intent = stripe.PaymentIntent.create(
             amount=amount,
             currency=currency,
-            description=description,
+            description="" if description is None else str(description),
             metadata=metadata or {},
             api_key=api_key
         )
@@ -122,7 +122,7 @@ def process_charge(amount, source, currency='usd', description=None, metadata=No
             amount=amount,
             currency=currency,
             source=source,
-            description=description,
+            description="" if description is None else str(description),
             metadata=metadata or {}
         )
         return {'success': True, 'charge': charge}
@@ -425,7 +425,7 @@ def process_terminal_payment(payment_intent_id, amount_tip=0):
             stripe.PaymentIntent.modify(
                 payment_intent_id,
                 amount=new_amount,
-                metadata={'tip_amount': amount_tip}
+                metadata={'tip_amount': str(amount_tip)}
             )
         
         # Capture the payment (finalize the transaction)
