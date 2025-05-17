@@ -1433,7 +1433,17 @@ def settings():
     rooms = Room.query.all()
     users = User.query.all()
     
-    return render_template('settings.html', rooms=rooms, users=users)
+    # Get appointment view types for settings
+    appointment_view_types = [
+        {'id': 'weekly', 'name': 'Weekly Calendar View'},
+        {'id': 'daily', 'name': 'Daily Schedule View'},
+        {'id': 'list', 'name': 'List View'}
+    ]
+    
+    return render_template('settings.html', 
+                          rooms=rooms, 
+                          users=users, 
+                          appointment_view_types=appointment_view_types)
 
 @app.route('/settings/rooms/create', methods=['POST'])
 @login_required
@@ -1441,8 +1451,13 @@ def create_room():
     try:
         name = request.form.get('name')
         description = request.form.get('description')
+        capacity = request.form.get('capacity', type=int, default=1)
         
-        room = Room(name=name, description=description)
+        room = Room(
+            name=name, 
+            description=description,
+            capacity=capacity
+        )
         
         db.session.add(room)
         db.session.commit()
