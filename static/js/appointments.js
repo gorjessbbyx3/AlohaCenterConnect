@@ -183,13 +183,22 @@ function setupSendRemindersButton() {
             const originalText = this.innerHTML;
             this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
             
+            // Build the request data and headers
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            
+            // Add CSRF token if available
+            const csrfToken = getCsrfToken();
+            if (csrfToken) {
+                headers['X-CSRFToken'] = csrfToken;
+            }
+            
             // Send AJAX request to trigger reminders
             fetch('/appointments/send-reminders', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': getCsrfToken()
-                }
+                headers: headers,
+                body: JSON.stringify({})  // Empty body, but proper JSON format
             })
             .then(response => response.json())
             .then(data => {
@@ -199,7 +208,33 @@ function setupSendRemindersButton() {
                 
                 // Show notification
                 if (data.success) {
-                    showNotification('success', 'Reminders Sent', data.message);
+                    // Get detailed info about sent reminders from the response
+                    const details = data.details || {};
+                    const total = details.total || 0;
+                    const sent = details.sent || 0;
+                    const failed = details.failed || 0;
+                    
+                    let message = data.message;
+                    if (!message) {
+                        if (sent > 0) {
+                            message = `Successfully sent ${sent} reminder(s).`;
+                            if (failed > 0) {
+                                message += ` Failed to send ${failed} reminder(s).`;
+                            }
+                        } else if (total === 0) {
+                            message = "No appointments need reminders at this time.";
+                        } else {
+                            message = "No reminders were sent.";
+                        }
+                    }
+                    
+                    showNotification('success', 'Reminders Sent', message);
+                    
+                    // Reload page after a short delay to show updated reminder indicators
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 3000);
+                    
                 } else {
                     showNotification('error', 'Error', data.error || 'Failed to send reminders');
                 }

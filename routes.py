@@ -19,6 +19,7 @@ from models import (
     GiftCard, GiftCardTransaction, Grant, GrantGoal, GrantAccomplishment,
     GrantTestimonial, IntakeForm, Notification
 )
+from appointment_reminders import send_reminders
 from utils import calculate_tax, format_currency, send_notification, generate_gift_card_code
 import calendly_integration
 import stripe_integration
@@ -2242,3 +2243,5 @@ def get_room_status():
     except Exception as e:
         logging.error(f"Error getting room status: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+# End of room status routes
