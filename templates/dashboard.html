@@ -4,6 +4,7 @@
 
 {% block additional_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard-animations.css') }}">
 <style>
     body {
         background-color: #f5f7f9;
@@ -766,9 +767,10 @@
 
 {% block additional_js %}
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard-animations.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Sticky Note functionality
+    // Sticky Note functionality with animations
     const stickyNoteTextarea = document.getElementById('sticky-note-content');
     const saveNoteBtn = document.getElementById('save-note-btn');
     
