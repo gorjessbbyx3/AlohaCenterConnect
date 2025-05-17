@@ -189,6 +189,7 @@ def submit_light_system_intake(client_id):
         return redirect(url_for('light_system_intake', client_id=client_id))
 
 # Checkout routes
+
 @app.route('/checkout/<int:client_id>', methods=['GET'])
 @app.route('/checkout/<int:client_id>/<org_type>', methods=['GET'])
 @login_required
@@ -627,6 +628,16 @@ def add_appointment_service(appointment_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 # Client routes
+@app.route('/new-client')
+@login_required
+def new_client():
+    """
+    Render the page for creating a new client
+    """
+    return render_template(
+        'new_client.html'
+    )
+
 @app.route('/clients')
 @login_required
 def clients():
