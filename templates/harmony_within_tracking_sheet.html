@@ -1,0 +1,398 @@
+{% extends 'base.html' %}
+
+{% block title %}Harmony Within Program - Weekly Tracking Sheet{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('grants') }}">Grants</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Harmony Within Tracking</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <h1 class="display-5">Harmony Within Program – Weekly Tracking Sheet</h1>
+            <p class="lead">Aloha Light Center – Foster Youth Wellness Program</p>
+            <hr class="my-4">
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form id="trackingForm" method="POST" action="{{ url_for('submit_tracking_sheet') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="grant_id" value="{{ grant.id if grant else '' }}">
+                        
+                        <!-- Session Info -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <div class="form-floating mb-3">
+                                    <input type="number" class="form-control" id="sessionNumber" name="session_number" placeholder="Session #" required>
+                                    <label for="sessionNumber">Session #</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating mb-3">
+                                    <input type="date" class="form-control" id="sessionDate" name="session_date" required>
+                                    <label for="sessionDate">Date</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input type="text" class="form-control" id="facilitators" name="facilitators" placeholder="Facilitator(s)" required>
+                                    <label for="facilitators">Facilitator(s)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input type="text" class="form-control" id="supportStaff" name="support_staff" placeholder="Support Staff Present">
+                                    <label for="supportStaff">Support Staff Present</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <!-- Participant Observations -->
+                        <h4 class="mb-3">Participant Observations</h4>
+                        <p class="text-muted small">*Participation Score: 0 = Opted out, 1 = Minimal, 2 = Engaged, 3 = Enthusiastic</p>
+                        
+                        <div id="participantsContainer">
+                            <div class="participant-entry mb-4 p-3 border rounded">
+                                <div class="row align-items-center mb-3">
+                                    <div class="col-md-5">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="participantName1" name="participant_name[]" placeholder="Participant Name" required>
+                                            <label for="participantName1">Participant Name</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-check form-check-inline mt-2">
+                                            <input class="form-check-input" type="radio" name="attendance_1" id="attendanceYes1" value="yes" checked>
+                                            <label class="form-check-label" for="attendanceYes1">Present</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="attendance_1" id="attendanceNo1" value="no">
+                                            <label class="form-check-label" for="attendanceNo1">Absent</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">Arrival Mood</label>
+                                        <div class="btn-group w-100" role="group">
+                                            <input type="radio" class="btn-check" name="arrival_mood_1" id="arrivalHappy1" value="happy" checked>
+                                            <label class="btn btn-outline-primary" for="arrivalHappy1">😊</label>
+                                            
+                                            <input type="radio" class="btn-check" name="arrival_mood_1" id="arrivalNeutral1" value="neutral">
+                                            <label class="btn btn-outline-primary" for="arrivalNeutral1">😐</label>
+                                            
+                                            <input type="radio" class="btn-check" name="arrival_mood_1" id="arrivalSad1" value="sad">
+                                            <label class="btn btn-outline-primary" for="arrivalSad1">😟</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-4">
+                                        <label class="form-label">Participation Score (0-3)</label>
+                                        <select class="form-select" name="participation_score_1" required>
+                                            <option value="0">0 - Opted out</option>
+                                            <option value="1">1 - Minimal</option>
+                                            <option value="2" selected>2 - Engaged</option>
+                                            <option value="3">3 - Enthusiastic</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="col-md-4">
+                                        <label class="form-label">End Mood</label>
+                                        <div class="btn-group w-100" role="group">
+                                            <input type="radio" class="btn-check" name="end_mood_1" id="endHappy1" value="happy" checked>
+                                            <label class="btn btn-outline-primary" for="endHappy1">😊</label>
+                                            
+                                            <input type="radio" class="btn-check" name="end_mood_1" id="endNeutral1" value="neutral">
+                                            <label class="btn btn-outline-primary" for="endNeutral1">😐</label>
+                                            
+                                            <input type="radio" class="btn-check" name="end_mood_1" id="endSad1" value="sad">
+                                            <label class="btn btn-outline-primary" for="endSad1">😟</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-12">
+                                        <div class="form-floating">
+                                            <textarea class="form-control" id="behaviorNotes1" name="behavior_notes[]" style="height: 100px" placeholder="Notes on Behavior/Engagement"></textarea>
+                                            <label for="behaviorNotes1">Notes on Behavior/Engagement</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mb-4">
+                            <button type="button" id="addParticipantBtn" class="btn btn-outline-primary">
+                                <i class="fas fa-plus-circle me-2"></i>Add Another Participant
+                            </button>
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <!-- Creative Output Section -->
+                        <h4 class="mb-3">Creative Output (Art/Journaling/Expression)</h4>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Notable themes seen today (select all that apply):</label>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="themes[]" id="themeSafety" value="Safety">
+                                        <label class="form-check-label" for="themeSafety">Safety</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="themes[]" id="themeCalm" value="Calm">
+                                        <label class="form-check-label" for="themeCalm">Calm</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="themes[]" id="themeEmotions" value="Emotions">
+                                        <label class="form-check-label" for="themeEmotions">Emotions</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="themes[]" id="themeBelonging" value="Belonging">
+                                        <label class="form-check-label" for="themeBelonging">Belonging</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="themes[]" id="themeConfidence" value="Confidence">
+                                        <label class="form-check-label" for="themeConfidence">Confidence</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <div class="input-group-text">
+                                            <input class="form-check-input mt-0" type="checkbox" name="has_other_theme" id="hasOtherTheme" aria-label="Other theme checkbox">
+                                        </div>
+                                        <input type="text" class="form-control" name="other_theme" aria-label="Other theme text" placeholder="Other theme">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-floating">
+                                <textarea class="form-control" id="standoutQuotes" name="standout_quotes" style="height: 120px" placeholder="Standout quotes or artwork moments"></textarea>
+                                <label for="standoutQuotes">Standout quotes or artwork moments</label>
+                            </div>
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <!-- Caregiver Feedback -->
+                        <h4 class="mb-3">Caregiver Feedback (if applicable)</h4>
+                        
+                        <div class="mb-3">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="caregiver_mentioned_changes" id="caregiverChangesYes" value="yes">
+                                <label class="form-check-label" for="caregiverChangesYes">Caregiver mentioned changes noticed at home</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="caregiver_mentioned_changes" id="caregiverChangesNo" value="no" checked>
+                                <label class="form-check-label" for="caregiverChangesNo">No changes mentioned</label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-floating">
+                                <textarea class="form-control" id="caregiverComments" name="caregiver_comments" style="height: 100px" placeholder="Comments"></textarea>
+                                <label for="caregiverComments">Caregiver Comments</label>
+                            </div>
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <!-- Facilitator Notes -->
+                        <h4 class="mb-3">Facilitator Notes</h4>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Group energy today:</label>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="group_energy" id="energyCalm" value="Calm" checked>
+                                        <label class="form-check-label" for="energyCalm">Calm</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="group_energy" id="energyNeutral" value="Neutral">
+                                        <label class="form-check-label" for="energyNeutral">Neutral</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="group_energy" id="energyOverstimulated" value="Overstimulated">
+                                        <label class="form-check-label" for="energyOverstimulated">Overstimulated</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="group_energy" id="energyEmotional" value="Emotional">
+                                        <label class="form-check-label" for="energyEmotional">Emotional</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-floating">
+                                <textarea class="form-control" id="whatWorkedWell" name="what_worked_well" style="height: 100px" placeholder="What worked well?"></textarea>
+                                <label for="whatWorkedWell">What worked well?</label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-floating">
+                                <textarea class="form-control" id="challengesSupport" name="challenges_support" style="height: 100px" placeholder="Any challenges or support needed?"></textarea>
+                                <label for="challengesSupport">Any challenges or support needed?</label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-floating">
+                                <textarea class="form-control" id="recommendedAdjustments" name="recommended_adjustments" style="height: 100px" placeholder="Recommended adjustments for next session"></textarea>
+                                <label for="recommendedAdjustments">Recommended adjustments for next session</label>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-4 mb-3">
+                            <button type="submit" class="btn btn-primary btn-lg">Submit Tracking Sheet</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // For adding more participants
+        let participantCounter = 1;
+        const participantsContainer = document.getElementById('participantsContainer');
+        const addParticipantBtn = document.getElementById('addParticipantBtn');
+        
+        addParticipantBtn.addEventListener('click', function() {
+            participantCounter++;
+            
+            const newParticipantHtml = `
+                <div class="participant-entry mb-4 p-3 border rounded">
+                    <div class="row align-items-center mb-3">
+                        <div class="col-md-5">
+                            <div class="form-floating">
+                                <input type="text" class="form-control" id="participantName${participantCounter}" name="participant_name[]" placeholder="Participant Name" required>
+                                <label for="participantName${participantCounter}">Participant Name</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-check-inline mt-2">
+                                <input class="form-check-input" type="radio" name="attendance_${participantCounter}" id="attendanceYes${participantCounter}" value="yes" checked>
+                                <label class="form-check-label" for="attendanceYes${participantCounter}">Present</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="attendance_${participantCounter}" id="attendanceNo${participantCounter}" value="no">
+                                <label class="form-check-label" for="attendanceNo${participantCounter}">Absent</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <button type="button" class="btn btn-outline-danger btn-sm remove-participant">
+                                <i class="fas fa-times"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Arrival Mood</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="arrival_mood_${participantCounter}" id="arrivalHappy${participantCounter}" value="happy" checked>
+                                <label class="btn btn-outline-primary" for="arrivalHappy${participantCounter}">😊</label>
+                                
+                                <input type="radio" class="btn-check" name="arrival_mood_${participantCounter}" id="arrivalNeutral${participantCounter}" value="neutral">
+                                <label class="btn btn-outline-primary" for="arrivalNeutral${participantCounter}">😐</label>
+                                
+                                <input type="radio" class="btn-check" name="arrival_mood_${participantCounter}" id="arrivalSad${participantCounter}" value="sad">
+                                <label class="btn btn-outline-primary" for="arrivalSad${participantCounter}">😟</label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label class="form-label">Participation Score (0-3)</label>
+                            <select class="form-select" name="participation_score_${participantCounter}" required>
+                                <option value="0">0 - Opted out</option>
+                                <option value="1">1 - Minimal</option>
+                                <option value="2" selected>2 - Engaged</option>
+                                <option value="3">3 - Enthusiastic</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label class="form-label">End Mood</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="end_mood_${participantCounter}" id="endHappy${participantCounter}" value="happy" checked>
+                                <label class="btn btn-outline-primary" for="endHappy${participantCounter}">😊</label>
+                                
+                                <input type="radio" class="btn-check" name="end_mood_${participantCounter}" id="endNeutral${participantCounter}" value="neutral">
+                                <label class="btn btn-outline-primary" for="endNeutral${participantCounter}">😐</label>
+                                
+                                <input type="radio" class="btn-check" name="end_mood_${participantCounter}" id="endSad${participantCounter}" value="sad">
+                                <label class="btn btn-outline-primary" for="endSad${participantCounter}">😟</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="form-floating">
+                                <textarea class="form-control" id="behaviorNotes${participantCounter}" name="behavior_notes[]" style="height: 100px" placeholder="Notes on Behavior/Engagement"></textarea>
+                                <label for="behaviorNotes${participantCounter}">Notes on Behavior/Engagement</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Insert the new participant HTML
+            const tempContainer = document.createElement('div');
+            tempContainer.innerHTML = newParticipantHtml.trim();
+            const newParticipantNode = tempContainer.firstChild;
+            participantsContainer.appendChild(newParticipantNode);
+            
+            // Add event listener to the remove button
+            const removeBtn = newParticipantNode.querySelector('.remove-participant');
+            removeBtn.addEventListener('click', function() {
+                participantsContainer.removeChild(newParticipantNode);
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -146,19 +146,44 @@
                     <h3 class="card-title mb-0">Light System™ Intake & Waiver Forms</h3>
                 </div>
                 <div class="card-body">
-                    <p>Before beginning their Light System™ journey, clients must complete our intake form and review our waiver. This ensures they understand the spiritual nature of The Light System™ and helps us provide the most effective experience.</p>
+                    <p>Before beginning their Light System™ journey, clients must complete our intake forms and review our waiver. This ensures they understand the spiritual nature of The Light System™ and helps us provide the most effective experience.</p>
                     
-                    <div class="alert alert-info">
+                    <div class="alert alert-info mb-4">
                         <div class="d-flex align-items-center">
                             <i class="fas fa-clipboard-list fa-2x me-3"></i>
                             <div>
-                                <h5 class="mb-1">Client Intake Process</h5>
-                                <p class="mb-0">When booking a Light System™ service for a client, please have them complete our specialized intake form which includes the required waiver.</p>
+                                <h5 class="mb-1">Five Specialized Intake Forms</h5>
+                                <p class="mb-0">Each Light System™ service has its own specialized intake form to ensure proper alignment with the client's energy field and spiritual goals.</p>
                             </div>
                         </div>
                     </div>
                     
-                    <h5 class="mt-4 mb-3">Select a client to complete their Light System™ intake form:</h5>
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="card border-light bg-light">
+                                <div class="card-body">
+                                    <h5 class="card-title">Our Five Light System™ Intake Forms</h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <ul class="list-group list-group-flush">
+                                                <li class="list-group-item bg-transparent"><i class="fas fa-sun text-warning me-2"></i> General Light System™ Intake</li>
+                                                <li class="list-group-item bg-transparent"><i class="fas fa-atom text-info me-2"></i> Quantum Synchronization Intake</li>
+                                                <li class="list-group-item bg-transparent"><i class="fas fa-spa text-success me-2"></i> Spiritual Coherence Intake</li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <ul class="list-group list-group-flush">
+                                                <li class="list-group-item bg-transparent"><i class="fas fa-broadcast-tower text-danger me-2"></i> Frequency Resonance Intake</li>
+                                                <li class="list-group-item bg-transparent"><i class="fas fa-dna text-primary me-2"></i> Cellular Regeneration Intake</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h5 class="mt-4 mb-3">Select a client to complete their Light System™ intake forms:</h5>
                     
                     <div class="row">
                         <div class="col-md-6">
@@ -173,15 +198,76 @@
                             </div>
                         </div>
                         <div class="col-md-6 d-flex align-items-center">
-                            <button type="button" id="goToIntakeBtn" class="btn btn-primary" disabled>
-                                <i class="fas fa-file-medical me-2"></i>Go to Intake Form
-                            </button>
+                            <div class="btn-group" role="group">
+                                <button type="button" id="goToGeneralIntakeBtn" class="btn btn-primary" disabled>
+                                    <i class="fas fa-file-medical me-2"></i>General Intake
+                                </button>
+                                <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" id="specializedIntakeDropdown" disabled>
+                                    <span class="visually-hidden">Toggle Dropdown</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" id="specializedIntakeMenu">
+                                    <li><h6 class="dropdown-header">Specialized Intake Forms</h6></li>
+                                    <li><a class="dropdown-item specialized-intake-item" data-form-type="quantum" href="#"><i class="fas fa-atom me-2"></i>Quantum Synchronization</a></li>
+                                    <li><a class="dropdown-item specialized-intake-item" data-form-type="coherence" href="#"><i class="fas fa-spa me-2"></i>Spiritual Coherence</a></li>
+                                    <li><a class="dropdown-item specialized-intake-item" data-form-type="resonance" href="#"><i class="fas fa-broadcast-tower me-2"></i>Frequency Resonance</a></li>
+                                    <li><a class="dropdown-item specialized-intake-item" data-form-type="cellular" href="#"><i class="fas fa-dna me-2"></i>Cellular Regeneration</a></li>
+                                </ul>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    
+    <!-- Add form navigation JavaScript -->
+    {% block additional_js %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const clientSelect = document.getElementById('clientSelect');
+            const generalIntakeBtn = document.getElementById('goToGeneralIntakeBtn');
+            const specializedDropdown = document.getElementById('specializedIntakeDropdown');
+            const specializedItems = document.querySelectorAll('.specialized-intake-item');
+            
+            // Enable/disable buttons based on client selection
+            clientSelect.addEventListener('change', function() {
+                const clientId = this.value;
+                const buttonsEnabled = clientId !== '';
+                
+                generalIntakeBtn.disabled = !buttonsEnabled;
+                specializedDropdown.disabled = !buttonsEnabled;
+                
+                // Store selected client ID for use by specialized form links
+                specializedItems.forEach(item => {
+                    item.dataset.clientId = clientId;
+                });
+            });
+            
+            // Set up general intake button
+            generalIntakeBtn.addEventListener('click', function() {
+                const clientId = clientSelect.value;
+                if (clientId) {
+                    window.location.href = `{{ url_for('light_system_intake', client_id=0) }}`.replace('0', clientId);
+                }
+            });
+            
+            // Set up specialized intake links
+            specializedItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const clientId = this.dataset.clientId;
+                    const formType = this.dataset.formType;
+                    
+                    if (clientId && formType) {
+                        window.location.href = `{{ url_for('light_system_intake', client_id=0, form_type='placeholder') }}`
+                            .replace('0', clientId)
+                            .replace('placeholder', formType);
+                    }
+                });
+            });
+        });
+    </script>
+    {% endblock %}
 
     <div class="row mb-5">
         <div class="col-12">

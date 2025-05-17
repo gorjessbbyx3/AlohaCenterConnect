@@ -40,9 +40,13 @@ def light_system():
         (Service.description.ilike('%therapy%'))
     ).all()
     
+    # Get all clients for the intake form dropdown
+    clients = Client.query.order_by(Client.last_name, Client.first_name).all()
+    
     return render_template(
         'light_system.html',
-        light_services=light_services
+        light_services=light_services,
+        clients=clients
     )
 
 @app.route('/light-system/intake/<int:client_id>')
