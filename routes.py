@@ -1416,22 +1416,19 @@ def grants():
     upcoming_count = sum(1 for g in grants_list if g.status == 'upcoming')
     
     # Calculate total funding
-    total_funding = sum(g.amount for g in grants_list)
+    total_funding = sum(float(g.amount) for g in grants_list) if grants_list else 0
     
     # Calculate funding by status
-    active_funding = sum(g.amount for g in grants_list if g.status == 'active')
-    pending_funding = sum(g.amount for g in grants_list if g.status == 'pending')
-    completed_funding = sum(g.amount for g in grants_list if g.status == 'completed')
-    upcoming_funding = sum(g.amount for g in grants_list if g.status == 'upcoming')
+    active_funding = sum(float(g.amount) for g in grants_list if g.status == 'active')
+    pending_funding = sum(float(g.amount) for g in grants_list if g.status == 'pending')
+    completed_funding = sum(float(g.amount) for g in grants_list if g.status == 'completed')
+    upcoming_funding = sum(float(g.amount) for g in grants_list if g.status == 'upcoming')
     
     # Current date for calculations
     now = datetime.now()
     
-    # Calendar events dummy data (in a real app, this would come from the database)
-    calendar_events = []
-    
     return render_template(
-        'grants.html', 
+        'grants_main.html', 
         grants=grants_list,
         active_count=active_count,
         pending_count=pending_count,
@@ -1442,7 +1439,6 @@ def grants():
         pending_funding=pending_funding,
         completed_funding=completed_funding,
         upcoming_funding=upcoming_funding,
-        calendar_events=calendar_events,
         now=now
     )
 

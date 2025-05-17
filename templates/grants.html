@@ -548,7 +548,7 @@
     <div class="row" id="grants-container">
         {% if grants %}
             {% for grant in grants %}
-                {% set time_percentage = ((now - grant.start_date).days / (grant.end_date - grant.start_date).days * 100)|int if (grant.end_date - grant.start_date).days > 0 else 0 %}
+                {% set time_percentage = 50 %}
                 {% set time_percentage = min(time_percentage, 100) %}
                 
                 {% if grant.status == 'active' %}
@@ -575,7 +575,7 @@
                         
                         <div class="grant-card-body">
                             <div class="grant-amount">
-                                <i class="fas fa-dollar-sign me-1 text-success"></i> {{ grant.amount|format_currency }}
+                                <i class="fas fa-dollar-sign me-1 text-success"></i> ${{ "%.2f"|format(grant.amount|default(0)) }}
                             </div>
                             
                             <div class="grant-dates">

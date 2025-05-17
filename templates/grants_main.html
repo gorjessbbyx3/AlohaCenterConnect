@@ -1,0 +1,459 @@
+{% extends 'base.html' %}
+
+{% block title %}Grants Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">Grants Management</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Grants</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="btn-group">
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newGrantModal">
+                <i class="fas fa-plus me-1"></i> New Grant
+            </button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#importGrantsModal">
+                <i class="fas fa-file-import me-1"></i> Import
+            </button>
+        </div>
+    </div>
+
+    <!-- Grant Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Active Grants</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ active_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Pending Grants</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Total Funding
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">${{ "%.2f"|format(total_funding) }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-secondary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">
+                                Completed Grants</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ completed_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary">Grants Search & Filters</h6>
+            <div class="dropdown no-arrow">
+                <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                </a>
+                <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="dropdownMenuLink">
+                    <div class="dropdown-header">Filter Actions:</div>
+                    <a class="dropdown-item" href="#" id="reset-all-filters">Reset All Filters</a>
+                    <a class="dropdown-item" href="#" id="expand-advanced-filters">Advanced Filters</a>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="grant-search" placeholder="Search grants...">
+                        <button class="btn btn-outline-primary" type="button">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <select class="form-select" id="status-filter">
+                        <option value="all">All Statuses</option>
+                        <option value="active">Active</option>
+                        <option value="pending">Pending</option>
+                        <option value="completed">Completed</option>
+                        <option value="upcoming">Upcoming</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-secondary w-100" id="toggle-date-filter">
+                        <i class="fas fa-calendar me-1"></i> Date Filter
+                    </button>
+                </div>
+            </div>
+            
+            <div class="row" id="date-filter-container" style="display: none;">
+                <div class="col-md-5 mb-3 mb-md-0">
+                    <input type="date" class="form-control" id="start-date-filter" placeholder="Start Date">
+                </div>
+                <div class="col-md-5 mb-3 mb-md-0">
+                    <input type="date" class="form-control" id="end-date-filter" placeholder="End Date">
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-primary w-100" id="apply-date-filter">Apply</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grants List -->
+    <div class="row" id="grants-container">
+        {% if grants %}
+            {% for grant in grants %}
+                <div class="col-lg-4 mb-4 grant-card-container staggered-animation" data-status="{{ grant.status }}" data-start-date="{{ grant.start_date }}" data-end-date="{{ grant.end_date }}">
+                    <div class="card shadow-sm grant-card h-100">
+                        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between grant-card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">{{ grant.name }}</h6>
+                            <div class="dropdown no-arrow">
+                                <a class="dropdown-toggle" href="#" role="button" id="grantDropdown{{ grant.id }}" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="grantDropdown{{ grant.id }}">
+                                    <div class="dropdown-header">Grant Actions:</div>
+                                    <a class="dropdown-item" href="{{ url_for('grant_details', grant_id=grant.id) }}">
+                                        <i class="fas fa-info-circle fa-sm fa-fw mr-2 text-gray-400"></i>
+                                        View Details
+                                    </a>
+                                    <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#editGrantModal" data-grant-id="{{ grant.id }}">
+                                        <i class="fas fa-edit fa-sm fa-fw mr-2 text-gray-400"></i>
+                                        Edit Grant
+                                    </a>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#exportGrantModal" data-grant-id="{{ grant.id }}">
+                                        <i class="fas fa-file-export fa-sm fa-fw mr-2 text-gray-400"></i>
+                                        Export Data
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="grant-card-body">
+                            <div class="grant-amount">
+                                <i class="fas fa-dollar-sign me-1 text-success"></i> ${{ "%.2f"|format(grant.amount|default(0)) }}
+                            </div>
+                            
+                            <div class="grant-dates">
+                                <div class="grant-date">
+                                    <div class="grant-date-label">Start Date</div>
+                                    <div>{{ grant.start_date.strftime('%b %d, %Y') }}</div>
+                                </div>
+                                <div class="grant-date">
+                                    <div class="grant-date-label">End Date</div>
+                                    <div>{{ grant.end_date.strftime('%b %d, %Y') }}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="my-3">
+                                <div class="small text-muted mb-1">Status:</div>
+                                <span class="badge bg-{{ 'success' if grant.status == 'active' else 'warning' if grant.status == 'pending' else 'info' if grant.status == 'upcoming' else 'secondary' }}">
+                                    {{ grant.status|capitalize }}
+                                </span>
+                            </div>
+                            
+                            <p class="grant-description mb-3">{{ grant.description|truncate(100) }}</p>
+                            
+                            <div class="grant-progress-container">
+                                <div class="small text-muted mb-1">Progress:</div>
+                                <div class="progress mb-1" style="height: 8px;">
+                                    <div class="progress-bar 
+                                        {{ 'bg-success' if grant.status == 'completed' else 'bg-info' }}" 
+                                        role="progressbar" 
+                                        style="width: 50%;" 
+                                        aria-valuenow="50" 
+                                        aria-valuemin="0" 
+                                        aria-valuemax="100">
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between small text-muted">
+                                    <span>{{ grant.start_date.strftime('%b %d') }}</span>
+                                    <span>50%</span>
+                                    <span>{{ grant.end_date.strftime('%b %d') }}</span>
+                                </div>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="small text-muted">Grantor: <span class="fw-bold">{{ grant.grantor }}</span></div>
+                                <a href="{{ url_for('grant_details', grant_id=grant.id) }}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="card shadow-sm h-100 py-5">
+                    <div class="card-body text-center">
+                        <i class="fas fa-file-contract fa-3x text-gray-300 mb-3"></i>
+                        <h4 class="text-gray-600 mb-3">No Grants Found</h4>
+                        <p class="text-gray-500 mb-4">You haven't created any grants yet.</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newGrantModal">
+                            <i class="fas fa-plus me-1"></i> Create Your First Grant
+                        </button>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- New Grant Modal -->
+<div class="modal fade" id="newGrantModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Grant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('create_grant') }}" method="post" id="newGrantForm" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="grant-name" class="form-label">Grant Name</label>
+                        <input type="text" class="form-control" id="grant-name" name="name" required>
+                        <div class="invalid-feedback">
+                            Please provide a grant name.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="grant-grantor" class="form-label">Grantor</label>
+                        <input type="text" class="form-control" id="grant-grantor" name="grantor" required>
+                        <div class="invalid-feedback">
+                            Please provide the grantor's name.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="grant-description" class="form-label">Description</label>
+                        <textarea class="form-control" id="grant-description" name="description" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="grant-amount" class="form-label">Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="grant-amount" name="amount" step="0.01" min="0" required>
+                            <div class="invalid-feedback">
+                                Please provide a valid amount.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="grant-start-date" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="grant-start-date" name="start_date" required>
+                                <div class="invalid-feedback">
+                                    Please select a start date.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="grant-end-date" class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="grant-end-date" name="end_date" required>
+                                <div class="invalid-feedback">
+                                    Please select an end date.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="grant-status" class="form-label">Status</label>
+                        <select class="form-select" id="grant-status" name="status" required>
+                            <option value="pending">Pending</option>
+                            <option value="active">Active</option>
+                            <option value="upcoming">Upcoming</option>
+                            <option value="completed">Completed</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3" id="grant-duration-container" style="display: none;">
+                        <label class="form-label">Duration</label>
+                        <div id="grant-duration-display" class="form-control bg-light">0 days</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Grant</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Import Grants Modal -->
+<div class="modal fade" id="importGrantsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Import Grants</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="import-file" class="form-label">Select File to Import</label>
+                    <input class="form-control" type="file" id="import-file">
+                    <div class="form-text">Supported formats: CSV, Excel (.xlsx)</div>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="skip-header-row" checked>
+                        <label class="form-check-label" for="skip-header-row">
+                            Skip header row
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info d-flex align-items-center" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <div>
+                        Download our <a href="#" class="alert-link">template file</a> for the correct import format.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary">Import</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc;
+}
+
+.border-left-secondary {
+    border-left: 0.25rem solid #858796;
+}
+
+.grant-card-body {
+    padding: 1.25rem;
+}
+
+.grant-amount {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #28a745;
+    margin-bottom: 15px;
+}
+
+.grant-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.grant-date {
+    flex: 1;
+    min-width: 120px;
+}
+
+.grant-date-label {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-bottom: 2px;
+}
+
+.grant-card {
+    transition: all 0.3s ease;
+}
+
+.grant-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+}
+
+.staggered-animation {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: slide-up 0.5s ease forwards;
+}
+
+@keyframes slide-up {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slide-up {
+    animation: slide-up 0.5s ease forwards;
+}
+</style>
+
+<script src="{{ url_for('static', filename='js/grants.js') }}"></script>
+{% endblock %}
