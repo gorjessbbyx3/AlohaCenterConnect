@@ -141,7 +141,7 @@ def export_appointments_csv():
 @app.route('/export/appointments/current-month', methods=['GET'])
 @login_required
 def export_appointments_current_month():
-    """One-click export of the current month's appointments as PDF"""
+    """One-click export of the current month's appointments as PDF or CSV"""
     try:
         # Get current month's date range
         today = datetime.now()
@@ -196,6 +196,71 @@ def export_appointments_current_month():
     
     except Exception as e:
         app.logger.error(f"Error generating current month export: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f"Error generating export: {str(e)}"
+        }), 500
+
+
+# One-click current week export
+@app.route('/export/appointments/current-week', methods=['GET'])
+@login_required
+def export_appointments_current_week():
+    """One-click export of the current week's appointments as PDF or CSV"""
+    try:
+        # Get current week's date range
+        today = datetime.now()
+        # Calculate the start of the week (Monday)
+        start_date = today - timedelta(days=today.weekday())
+        start_date = start_date.replace(hour=0, minute=0, second=0, microsecond=0)
+        
+        # End of the week (Sunday)
+        end_date = start_date + timedelta(days=6)
+        end_date = end_date.replace(hour=23, minute=59, second=59)
+        
+        # Default to PDF format
+        format_type = request.args.get('format', 'pdf')
+        
+        if format_type.lower() == 'csv':
+            # Generate CSV
+            csv_data = generate_appointment_summary_csv(
+                start_date=start_date,
+                end_date=end_date
+            )
+            
+            # Create filename
+            week_start = start_date.strftime('%Y%m%d')
+            week_end = end_date.strftime('%Y%m%d')
+            filename = f"appointments_week_{week_start}_{week_end}.csv"
+            
+            # Return the CSV
+            response = make_response(csv_data)
+            response.headers["Content-Disposition"] = f"attachment; filename={filename}"
+            response.headers["Content-type"] = "text/csv"
+            
+            return response
+        else:
+            # Generate PDF
+            pdf_data = generate_appointment_summary_pdf(
+                start_date=start_date,
+                end_date=end_date
+            )
+            
+            # Create filename
+            week_start = start_date.strftime('%Y%m%d')
+            week_end = end_date.strftime('%Y%m%d')
+            filename = f"appointments_week_{week_start}_{week_end}.pdf"
+            
+            # Return the PDF
+            return send_file(
+                io.BytesIO(pdf_data),
+                mimetype='application/pdf',
+                as_attachment=True,
+                download_name=filename
+            )
+    
+    except Exception as e:
+        app.logger.error(f"Error generating current week export: {str(e)}")
         return jsonify({
             'success': False,
             'error': f"Error generating export: {str(e)}"

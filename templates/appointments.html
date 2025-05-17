@@ -310,6 +310,20 @@
                 <button class="btn btn-sm btn-info me-2" id="send-reminders-btn">
                     <i class="fas fa-bell"></i> Send Reminders
                 </button>
+                <!-- One-click export dropdown -->
+                <div class="dropdown me-2">
+                    <button class="btn btn-sm btn-primary dropdown-toggle" type="button" id="one-click-export-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-file-export"></i> Quick Export
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="one-click-export-btn">
+                        <li><a class="dropdown-item" href="#" id="export-current-month-pdf">Current Month (PDF)</a></li>
+                        <li><a class="dropdown-item" href="#" id="export-current-month-csv">Current Month (CSV)</a></li>
+                        <li><a class="dropdown-item" href="#" id="export-current-week-pdf">Current Week (PDF)</a></li>
+                        <li><a class="dropdown-item" href="#" id="export-current-week-csv">Current Week (CSV)</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#exportModal">Custom Export...</a></li>
+                    </ul>
+                </div>
                 <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#new-appointment-modal">
                     <i class="fas fa-plus"></i> New Appointment
                 </button>
