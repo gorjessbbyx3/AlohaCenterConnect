@@ -291,6 +291,34 @@
         background-color: #6f42c1;
         color: white;
     }
+    
+    /* Sticky Note Styles */
+    .sticky-note-tile {
+        background-color: #ffffd7;
+    }
+    
+    .sticky-note-container {
+        width: 100%;
+        height: 100%;
+        padding: 0;
+    }
+    
+    .sticky-note-textarea {
+        width: 100%;
+        height: 180px;
+        padding: 15px;
+        border: none;
+        background-color: #ffffd7;
+        color: #333;
+        font-family: 'Kalam', cursive, sans-serif;
+        resize: none;
+        box-shadow: none;
+        outline: none;
+    }
+    
+    .sticky-note-textarea::placeholder {
+        color: #888;
+    }
 </style>
 {% endblock %}
 
@@ -409,7 +437,24 @@
     </div>
 
     <div class="dashboard-tiles">
-        <!-- Upcoming Appointments Tile -->
+        <!-- Sticky Note Tile -->
+        <div class="dashboard-tile sticky-note-tile">
+            <div class="dashboard-tile-header">
+                <h3 class="dashboard-tile-title">Quick Notes</h3>
+                <i class="fas fa-sticky-note dashboard-tile-icon"></i>
+            </div>
+            <div class="dashboard-tile-content p-0">
+                <div class="sticky-note-container">
+                    <textarea id="sticky-note-content" class="sticky-note-textarea" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
+                </div>
+            </div>
+            <div class="dashboard-tile-footer d-flex justify-content-between">
+                <small class="text-muted">Notes are saved automatically</small>
+                <button id="save-note-btn" class="btn btn-sm btn-primary">Save</button>
+            </div>
+        </div>
+        
+    <!-- Upcoming Appointments Tile -->
         <div class="dashboard-tile">
             <div class="dashboard-tile-header">
                 <h3 class="dashboard-tile-title">Upcoming Appointments</h3>
@@ -721,4 +766,54 @@
 
 {% block additional_js %}
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Sticky Note functionality
+    const stickyNoteTextarea = document.getElementById('sticky-note-content');
+    const saveNoteBtn = document.getElementById('save-note-btn');
+    
+    // Auto-save functionality (every 5 seconds)
+    let autoSaveTimer;
+    
+    if (stickyNoteTextarea) {
+        stickyNoteTextarea.addEventListener('input', function() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(saveNote, 5000);
+        });
+        
+        // Manual save button
+        if (saveNoteBtn) {
+            saveNoteBtn.addEventListener('click', function() {
+                saveNote();
+            });
+        }
+    }
+    
+    function saveNote() {
+        const noteContent = stickyNoteTextarea.value;
+        
+        // Send note content to server
+        fetch('/save-note', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: noteContent })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show brief saved notification
+                saveNoteBtn.textContent = 'Saved!';
+                setTimeout(() => {
+                    saveNoteBtn.textContent = 'Save';
+                }, 2000);
+            }
+        })
+        .catch(error => {
+            console.error('Error saving note:', error);
+        });
+    }
+});
+</script>
 {% endblock %}

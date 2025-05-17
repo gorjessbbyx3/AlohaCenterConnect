@@ -418,6 +418,24 @@ def dashboard():
     # Format current date for display using spiritual language
     current_date = datetime.now().strftime("%B %d, %Y")
     
+    # Get sticky note content for the current user
+    sticky_note_content = ""
+    if hasattr(current_user, 'preferences') and current_user.preferences:
+        if isinstance(current_user.preferences, dict) and 'sticky_note' in current_user.preferences:
+            sticky_note_content = current_user.preferences.get('sticky_note', '')
+    
+    # Calculate metrics for dashboard
+    appointments_today = len(today_appointments)
+    clients_booked = len(set([appt.client_id for appt in upcoming_appointments])) if upcoming_appointments else 0
+    revenue_percentage = 75  # Example: 75% of monthly goal
+    daily_revenue = 450.00  # Example daily revenue
+    
+    # Calculate financial summary metrics
+    monthly_revenue = 8750.00  # Example monthly revenue
+    monthly_appointments = 48  # Example monthly appointments count
+    monthly_new_clients = 12  # Example new clients this month
+    grant_funding = 25000.00  # Example available grant funding
+    
     return render_template(
         'dashboard.html',
         upcoming_appointments=upcoming_appointments,
@@ -427,7 +445,16 @@ def dashboard():
         today_appointments=today_appointments,
         services=services,
         packages=packages,
-        current_date=current_date
+        current_date=current_date,
+        sticky_note_content=sticky_note_content,
+        appointments_today=appointments_today,
+        clients_booked=clients_booked,
+        revenue_percentage=revenue_percentage,
+        daily_revenue=daily_revenue,
+        monthly_revenue=monthly_revenue,
+        monthly_appointments=monthly_appointments,
+        monthly_new_clients=monthly_new_clients,
+        grant_funding=grant_funding
     )
 
 # Appointment routes
