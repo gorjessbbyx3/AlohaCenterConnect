@@ -126,6 +126,55 @@
         margin-right: 5px;
         border-radius: 3px;
     }
+    
+    /* Toast notification styling */
+    .notification-toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        max-width: 350px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        border-left: 4px solid;
+        border-radius: 4px;
+        padding: 15px;
+        animation: slide-in 0.5s ease-out;
+    }
+    
+    .notification-toast.alert-success {
+        border-left-color: #28a745;
+    }
+    
+    .notification-toast.alert-danger {
+        border-left-color: #dc3545;
+    }
+    
+    .notification-toast p {
+        margin: 8px 0 0;
+        font-size: 0.9rem;
+    }
+    
+    .notification-toast .btn-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+    }
+    
+    .notification-toast.fade-out {
+        opacity: 0;
+        transition: opacity 0.5s ease-out;
+    }
+    
+    @keyframes slide-in {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -170,6 +219,9 @@
                         <li><a class="dropdown-item view-type-option" href="#" data-view-type="list">List View</a></li>
                     </ul>
                 </div>
+                <button class="btn btn-sm btn-info me-2" id="send-reminders-btn">
+                    <i class="fas fa-bell"></i> Send Reminders
+                </button>
                 <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#new-appointment-modal">
                     <i class="fas fa-plus"></i> New Appointment
                 </button>

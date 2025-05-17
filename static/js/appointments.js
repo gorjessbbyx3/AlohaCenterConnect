@@ -12,6 +12,9 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Set up filtering
     setupFilterButtons();
+    
+    // Set up send reminders button
+    setupSendRemindersButton();
 });
 
 function setupAppointmentDetailsModal() {
@@ -164,4 +167,87 @@ function setupFilterButtons() {
             }
         });
     });
+}
+
+function setupSendRemindersButton() {
+    const sendRemindersBtn = document.getElementById('send-reminders-btn');
+    if (sendRemindersBtn) {
+        sendRemindersBtn.addEventListener('click', function() {
+            // Disable the button to prevent multiple clicks
+            this.disabled = true;
+            
+            // Show a loading state
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            
+            // Send AJAX request to trigger reminders
+            fetch('/appointments/send-reminders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken()
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Reset button
+                this.disabled = false;
+                this.innerHTML = originalText;
+                
+                // Show notification
+                if (data.success) {
+                    showNotification('success', 'Reminders Sent', data.message);
+                } else {
+                    showNotification('error', 'Error', data.error || 'Failed to send reminders');
+                }
+            })
+            .catch(error => {
+                console.error('Error sending reminders:', error);
+                this.disabled = false;
+                this.innerHTML = originalText;
+                showNotification('error', 'Error', 'Failed to send reminders. Check console for details.');
+            });
+        });
+    }
+}
+
+// Helper function to show notifications
+function showNotification(type, title, message) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type === 'success' ? 'success' : 'danger'} notification-toast`;
+    notification.innerHTML = `
+        <strong>${title}</strong>
+        <p>${message}</p>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    `;
+    
+    // Add to document
+    document.body.appendChild(notification);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        notification.classList.add('fade-out');
+        setTimeout(() => {
+            notification.remove();
+        }, 500);
+    }, 5000);
+}
+
+// Helper function to get CSRF token
+function getCsrfToken() {
+    const csrfCookie = document.cookie.split(';')
+        .find(cookie => cookie.trim().startsWith('csrftoken='));
+    
+    if (csrfCookie) {
+        return csrfCookie.split('=')[1];
+    }
+    
+    // Fallback: try to get from meta tag
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfMeta) {
+        return csrfMeta.getAttribute('content');
+    }
+    
+    return '';
 }
