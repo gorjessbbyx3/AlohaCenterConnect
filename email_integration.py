@@ -222,25 +222,45 @@ def generate_html_email_template(
         # Update header style with custom color
         header = header.replace('#00549e', header_color)
         
+        # Add spiritually-aligned language for Light System packages
+        spiritual_content = ""
+        if "light system" in package_name.lower() or "quantum" in package_name.lower() or "coherence" in package_name.lower() or "resonance" in package_name.lower() or "cellular" in package_name.lower():
+            spiritual_content = """
+            <div style="background-color: #f8f9fa; padding: 15px; border-left: 4px solid #00549e; margin: 15px 0;">
+                <p><em>"Your journey of energetic transformation has begun. This sacred package represents a commitment to your higher self and cellular harmony."</em></p>
+                <p>As you prepare for this multi-session energetic journey:</p>
+                <ul>
+                    <li>Consider keeping a journal of your energetic experiences between sessions</li>
+                    <li>Notice subtle shifts in your vibrational field and consciousness</li>
+                    <li>Maintain regular hydration with structured water when possible</li>
+                    <li>Practice moments of gratitude to enhance the coherent field of your sessions</li>
+                </ul>
+            </div>
+            """
+        
         content = f"""
         <div class="header">
-            <h1>Package Confirmation</h1>
+            <h1>Sacred Journey Package Confirmation</h1>
         </div>
         <div class="content">
             <p>Dear {client_name},</p>
             
-            <p>Thank you for purchasing the {package_name} with Aloha Light Center.</p>
+            <p>We are honored to confirm your commitment to the {package_name} journey with Aloha Light Center. This selected series of energy sessions has been carefully designed to support your holistic wellbeing and spiritual alignment.</p>
             
-            <h3>Package Details:</h3>
+            <h3>Energetic Journey Details:</h3>
             <p>
-                <strong>Package:</strong> {package_name}<br>
-                <strong>Price:</strong> ${package_price:.2f}<br>
-                <strong>Location:</strong> Aloha Light Center
+                <strong>Sacred Package:</strong> {package_name}<br>
+                <strong>Energy Exchange:</strong> ${package_price:.2f}<br>
+                <strong>Sacred Space:</strong> Aloha Light Center
             </p>
             
+            {spiritual_content}
             {extra_content}
             
-            <p>If you have any questions about your package, please contact us at 808-555-1234.</p>
+            <p>If you have questions about your sacred journey package, please connect with us at 808-555-1234 to align your energetic intentions with our healing practices.</p>
+            
+            <p>In Light and Harmony,<br>
+            The Aloha Light Center Team</p>
         </div>
         """
     
@@ -253,15 +273,29 @@ def generate_html_email_template(
         if not isinstance(payment_date, str):
             payment_date = format_datetime(payment_date)
         
-        # Base content
+        # Add spiritually-aligned language for Light System payments
+        spiritual_content = ""
+        if service_name and ("light system" in service_name.lower() or "quantum" in service_name.lower() or 
+                           "coherence" in service_name.lower() or "resonance" in service_name.lower() or 
+                           "cellular" in service_name.lower()):
+            spiritual_content = """
+            <div style="background-color: #f8f9fa; padding: 15px; border-left: 4px solid #00549e; margin: 15px 0;">
+                <p><em>"Energy exchanges create balance in the universe. Your contribution supports the continuation of sacred healing work and maintains the harmony of giving and receiving."</em></p>
+                <p>We honor your investment in your spiritual wellbeing and growth.</p>
+            </div>
+            """
+        
+        # Base content with spiritually-aligned language
         content = f"""
         <div class="header">
-            <h1>Payment Confirmation</h1>
+            <h1>Sacred Energy Exchange Confirmation</h1>
         </div>
         <div class="content">
             <p>Dear {client_name},</p>
             
-            <p>Thank you for your payment of ${amount:.2f} received on {payment_date}.</p>
+            <p>We gratefully acknowledge your energy exchange of ${amount:.2f} received in the sacred cycle of giving and receiving on {payment_date}.</p>
+            
+            {spiritual_content}
         """
         
         # Customize based on service/package if provided

@@ -32,8 +32,39 @@ def generate_gift_card_code(length=8):
             return code
 
 def send_notification(notification_type, title, message, related_id=None):
-    """Create and send a notification to all users."""
+    """Create and send a notification to all users with spiritually-aligned language."""
     from models import User
+    
+    # Transform notification language to align with TLS spiritual principles
+    spiritual_title = title
+    spiritual_message = message
+    
+    # Apply spiritual language transformations based on notification type
+    if notification_type == "appointment":
+        spiritual_title = title.replace("Appointment", "Sacred Session")
+        spiritual_title = spiritual_title.replace("booked", "aligned")
+        spiritual_title = spiritual_title.replace("scheduled", "harmonized")
+        spiritual_title = spiritual_title.replace("canceled", "realigned")
+        
+        spiritual_message = message.replace("appointment", "energy alignment session")
+        spiritual_message = spiritual_message.replace("booked", "energetically scheduled")
+        spiritual_message = spiritual_message.replace("scheduled", "cosmically aligned")
+    
+    elif notification_type == "client":
+        spiritual_title = title.replace("Client", "Energy Seeker")
+        spiritual_title = spiritual_title.replace("added", "welcomed to our spiritual community")
+        spiritual_title = spiritual_title.replace("updated", "energetically refreshed")
+        
+        spiritual_message = message.replace("client", "light seeker")
+        spiritual_message = message.replace("added", "joined our spiritual community")
+        spiritual_message = message.replace("updated", "had their energy profile refreshed")
+    
+    elif notification_type == "payment":
+        spiritual_title = title.replace("Payment", "Energy Exchange")
+        spiritual_title = spiritual_title.replace("received", "balanced")
+        
+        spiritual_message = message.replace("paid", "exchanged energy valued at")
+        spiritual_message = spiritual_message.replace("payment", "energetic exchange")
     
     # Get all users
     users = User.query.all()
@@ -41,8 +72,8 @@ def send_notification(notification_type, title, message, related_id=None):
     for user in users:
         notification = Notification(
             user_id=user.id,
-            title=title,
-            message=message,
+            title=spiritual_title,
+            message=spiritual_message,
             notification_type=notification_type,
             related_id=related_id
         )
@@ -51,9 +82,10 @@ def send_notification(notification_type, title, message, related_id=None):
     
     try:
         db.session.commit()
+        app.logger.info(f"Spiritual notification sent: {spiritual_title}")
     except Exception as e:
         db.session.rollback()
-        app.logger.error(f"Error creating notification: {str(e)}")
+        app.logger.error(f"Error creating spiritual notification: {str(e)}")
 
 def get_unread_notifications_count():
     """Get the count of unread notifications for the current user."""
