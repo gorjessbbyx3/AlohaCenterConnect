@@ -325,6 +325,25 @@ def logout():
     logout_user()
     return redirect(url_for('login'))
 
+# Feedback route
+@app.route('/feedback')
+@login_required
+def feedback():
+    """
+    Render client feedback page
+    """
+    return render_template('feedback.html')
+
+# Staff route
+@app.route('/staff')
+@login_required
+def staff():
+    """
+    Render staff management page
+    """
+    staff_list = User.query.all()
+    return render_template('staff.html', staff=staff_list)
+
 # Reports route
 @app.route('/reports')
 @login_required
