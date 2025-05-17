@@ -303,6 +303,36 @@
             <span class="entity-badge llc">Aloha Center LLC</span>
             <span class="entity-badge foundation">Frequency Foundation</span>
         </div>
+        
+        <!-- Quick Actions Toolbar -->
+        <div class="quick-actions mt-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card shadow-sm">
+                        <div class="card-body p-3">
+                            <h6 class="card-title mb-3">Quick Actions</h6>
+                            <div class="btn-group d-flex flex-wrap">
+                                <a href="{{ url_for('new_appointment') }}" class="btn btn-sm btn-outline-primary m-1">
+                                    <i class="fas fa-calendar-plus mr-1"></i> New Appointment
+                                </a>
+                                <a href="{{ url_for('new_client') }}" class="btn btn-sm btn-outline-success m-1">
+                                    <i class="fas fa-user-plus mr-1"></i> New Client
+                                </a>
+                                <a href="{{ url_for('pos') }}" class="btn btn-sm btn-outline-info m-1">
+                                    <i class="fas fa-cash-register mr-1"></i> POS
+                                </a>
+                                <a href="{{ url_for('reports') }}" class="btn btn-sm btn-outline-secondary m-1">
+                                    <i class="fas fa-chart-bar mr-1"></i> Reports
+                                </a>
+                                <a href="{{ url_for('light_system') }}" class="btn btn-sm btn-outline-dark m-1">
+                                    <i class="fas fa-book mr-1"></i> TLS Handbook
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="dashboard-metrics">
@@ -559,8 +589,134 @@
                 <a href="{{ url_for('grants') }}" class="dashboard-tile-link">View Foundation Programs &rarr;</a>
             </div>
         </div>
+        <!-- Staff Performance Section -->
+        <div class="dashboard-tile">
+            <div class="dashboard-tile-header">
+                <h3 class="dashboard-tile-title">Staff Performance</h3>
+                <i class="fas fa-users dashboard-tile-icon"></i>
+            </div>
+            <div class="dashboard-tile-content">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Staff Member</th>
+                                <th>Appointments</th>
+                                <th>Revenue</th>
+                                <th>Client Rating</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if staff_performance %}
+                                {% for staff in staff_performance %}
+                                <tr>
+                                    <td>{{ staff.name }}</td>
+                                    <td>{{ staff.appointments }}</td>
+                                    <td>${{ staff.revenue }}</td>
+                                    <td>
+                                        <div class="star-rating">
+                                            {% for i in range(5) %}
+                                                {% if i < staff.rating|int %}
+                                                <i class="fas fa-star text-warning"></i>
+                                                {% elif i < staff.rating and i+1 > staff.rating %}
+                                                <i class="fas fa-star-half-alt text-warning"></i>
+                                                {% else %}
+                                                <i class="far fa-star text-muted"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if staff.status == 'online' %}
+                                        <span class="badge badge-success">Available</span>
+                                        {% elif staff.status == 'busy' %}
+                                        <span class="badge badge-warning">With Client</span>
+                                        {% else %}
+                                        <span class="badge badge-secondary">Offline</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">No staff performance data available</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="dashboard-tile-footer">
+                <a href="{{ url_for('staff') }}" class="dashboard-tile-link">View Staff Management &rarr;</a>
+            </div>
+        </div>
+        
+        <!-- Customer Feedback Section -->
+        <div class="dashboard-tile">
+            <div class="dashboard-tile-header">
+                <h3 class="dashboard-tile-title">Recent Client Feedback</h3>
+                <i class="fas fa-comment-alt dashboard-tile-icon"></i>
+            </div>
+            <div class="dashboard-tile-content">
+                {% if client_feedback %}
+                    {% for feedback in client_feedback %}
+                    <div class="feedback-item border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="font-weight-bold">{{ feedback.client_name }}</div>
+                            <div class="small text-muted">{{ feedback.date }}</div>
+                        </div>
+                        <div class="star-rating mb-2">
+                            {% for i in range(5) %}
+                                {% if i < feedback.rating %}
+                                <i class="fas fa-star text-warning"></i>
+                                {% else %}
+                                <i class="far fa-star text-muted"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <p class="text-muted mb-0">{{ feedback.comment }}</p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted text-center py-3">No client feedback available</p>
+                {% endif %}
+            </div>
+            <div class="dashboard-tile-footer">
+                <a href="{{ url_for('feedback') }}" class="dashboard-tile-link">View All Feedback &rarr;</a>
+            </div>
+        </div>
     </div>
 </div>
+
+<!-- Add popup for stripe integration notification -->
+<div class="modal fade" id="stripeIntegrationModal" tabindex="-1" role="dialog" aria-labelledby="stripeIntegrationModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="stripeIntegrationModalLabel">Payment Processing Enabled</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>Stripe payment processing has been successfully integrated. You can now process credit card payments for services and packages.</p>
+                <p>Your account dashboard is available at <a href="https://dashboard.stripe.com" target="_blank">dashboard.stripe.com</a>.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-dismiss="modal">Got it!</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if stripe_enabled %}
+<script>
+    $(document).ready(function() {
+        $('#stripeIntegrationModal').modal('show');
+    });
+</script>
+{% endif %}
 {% endblock %}
 
 {% block additional_js %}
