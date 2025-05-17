@@ -1,0 +1,1402 @@
+{% extends 'base.html' %}
+
+{% block title %}Grant Management - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    /* Grants Dashboard Styling */
+    .grants-dashboard {
+        padding: 30px 0;
+    }
+    
+    .grant-summary-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .summary-card {
+        background-color: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .summary-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .summary-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 5px;
+    }
+    
+    .summary-card.active::before {
+        background: linear-gradient(90deg, #4CAF50, #8BC34A);
+    }
+    
+    .summary-card.pending::before {
+        background: linear-gradient(90deg, #FFC107, #FFEB3B);
+    }
+    
+    .summary-card.completed::before {
+        background: linear-gradient(90deg, #3F51B5, #2196F3);
+    }
+    
+    .summary-card.upcoming::before {
+        background: linear-gradient(90deg, #9C27B0, #E91E63);
+    }
+    
+    .summary-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #333;
+        margin: 10px 0;
+    }
+    
+    .summary-label {
+        color: #666;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+    
+    .grant-filters {
+        background-color: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+    }
+    
+    .grant-filters .form-group {
+        margin-bottom: 0;
+    }
+    
+    .grant-card {
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .grant-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .grant-card-header {
+        position: relative;
+        padding: 20px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .grant-card.active .grant-card-header {
+        background-color: rgba(76, 175, 80, 0.1);
+    }
+    
+    .grant-card.pending .grant-card-header {
+        background-color: rgba(255, 193, 7, 0.1);
+    }
+    
+    .grant-card.completed .grant-card-header {
+        background-color: rgba(33, 150, 243, 0.1);
+    }
+    
+    .grant-card.upcoming .grant-card-header {
+        background-color: rgba(156, 39, 176, 0.1);
+    }
+    
+    .grant-status {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        padding: 5px 12px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    
+    .grant-status.active {
+        background-color: #E8F5E9;
+        color: #4CAF50;
+    }
+    
+    .grant-status.pending {
+        background-color: #FFF8E1;
+        color: #FFC107;
+    }
+    
+    .grant-status.completed {
+        background-color: #E3F2FD;
+        color: #2196F3;
+    }
+    
+    .grant-status.upcoming {
+        background-color: #F3E5F5;
+        color: #9C27B0;
+    }
+    
+    .grant-name {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-right: 100px; /* Make room for the status badge */
+        margin-bottom: 10px;
+    }
+    
+    .grant-grantor {
+        color: #666;
+        font-size: 0.9rem;
+    }
+    
+    .grant-card-body {
+        padding: 20px;
+    }
+    
+    .grant-amount {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 15px;
+    }
+    
+    .grant-dates {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 15px;
+    }
+    
+    .grant-date {
+        text-align: center;
+        flex: 1;
+    }
+    
+    .grant-date-label {
+        font-size: 0.8rem;
+        color: #666;
+        margin-bottom: 5px;
+    }
+    
+    .grant-date-value {
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    
+    .grant-progress {
+        margin-bottom: 15px;
+    }
+    
+    .grant-progress-label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 5px;
+        font-size: 0.8rem;
+    }
+    
+    .progress {
+        height: 10px;
+        border-radius: 5px;
+    }
+    
+    .grant-card-footer {
+        padding: 15px 20px;
+        border-top: 1px solid #f0f0f0;
+        background-color: #f9f9f9;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .grant-card-actions {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .grant-card-report span {
+        font-size: 0.8rem;
+        color: #666;
+    }
+    
+    .grant-create-card {
+        background-color: #f9f9f9;
+        border: 2px dashed #ddd;
+        border-radius: 10px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 40px 20px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .grant-create-card:hover {
+        background-color: #f0f0f0;
+        border-color: #aaa;
+    }
+    
+    .grant-create-icon {
+        font-size: 3rem;
+        color: #aaa;
+        margin-bottom: 20px;
+    }
+    
+    .grant-create-text {
+        color: #666;
+        font-weight: 500;
+        text-align: center;
+    }
+    
+    /* Grant charts section */
+    .grant-charts {
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin-top: 20px;
+    }
+    
+    /* Grant Calendar */
+    .grant-calendar {
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .calendar-container {
+        margin-top: 20px;
+        height: 400px;
+    }
+    
+    .calendar-event {
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 0.8rem;
+        margin-bottom: 5px;
+    }
+    
+    .calendar-event.deadline {
+        background-color: #FFEBEE;
+        color: #F44336;
+    }
+    
+    .calendar-event.reporting {
+        background-color: #E8F5E9;
+        color: #4CAF50;
+    }
+    
+    .calendar-event.milestone {
+        background-color: #E3F2FD;
+        color: #2196F3;
+    }
+    
+    /* Grant Form Modal */
+    .modal-header.grant-modal-header {
+        background-color: #F3F4F6;
+        border-bottom: none;
+        padding: 20px 30px;
+    }
+    
+    .grant-form-section {
+        margin-bottom: 25px;
+    }
+    
+    .grant-form-section-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+        color: #333;
+    }
+    
+    /* Grant report preview */
+    .report-preview {
+        padding: 20px;
+        background-color: #f9f9f9;
+        border-radius: 10px;
+        margin-top: 20px;
+    }
+    
+    .report-preview-header {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    
+    .report-preview-logo {
+        max-width: 150px;
+        margin-bottom: 15px;
+    }
+    
+    .report-preview-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+    
+    .report-preview-subtitle {
+        font-size: 0.9rem;
+        color: #666;
+    }
+    
+    .report-preview-section {
+        margin-bottom: 20px;
+    }
+    
+    .report-preview-section-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 10px;
+        padding-bottom: 5px;
+        border-bottom: 1px solid #ddd;
+    }
+    
+    /* Animations */
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    
+    @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+    
+    .animate-fade-in {
+        animation: fadeIn 0.5s ease-out forwards;
+    }
+    
+    .animate-slide-up {
+        animation: slideUp 0.5s ease-out forwards;
+    }
+    
+    .staggered-animation {
+        opacity: 0;
+    }
+    
+    /* Media queries */
+    @media (max-width: 768px) {
+        .grant-summary-cards {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        }
+        
+        .summary-value {
+            font-size: 2rem;
+        }
+        
+        .grant-dates {
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .grant-date {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .grant-date-label {
+            margin-bottom: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container grants-dashboard">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-5 fw-bold">Grant Management</h1>
+            <p class="text-muted">Track, manage, and report on all your grants in one place</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newGrantModal">
+                <i class="fas fa-plus-circle me-2"></i>New Grant
+            </button>
+            <button class="btn btn-outline-secondary ms-2" data-bs-toggle="modal" data-bs-target="#reportingModal">
+                <i class="fas fa-file-alt me-2"></i>Generate Report
+            </button>
+        </div>
+    </div>
+    
+    <!-- Summary Cards -->
+    <div class="grant-summary-cards animate-fade-in">
+        <div class="summary-card active">
+            <div class="summary-icon">
+                <i class="fas fa-seedling fa-2x text-success mb-3"></i>
+            </div>
+            <div class="summary-value">{{ active_count }}</div>
+            <div class="summary-label">Active Grants</div>
+        </div>
+        
+        <div class="summary-card pending">
+            <div class="summary-icon">
+                <i class="fas fa-hourglass-half fa-2x text-warning mb-3"></i>
+            </div>
+            <div class="summary-value">{{ pending_count }}</div>
+            <div class="summary-label">Pending Grants</div>
+        </div>
+        
+        <div class="summary-card completed">
+            <div class="summary-icon">
+                <i class="fas fa-check-circle fa-2x text-primary mb-3"></i>
+            </div>
+            <div class="summary-value">{{ completed_count }}</div>
+            <div class="summary-label">Completed Grants</div>
+        </div>
+        
+        <div class="summary-card upcoming">
+            <div class="summary-icon">
+                <i class="fas fa-calendar-alt fa-2x text-purple mb-3"></i>
+            </div>
+            <div class="summary-value">{{ upcoming_count }}</div>
+            <div class="summary-label">Upcoming Grants</div>
+        </div>
+        
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fas fa-dollar-sign fa-2x text-info mb-3"></i>
+            </div>
+            <div class="summary-value">${{ total_funding|format_currency }}</div>
+            <div class="summary-label">Total Funding</div>
+        </div>
+    </div>
+    
+    <!-- Filters Section -->
+    <div class="grant-filters animate-fade-in">
+        <div class="row">
+            <div class="col-md-4 mb-3 mb-md-0">
+                <div class="form-group">
+                    <label for="status-filter" class="form-label">Filter by Status</label>
+                    <select class="form-select" id="status-filter">
+                        <option value="all">All Grants</option>
+                        <option value="active">Active</option>
+                        <option value="pending">Pending</option>
+                        <option value="completed">Completed</option>
+                        <option value="upcoming">Upcoming</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="col-md-8">
+                <div class="form-group">
+                    <label for="grant-search" class="form-label">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" id="grant-search" placeholder="Search by name, grantor, or description...">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-3" id="date-filter-container" style="display: none;">
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label for="start-date-filter" class="form-label">Start Date</label>
+                    <input type="date" class="form-control" id="start-date-filter">
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label for="end-date-filter" class="form-label">End Date</label>
+                    <input type="date" class="form-control" id="end-date-filter">
+                </div>
+            </div>
+            
+            <div class="col-md-4 d-flex align-items-end">
+                <button class="btn btn-outline-primary w-100" id="apply-date-filter">
+                    <i class="fas fa-filter me-2"></i>Apply Filter
+                </button>
+            </div>
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-12 text-end">
+                <button class="btn btn-link btn-sm" id="toggle-date-filter">
+                    <i class="fas fa-calendar me-1"></i>Date Filter
+                </button>
+                <button class="btn btn-link btn-sm" id="reset-all-filters">
+                    <i class="fas fa-undo me-1"></i>Reset All
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Grants List -->
+    <div class="row" id="grants-container">
+        {% if grants %}
+            {% for grant in grants %}
+                {% set time_percentage = ((now - grant.start_date).days / (grant.end_date - grant.start_date).days * 100)|int if (grant.end_date - grant.start_date).days > 0 else 0 %}
+                {% set time_percentage = min(time_percentage, 100) %}
+                
+                {% if grant.status == 'active' %}
+                    {% set status_class = 'active' %}
+                {% elif grant.status == 'pending' %}
+                    {% set status_class = 'pending' %}
+                {% elif grant.status == 'completed' %}
+                    {% set status_class = 'completed' %}
+                {% else %}
+                    {% set status_class = 'upcoming' %}
+                {% endif %}
+                
+                <div class="col-md-6 staggered-animation grant-card-container" data-status="{{ grant.status }}">
+                    <div class="grant-card {{ status_class }}">
+                        <div class="grant-card-header">
+                            <div class="grant-status {{ status_class }}">
+                                {{ grant.status|title }}
+                            </div>
+                            <h3 class="grant-name">{{ grant.name }}</h3>
+                            <div class="grant-grantor">
+                                <i class="fas fa-building me-1"></i> {{ grant.grantor }}
+                            </div>
+                        </div>
+                        
+                        <div class="grant-card-body">
+                            <div class="grant-amount">
+                                <i class="fas fa-dollar-sign me-1 text-success"></i> {{ grant.amount|format_currency }}
+                            </div>
+                            
+                            <div class="grant-dates">
+                                <div class="grant-date">
+                                    <div class="grant-date-label">START DATE</div>
+                                    <div class="grant-date-value">{{ grant.start_date.strftime('%b %d, %Y') }}</div>
+                                </div>
+                                
+                                <div class="grant-date">
+                                    <div class="grant-date-label">END DATE</div>
+                                    <div class="grant-date-value">{{ grant.end_date.strftime('%b %d, %Y') }}</div>
+                                </div>
+                                
+                                <div class="grant-date">
+                                    <div class="grant-date-label">DURATION</div>
+                                    <div class="grant-date-value">{{ (grant.end_date - grant.start_date).days }} days</div>
+                                </div>
+                            </div>
+                            
+                            <div class="grant-progress">
+                                <div class="grant-progress-label">
+                                    <span>Timeline Progress</span>
+                                    <span>{{ time_percentage }}%</span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar bg-info" role="progressbar" style="width: {{ time_percentage }}%" aria-valuenow="{{ time_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                            
+                            {% if grant.goals %}
+                                {% set goal_completed = grant.goals|selectattr('is_completed', 'eq', true)|list|length %}
+                                {% set goal_percentage = (goal_completed / grant.goals|length * 100)|int %}
+                                
+                                <div class="grant-progress">
+                                    <div class="grant-progress-label">
+                                        <span>Goal Completion</span>
+                                        <span>{{ goal_percentage }}%</span>
+                                    </div>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ goal_percentage }}%" aria-valuenow="{{ goal_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                            
+                            <p class="text-muted mt-3 mb-0">
+                                {{ grant.description|truncate(150) }}
+                            </p>
+                        </div>
+                        
+                        <div class="grant-card-footer">
+                            <div class="grant-card-report">
+                                <span>
+                                    {% set next_report = grant.next_report_date %}
+                                    {% if next_report %}
+                                        <i class="fas fa-file-alt me-1"></i> Next report: {{ next_report.strftime('%b %d, %Y') }}
+                                    {% else %}
+                                        <i class="fas fa-check-circle me-1"></i> No pending reports
+                                    {% endif %}
+                                </span>
+                            </div>
+                            
+                            <div class="grant-card-actions">
+                                <a href="{{ url_for('grant_details', grant_id=grant.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye me-1"></i> Details
+                                </a>
+                                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editGrantModal" data-grant-id="{{ grant.id }}">
+                                    <i class="fas fa-edit me-1"></i> Edit
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <!-- New Grant Card -->
+        <div class="col-md-6 staggered-animation">
+            <div class="grant-create-card" data-bs-toggle="modal" data-bs-target="#newGrantModal">
+                <div class="grant-create-icon">
+                    <i class="fas fa-plus-circle"></i>
+                </div>
+                <div class="grant-create-text">
+                    <h4>Add New Grant</h4>
+                    <p class="text-muted">Start tracking a new grant application or award</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Grant Charts Section -->
+    <div class="grant-charts animate-fade-in">
+        <div class="row">
+            <div class="col-12">
+                <h3 class="mb-4">Grant Analytics</h3>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <h5 class="mb-3">Funding by Status</h5>
+                <div class="chart-container">
+                    <canvas id="fundingByStatusChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <h5 class="mb-3">Timeline Visualization</h5>
+                <div class="chart-container">
+                    <canvas id="grantTimelineChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <h5 class="mb-3">Funding by Grantor</h5>
+                <div class="chart-container">
+                    <canvas id="fundingByGrantorChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <h5 class="mb-3">Goal Achievement Rate</h5>
+                <div class="chart-container">
+                    <canvas id="goalAchievementChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Grant Calendar Section -->
+    <div class="grant-calendar animate-fade-in">
+        <div class="row">
+            <div class="col-md-8">
+                <h3 class="mb-4">Grant Calendar</h3>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-secondary" id="month-view-btn">Month</button>
+                    <button type="button" class="btn btn-outline-secondary active" id="week-view-btn">Week</button>
+                    <button type="button" class="btn btn-outline-secondary" id="list-view-btn">List</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="calendar-container">
+            <div id="grantCalendar"></div>
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-12">
+                <div class="d-flex flex-wrap gap-3">
+                    <div class="calendar-legend-item">
+                        <span class="calendar-event deadline d-inline-block">&nbsp;</span>
+                        <span class="ms-2">Deadlines</span>
+                    </div>
+                    <div class="calendar-legend-item">
+                        <span class="calendar-event reporting d-inline-block">&nbsp;</span>
+                        <span class="ms-2">Reporting</span>
+                    </div>
+                    <div class="calendar-legend-item">
+                        <span class="calendar-event milestone d-inline-block">&nbsp;</span>
+                        <span class="ms-2">Milestones</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Grant Modal -->
+<div class="modal fade" id="newGrantModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header grant-modal-header">
+                <h5 class="modal-title">Add New Grant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newGrantForm" action="{{ url_for('add_grant') }}" method="POST">
+                    <div class="grant-form-section">
+                        <h6 class="grant-form-section-title">Basic Information</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-name" class="form-label">Grant Name</label>
+                                <input type="text" class="form-control" id="grant-name" name="name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-grantor" class="form-label">Grantor Organization</label>
+                                <input type="text" class="form-control" id="grant-grantor" name="grantor" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-amount" class="form-label">Amount ($)</label>
+                                <input type="number" class="form-control" id="grant-amount" name="amount" step="0.01" min="0" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-status" class="form-label">Status</label>
+                                <select class="form-select" id="grant-status" name="status" required>
+                                    <option value="active">Active</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="upcoming">Upcoming</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grant-form-section">
+                        <h6 class="grant-form-section-title">Timeline</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-start-date" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="grant-start-date" name="start_date" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-end-date" class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="grant-end-date" name="end_date" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-next-report" class="form-label">Next Report Due (optional)</label>
+                                <input type="date" class="form-control" id="grant-next-report" name="next_report_date">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-reporting-frequency" class="form-label">Reporting Frequency</label>
+                                <select class="form-select" id="grant-reporting-frequency" name="reporting_frequency">
+                                    <option value="">Select frequency</option>
+                                    <option value="monthly">Monthly</option>
+                                    <option value="quarterly">Quarterly</option>
+                                    <option value="semi-annual">Semi-Annual</option>
+                                    <option value="annual">Annual</option>
+                                    <option value="custom">Custom</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grant-form-section">
+                        <h6 class="grant-form-section-title">Details</h6>
+                        <div class="mb-3">
+                            <label for="grant-description" class="form-label">Description</label>
+                            <textarea class="form-control" id="grant-description" name="description" rows="4" required></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="grant-requirements" class="form-label">Requirements (optional)</label>
+                            <textarea class="form-control" id="grant-requirements" name="requirements" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="grant-restrictions" class="form-label">Restrictions (optional)</label>
+                            <textarea class="form-control" id="grant-restrictions" name="restrictions" rows="3"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="grant-form-section">
+                        <h6 class="grant-form-section-title">Contact Information</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-contact-name" class="form-label">Contact Name</label>
+                                <input type="text" class="form-control" id="grant-contact-name" name="contact_name">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-contact-email" class="form-label">Contact Email</label>
+                                <input type="email" class="form-control" id="grant-contact-email" name="contact_email">
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-contact-phone" class="form-label">Contact Phone</label>
+                                <input type="tel" class="form-control" id="grant-contact-phone" name="contact_phone">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="grant-contact-notes" class="form-label">Notes</label>
+                                <input type="text" class="form-control" id="grant-contact-notes" name="contact_notes">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="newGrantForm" class="btn btn-primary">Save Grant</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Grant Modal -->
+<div class="modal fade" id="editGrantModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header grant-modal-header">
+                <h5 class="modal-title">Edit Grant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editGrantForm" action="{{ url_for('update_grant') }}" method="POST">
+                    <input type="hidden" id="edit-grant-id" name="grant_id">
+                    <!-- Same form fields as new grant modal -->
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="editGrantForm" class="btn btn-primary">Update Grant</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reporting Modal -->
+<div class="modal fade" id="reportingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header grant-modal-header">
+                <h5 class="modal-title">Generate Grant Report</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="reportingForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="report-grant" class="form-label">Select Grant</label>
+                            <select class="form-select" id="report-grant" name="grant_id">
+                                <option value="all">All Grants</option>
+                                {% for grant in grants %}
+                                    <option value="{{ grant.id }}">{{ grant.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="report-type" class="form-label">Report Type</label>
+                            <select class="form-select" id="report-type" name="report_type">
+                                <option value="summary">Summary Report</option>
+                                <option value="detailed">Detailed Report</option>
+                                <option value="financial">Financial Report</option>
+                                <option value="impact">Impact Report</option>
+                                <option value="custom">Custom Report</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="report-start-date" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="report-start-date" name="start_date">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="report-end-date" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="report-end-date" name="end_date">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Include Sections</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="overview" id="include-overview" name="sections[]" checked>
+                            <label class="form-check-label" for="include-overview">
+                                Overview
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="goals" id="include-goals" name="sections[]" checked>
+                            <label class="form-check-label" for="include-goals">
+                                Goals & Accomplishments
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="finances" id="include-finances" name="sections[]" checked>
+                            <label class="form-check-label" for="include-finances">
+                                Financial Summary
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="testimonials" id="include-testimonials" name="sections[]">
+                            <label class="form-check-label" for="include-testimonials">
+                                Client Testimonials
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="attachments" id="include-attachments" name="sections[]">
+                            <label class="form-check-label" for="include-attachments">
+                                Supporting Documents
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="report-format" class="form-label">Export Format</label>
+                        <select class="form-select" id="report-format" name="format">
+                            <option value="pdf">PDF</option>
+                            <option value="excel">Excel</option>
+                            <option value="word">Word</option>
+                        </select>
+                    </div>
+                </form>
+                
+                <!-- Report Preview -->
+                <div class="report-preview">
+                    <div class="report-preview-header">
+                        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="Logo" class="report-preview-logo">
+                        <h3 class="report-preview-title">Grant Summary Report</h3>
+                        <p class="report-preview-subtitle">Generated on {{ now.strftime('%B %d, %Y') }}</p>
+                    </div>
+                    
+                    <div class="report-preview-section">
+                        <h4 class="report-preview-section-title">Overview</h4>
+                        <p>This report provides a summary of grant activities, accomplishments, and financial information for the selected timeframe.</p>
+                    </div>
+                    
+                    <div class="report-preview-section">
+                        <h4 class="report-preview-section-title">Goals & Accomplishments</h4>
+                        <p>Summary of key goals and accomplishments achieved during the reporting period.</p>
+                    </div>
+                    
+                    <div class="report-preview-section">
+                        <h4 class="report-preview-section-title">Financial Summary</h4>
+                        <p>Overview of grant funds received, expenses incurred, and remaining balance.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="generate-report-btn" class="btn btn-primary">Generate Report</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.2/main.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.2/main.min.css" rel="stylesheet">
+<script src="{{ url_for('static', filename='js/grants.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize animations
+    initializeAnimations();
+    
+    // Initialize grant filters
+    initializeGrantFilters();
+    
+    // Initialize grant charts
+    initializeGrantCharts();
+    
+    // Initialize grant calendar
+    initializeGrantCalendar();
+    
+    // Initialize modals
+    initializeGrantModals();
+});
+
+// Initialize staggered animations
+function initializeAnimations() {
+    const cardContainers = document.querySelectorAll('.staggered-animation');
+    cardContainers.forEach((card, index) => {
+        setTimeout(() => {
+            card.classList.add('animate-slide-up');
+        }, 100 * index);
+    });
+}
+
+// Initialize grant filters
+function initializeGrantFilters() {
+    const statusFilter = document.getElementById('status-filter');
+    const searchInput = document.getElementById('grant-search');
+    const toggleDateFilter = document.getElementById('toggle-date-filter');
+    const dateFilterContainer = document.getElementById('date-filter-container');
+    const resetFilters = document.getElementById('reset-all-filters');
+    
+    // Status filter
+    if (statusFilter) {
+        statusFilter.addEventListener('change', function() {
+            filterGrants();
+        });
+    }
+    
+    // Search filter
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            filterGrants();
+        });
+    }
+    
+    // Toggle date filter
+    if (toggleDateFilter && dateFilterContainer) {
+        toggleDateFilter.addEventListener('click', function() {
+            if (dateFilterContainer.style.display === 'none') {
+                dateFilterContainer.style.display = 'flex';
+                toggleDateFilter.innerHTML = '<i class="fas fa-calendar-minus me-1"></i>Hide Date Filter';
+            } else {
+                dateFilterContainer.style.display = 'none';
+                toggleDateFilter.innerHTML = '<i class="fas fa-calendar me-1"></i>Date Filter';
+            }
+        });
+    }
+    
+    // Reset filters
+    if (resetFilters) {
+        resetFilters.addEventListener('click', function() {
+            if (statusFilter) statusFilter.value = 'all';
+            if (searchInput) searchInput.value = '';
+            const startDateFilter = document.getElementById('start-date-filter');
+            const endDateFilter = document.getElementById('end-date-filter');
+            if (startDateFilter) startDateFilter.value = '';
+            if (endDateFilter) endDateFilter.value = '';
+            
+            filterGrants();
+        });
+    }
+    
+    // Apply date filter
+    const applyDateFilter = document.getElementById('apply-date-filter');
+    if (applyDateFilter) {
+        applyDateFilter.addEventListener('click', function() {
+            filterGrants();
+        });
+    }
+}
+
+// Filter grants function
+function filterGrants() {
+    const statusFilter = document.getElementById('status-filter').value;
+    const searchTerm = document.getElementById('grant-search').value.toLowerCase();
+    const startDate = document.getElementById('start-date-filter').value;
+    const endDate = document.getElementById('end-date-filter').value;
+    
+    const grantCards = document.querySelectorAll('.grant-card-container');
+    
+    grantCards.forEach(card => {
+        let showCard = true;
+        
+        // Status filter
+        if (statusFilter !== 'all' && card.dataset.status !== statusFilter) {
+            showCard = false;
+        }
+        
+        // Search filter
+        if (searchTerm !== '') {
+            const grantName = card.querySelector('.grant-name').textContent.toLowerCase();
+            const grantGrantor = card.querySelector('.grant-grantor').textContent.toLowerCase();
+            const grantDescription = card.querySelector('p.text-muted').textContent.toLowerCase();
+            
+            if (!grantName.includes(searchTerm) && 
+                !grantGrantor.includes(searchTerm) && 
+                !grantDescription.includes(searchTerm)) {
+                showCard = false;
+            }
+        }
+        
+        // Date filter
+        if (startDate !== '' || endDate !== '') {
+            // Implement date filtering logic here
+            // This would require data attributes for dates on the cards
+        }
+        
+        // Show or hide card
+        card.style.display = showCard ? 'block' : 'none';
+    });
+}
+
+// Initialize grant charts
+function initializeGrantCharts() {
+    // Funding by Status Chart
+    const fundingByStatusCtx = document.getElementById('fundingByStatusChart');
+    if (fundingByStatusCtx) {
+        new Chart(fundingByStatusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Active', 'Pending', 'Completed', 'Upcoming'],
+                datasets: [{
+                    data: [
+                        {{ active_funding|default(0) }}, 
+                        {{ pending_funding|default(0) }}, 
+                        {{ completed_funding|default(0) }}, 
+                        {{ upcoming_funding|default(0) }}
+                    ],
+                    backgroundColor: [
+                        'rgba(76, 175, 80, 0.7)',
+                        'rgba(255, 193, 7, 0.7)',
+                        'rgba(33, 150, 243, 0.7)',
+                        'rgba(156, 39, 176, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(76, 175, 80, 1)',
+                        'rgba(255, 193, 7, 1)',
+                        'rgba(33, 150, 243, 1)',
+                        'rgba(156, 39, 176, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += '$' + context.raw.toLocaleString();
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Funding by Grantor Chart
+    const fundingByGrantorCtx = document.getElementById('fundingByGrantorChart');
+    if (fundingByGrantorCtx) {
+        new Chart(fundingByGrantorCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ grantor_labels|tojson }},
+                datasets: [{
+                    label: 'Grant Amount',
+                    data: {{ grantor_amounts|tojson }},
+                    backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += '$' + context.raw.toLocaleString();
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Grant Timeline Chart
+    const grantTimelineCtx = document.getElementById('grantTimelineChart');
+    if (grantTimelineCtx) {
+        // This would be a custom chart showing all grants as timeline bars
+        // For simplicity, we're using a placeholder chart here
+        new Chart(grantTimelineCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Active Grants',
+                    data: [4, 4, 5, 5, 6, 6, 6, 5, 5, 4, 4, 3],
+                    backgroundColor: 'rgba(76, 175, 80, 0.7)',
+                    borderColor: 'rgba(76, 175, 80, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Goal Achievement Chart
+    const goalAchievementCtx = document.getElementById('goalAchievementChart');
+    if (goalAchievementCtx) {
+        new Chart(goalAchievementCtx, {
+            type: 'radar',
+            data: {
+                labels: ['Community Outreach', 'Health Services', 'Education', 'Environmental', 'Infrastructure', 'Research'],
+                datasets: [{
+                    label: 'Goal Achievement',
+                    data: [85, 75, 90, 80, 70, 95],
+                    backgroundColor: 'rgba(33, 150, 243, 0.2)',
+                    borderColor: 'rgba(33, 150, 243, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(33, 150, 243, 1)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            stepSize: 20
+                        }
+                    }
+                }
+            }
+        });
+    }
+}
+
+// Initialize grant calendar
+function initializeGrantCalendar() {
+    const calendarEl = document.getElementById('grantCalendar');
+    if (calendarEl) {
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'timeGridWeek',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: ''
+            },
+            events: {{ calendar_events|tojson|default('[]') }},
+            eventClassNames: function(arg) {
+                if (arg.event.extendedProps.type === 'deadline') {
+                    return ['deadline'];
+                } else if (arg.event.extendedProps.type === 'reporting') {
+                    return ['reporting'];
+                } else if (arg.event.extendedProps.type === 'milestone') {
+                    return ['milestone'];
+                }
+                return [];
+            }
+        });
+        
+        calendar.render();
+        
+        // View buttons
+        document.getElementById('month-view-btn').addEventListener('click', function() {
+            calendar.changeView('dayGridMonth');
+            document.querySelectorAll('#grantCalendar + .btn-group .btn').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+        });
+        
+        document.getElementById('week-view-btn').addEventListener('click', function() {
+            calendar.changeView('timeGridWeek');
+            document.querySelectorAll('#grantCalendar + .btn-group .btn').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+        });
+        
+        document.getElementById('list-view-btn').addEventListener('click', function() {
+            calendar.changeView('listMonth');
+            document.querySelectorAll('#grantCalendar + .btn-group .btn').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+        });
+    }
+}
+
+// Initialize grant modals
+function initializeGrantModals() {
+    // Edit Grant Modal
+    const editGrantModal = document.getElementById('editGrantModal');
+    if (editGrantModal) {
+        editGrantModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const grantId = button.getAttribute('data-grant-id');
+            
+            // Fetch grant details and populate form
+            fetch(`/api/grants/${grantId}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('edit-grant-id').value = data.id;
+                    // Populate other form fields here
+                })
+                .catch(error => console.error('Error fetching grant details:', error));
+        });
+    }
+    
+    // Generate Report Button
+    const generateReportBtn = document.getElementById('generate-report-btn');
+    if (generateReportBtn) {
+        generateReportBtn.addEventListener('click', function() {
+            const form = document.getElementById('reportingForm');
+            const formData = new FormData(form);
+            
+            // Build query string
+            const params = new URLSearchParams();
+            for (const [key, value] of formData.entries()) {
+                params.append(key, value);
+            }
+            
+            // Redirect to report generation endpoint
+            window.location.href = `/generate-grant-report?${params.toString()}`;
+        });
+    }
+}
+</script>
+{% endblock %}
