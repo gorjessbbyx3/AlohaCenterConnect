@@ -1,0 +1,620 @@
+<!-- Impact Metrics Component -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-chart-line me-1"></i> Impact Metrics</h5>
+        <div>
+            <select class="form-select form-select-sm" id="demographics-filter" style="width: auto; display: inline-block;">
+                <option value="all">All Demographics</option>
+                <option value="youth">Youth</option>
+                <option value="seniors">Seniors</option>
+                <option value="underserved">Underserved Communities</option>
+                <option value="veterans">Veterans</option>
+                <option value="disabilities">People with Disabilities</option>
+            </select>
+            <button class="btn btn-light btn-sm ms-2" data-bs-toggle="modal" data-bs-target="#exportImpactModal">
+                <i class="fas fa-file-export me-1"></i> Export
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Impact Summary Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-4 mb-md-0">
+                <div class="card border-left-primary h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Clients Served</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="impact-clients-served">75</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-users fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-4 mb-md-0">
+                <div class="card border-left-success h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                    Sessions Delivered</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">120</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-calendar fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-4 mb-md-0">
+                <div class="card border-left-info h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                    Avg. Satisfaction</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="impact-satisfaction">4.8/5.0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-star fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card border-left-warning h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Communities Reached</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="impact-communities">5</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-map-marker-alt fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <!-- Impact Metrics Chart -->
+            <div class="col-lg-8 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-primary">Impact Metrics</h6>
+                        <div class="dropdown no-arrow">
+                            <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="dropdownMenuLink">
+                                <div class="dropdown-header">Chart Options:</div>
+                                <a class="dropdown-item" href="#" id="toggle-radar-view">Toggle Radar/Bar View</a>
+                                <a class="dropdown-item" href="#" id="download-chart">Download Chart</a>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item" href="#" id="include-targets">Include Targets</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container" style="position: relative; height: 300px;">
+                            <canvas id="impactMetricsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Demographics Breakdown -->
+            <div class="col-lg-4 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-primary">Demographics</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container" style="position: relative; height: 300px;">
+                            <canvas id="demographicsChart"></canvas>
+                        </div>
+                        <div class="mt-4 text-center small">
+                            <span class="mr-2">
+                                <i class="fas fa-circle text-primary"></i> Underserved
+                            </span>
+                            <span class="mr-2">
+                                <i class="fas fa-circle text-success"></i> Youth
+                            </span>
+                            <span class="mr-2">
+                                <i class="fas fa-circle text-info"></i> Seniors
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Impact Calculator -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Impact Calculator</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="impact-service" class="form-label">Select Service</label>
+                        <select class="form-select" id="impact-service">
+                            <option value="" data-price="0" data-clients="0">Choose a service...</option>
+                            <option value="1" data-price="120" data-clients="1">90 Minute Session ($120)</option>
+                            <option value="2" data-price="400" data-clients="1">4 Hour Session ($400)</option>
+                            <option value="3" data-price="180" data-clients="1">Light System™ Balancing ($180)</option>
+                            <option value="4" data-price="150" data-clients="3">Group Session ($150)</option>
+                            <option value="5" data-price="75" data-clients="5">Community Workshop ($75)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="impact-sessions" class="form-label">Number of Sessions</label>
+                        <input type="number" class="form-control" id="impact-sessions" min="1" value="1">
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" id="calculate-impact">Calculate Impact</button>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">Clients Impacted</h6>
+                                <h2 class="mb-0" id="impact-clients">0</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">Total Cost</h6>
+                                <h2 class="mb-0" id="impact-cost">$0.00</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">Cost Per Client</h6>
+                                <h2 class="mb-0" id="impact-progress">$0.00</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Impact Stories -->
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Impact Stories</h6>
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addImpactStoryModal">
+                    <i class="fas fa-plus me-1"></i> Add Story
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="text-center mb-3">
+                                    <span class="fa-stack fa-2x">
+                                        <i class="fas fa-circle fa-stack-2x text-primary"></i>
+                                        <i class="fas fa-heart fa-stack-1x fa-inverse"></i>
+                                    </span>
+                                </div>
+                                <h5 class="card-title text-center">Health Improvement</h5>
+                                <p class="card-text">
+                                    "After 6 sessions of Light System™ Balancing, my chronic pain decreased by 60%. I'm now able to participate in activities I haven't enjoyed in years."
+                                </p>
+                                <div class="small text-muted text-end">
+                                    - Maria S., 64
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="text-center mb-3">
+                                    <span class="fa-stack fa-2x">
+                                        <i class="fas fa-circle fa-stack-2x text-success"></i>
+                                        <i class="fas fa-brain fa-stack-1x fa-inverse"></i>
+                                    </span>
+                                </div>
+                                <h5 class="card-title text-center">Stress Reduction</h5>
+                                <p class="card-text">
+                                    "The group sessions have helped me manage my anxiety. I've learned techniques that I use daily, and my family has noticed a significant change."
+                                </p>
+                                <div class="small text-muted text-end">
+                                    - James T., 42
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="text-center mb-3">
+                                    <span class="fa-stack fa-2x">
+                                        <i class="fas fa-circle fa-stack-2x text-info"></i>
+                                        <i class="fas fa-users fa-stack-1x fa-inverse"></i>
+                                    </span>
+                                </div>
+                                <h5 class="card-title text-center">Community Building</h5>
+                                <p class="card-text">
+                                    "The community workshops have connected me with others facing similar challenges. We now have a support network that extends beyond the sessions."
+                                </p>
+                                <div class="small text-muted text-end">
+                                    - Sarah K., 29
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <button class="btn btn-outline-primary" id="load-more-stories">
+                        <i class="fas fa-chevron-down me-1"></i> Load More Stories
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Impact Metrics Modal -->
+<div class="modal fade" id="exportImpactModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Export Impact Metrics</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="impact-report-format" class="form-label">Report Format</label>
+                    <select class="form-select" id="impact-report-format">
+                        <option value="pdf">PDF Document</option>
+                        <option value="excel">Excel Spreadsheet</option>
+                        <option value="powerpoint">PowerPoint Presentation</option>
+                        <option value="image">Chart Images Only</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Include Sections</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include-metrics" name="sections[]" value="metrics" checked>
+                        <label class="form-check-label" for="include-metrics">
+                            Impact Metrics Summary
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include-charts" name="sections[]" value="charts" checked>
+                        <label class="form-check-label" for="include-charts">
+                            Charts & Visualizations
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include-demographics" name="sections[]" value="demographics" checked>
+                        <label class="form-check-label" for="include-demographics">
+                            Demographics Breakdown
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include-stories" name="sections[]" value="stories" checked>
+                        <label class="form-check-label" for="include-stories">
+                            Impact Stories
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include-roi" name="sections[]" value="roi">
+                        <label class="form-check-label" for="include-roi">
+                            ROI Analysis
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="branded-report" class="form-label">Report Branding</label>
+                    <select class="form-select" id="branded-report">
+                        <option value="aloha">Aloha Light Center</option>
+                        <option value="grant">{{ grant.name }}</option>
+                        <option value="grantor">{{ grant.grantor }}</option>
+                        <option value="none">No Branding</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary">Generate Report</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Impact Story Modal -->
+<div class="modal fade" id="addImpactStoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Impact Story</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="#" method="post" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="story-client" class="form-label">Select Client</label>
+                        <select class="form-select" id="story-client" name="client_id">
+                            <option value="">Select a client...</option>
+                            {% for client in clients %}
+                                <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Or enter client information manually below</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label for="story-client-name" class="form-label">Client Name</label>
+                                <input type="text" class="form-control" id="story-client-name" name="client_name" required>
+                                <div class="invalid-feedback">
+                                    Please provide a client name.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="story-client-age" class="form-label">Age</label>
+                                <input type="number" class="form-control" id="story-client-age" name="client_age">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="story-title" class="form-label">Story Title</label>
+                        <input type="text" class="form-control" id="story-title" name="title" required>
+                        <div class="invalid-feedback">
+                            Please provide a story title.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="story-content" class="form-label">Story Content</label>
+                        <textarea class="form-control" id="story-content" name="content" rows="4" required></textarea>
+                        <div class="invalid-feedback">
+                            Please provide the story content.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="story-icon" class="form-label">Icon</label>
+                        <select class="form-select" id="story-icon" name="icon">
+                            <option value="heart">Heart - Health Improvement</option>
+                            <option value="brain">Brain - Mental Health</option>
+                            <option value="users">Users - Community</option>
+                            <option value="hand-holding-heart">Hand Holding Heart - Care</option>
+                            <option value="star">Star - Transformation</option>
+                            <option value="lightbulb">Lightbulb - Insight</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="story-icon-color" class="form-label">Icon Color</label>
+                        <select class="form-select" id="story-icon-color" name="icon_color">
+                            <option value="primary">Blue</option>
+                            <option value="success">Green</option>
+                            <option value="info">Light Blue</option>
+                            <option value="warning">Yellow</option>
+                            <option value="danger">Red</option>
+                            <option value="secondary">Gray</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="story-permission" name="permission" required>
+                        <label class="form-check-label" for="story-permission">
+                            Client has given permission to share this story
+                        </label>
+                        <div class="invalid-feedback">
+                            Client permission is required to share this story.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Story</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e;
+}
+
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Impact Calculator
+    const impactServiceSelect = document.getElementById('impact-service');
+    const impactSessionsInput = document.getElementById('impact-sessions');
+    const impactClientsOutput = document.getElementById('impact-clients');
+    const impactCostOutput = document.getElementById('impact-cost');
+    const impactProgressOutput = document.getElementById('impact-progress');
+    const calculateImpactBtn = document.getElementById('calculate-impact');
+    
+    if (calculateImpactBtn) {
+        calculateImpactBtn.addEventListener('click', function() {
+            calculateImpact();
+        });
+    }
+    
+    function calculateImpact() {
+        if (impactServiceSelect && impactSessionsInput && impactClientsOutput && impactCostOutput && impactProgressOutput) {
+            const selectedOption = impactServiceSelect.options[impactServiceSelect.selectedIndex];
+            const sessions = parseInt(impactSessionsInput.value) || 0;
+            
+            if (selectedOption && selectedOption.dataset.price) {
+                const price = parseFloat(selectedOption.dataset.price);
+                const clientsPerSession = parseFloat(selectedOption.dataset.clients) || 1;
+                
+                // Calculate impact metrics
+                const totalClients = Math.round(sessions * clientsPerSession);
+                const totalCost = sessions * price;
+                const costPerClient = totalClients > 0 ? totalCost / totalClients : 0;
+                
+                // Update display
+                impactClientsOutput.textContent = totalClients;
+                impactCostOutput.textContent = formatCurrency(totalCost);
+                impactProgressOutput.textContent = formatCurrency(costPerClient) + ' per client';
+            }
+        }
+    }
+    
+    // Demographics Filter
+    const demographicsFilter = document.getElementById('demographics-filter');
+    if (demographicsFilter) {
+        demographicsFilter.addEventListener('change', function() {
+            updateDemographicData(this.value);
+        });
+    }
+    
+    function updateDemographicData(demographic) {
+        // Update impact summary cards based on selected demographic
+        const clientsServedEl = document.getElementById('impact-clients-served');
+        const satisfactionEl = document.getElementById('impact-satisfaction');
+        const communitiesEl = document.getElementById('impact-communities');
+        
+        // Sample data based on demographic
+        let demographicData = {
+            'all': { clients: 75, satisfaction: 4.8, communities: 5 },
+            'youth': { clients: 30, satisfaction: 4.9, communities: 3 },
+            'seniors': { clients: 25, satisfaction: 4.7, communities: 2 },
+            'underserved': { clients: 40, satisfaction: 4.6, communities: 4 },
+            'veterans': { clients: 15, satisfaction: 4.8, communities: 2 },
+            'disabilities': { clients: 20, satisfaction: 4.9, communities: 3 }
+        };
+        
+        // Default to all if demographic not found
+        const data = demographicData[demographic] || demographicData['all'];
+        
+        // Update UI
+        if (clientsServedEl) {
+            clientsServedEl.textContent = data.clients;
+        }
+        
+        if (satisfactionEl) {
+            satisfactionEl.textContent = data.satisfaction + '/5.0';
+        }
+        
+        if (communitiesEl) {
+            communitiesEl.textContent = data.communities;
+        }
+        
+        // This would also update the chart in a real implementation
+    }
+    
+    // Toggle Radar/Bar View
+    const toggleRadarViewBtn = document.getElementById('toggle-radar-view');
+    if (toggleRadarViewBtn) {
+        toggleRadarViewBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            // This would toggle between chart types in a real implementation
+            console.log('Toggling chart type');
+        });
+    }
+    
+    // Download Chart
+    const downloadChartBtn = document.getElementById('download-chart');
+    if (downloadChartBtn) {
+        downloadChartBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            // This would download the chart as an image in a real implementation
+            console.log('Downloading chart');
+        });
+    }
+    
+    // Include Targets
+    const includeTargetsBtn = document.getElementById('include-targets');
+    if (includeTargetsBtn) {
+        includeTargetsBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            // This would toggle target display in the chart
+            console.log('Toggling targets display');
+        });
+    }
+    
+    // Load More Stories
+    const loadMoreStoriesBtn = document.getElementById('load-more-stories');
+    if (loadMoreStoriesBtn) {
+        loadMoreStoriesBtn.addEventListener('click', function() {
+            // This would load more impact stories in a real implementation
+            this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Loading...';
+            
+            // Simulate loading delay
+            setTimeout(() => {
+                this.innerHTML = '<i class="fas fa-check me-1"></i> All Stories Loaded';
+                this.disabled = true;
+            }, 1500);
+        });
+    }
+    
+    // Auto-populate client name when selecting from dropdown
+    const storyClient = document.getElementById('story-client');
+    const storyClientName = document.getElementById('story-client-name');
+    
+    if (storyClient && storyClientName) {
+        storyClient.addEventListener('change', function() {
+            const selectedOption = storyClient.options[storyClient.selectedIndex];
+            if (selectedOption && selectedOption.value !== '') {
+                storyClientName.value = selectedOption.textContent;
+            }
+        });
+    }
+    
+    // Utility: Format currency
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: 'USD',
+            minimumFractionDigits: 2
+        }).format(amount);
+    }
+});
+</script>

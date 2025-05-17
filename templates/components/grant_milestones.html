@@ -1,0 +1,557 @@
+<!-- Grant Milestones Component -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-flag-checkered me-1"></i> Grant Milestones</h5>
+        <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#addMilestoneModal">
+            <i class="fas fa-plus me-1"></i> Add Milestone
+        </button>
+    </div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="show-completed-milestones" checked>
+                    <label class="form-check-label" for="show-completed-milestones">Show completed milestones</label>
+                </div>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <button class="btn btn-sm btn-outline-secondary" id="expand-all-milestones">
+                    <i class="fas fa-expand-alt me-1"></i> Expand All
+                </button>
+                <button class="btn btn-sm btn-outline-secondary ms-2" id="collapse-all-milestones">
+                    <i class="fas fa-compress-alt me-1"></i> Collapse All
+                </button>
+            </div>
+        </div>
+        
+        <div class="milestone-timeline">
+            <!-- Milestone Cards -->
+            <div class="milestone-card" id="milestone-1">
+                <div class="milestone-header" data-bs-toggle="collapse" data-bs-target="#milestone-content-1">
+                    <div class="milestone-date">May 1, 2025</div>
+                    <div class="milestone-title">Grant Approval</div>
+                    <div class="milestone-status">
+                        <span class="badge bg-success">Completed</span>
+                    </div>
+                    <div class="milestone-actions">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input milestone-completion" type="checkbox" data-milestone-id="1" checked>
+                        </div>
+                        <button class="btn btn-sm btn-link text-primary milestone-expand-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="milestone-content collapse" id="milestone-content-1">
+                    <div class="milestone-description">
+                        <p>Initial grant approval received from the Foundation. Grant agreement signed and submitted.</p>
+                    </div>
+                    <div class="milestone-attachments">
+                        <div class="attachment-item">
+                            <i class="fas fa-file-pdf me-1 text-danger"></i>
+                            <a href="#">Grant_Agreement_Signed.pdf</a>
+                        </div>
+                        <div class="attachment-item">
+                            <i class="fas fa-file-alt me-1 text-primary"></i>
+                            <a href="#">Approval_Letter.docx</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="milestone-card" id="milestone-2">
+                <div class="milestone-header" data-bs-toggle="collapse" data-bs-target="#milestone-content-2">
+                    <div class="milestone-date">May 15, 2025</div>
+                    <div class="milestone-title">Q1 Report Due</div>
+                    <div class="milestone-status">
+                        <span class="badge bg-success">Completed</span>
+                    </div>
+                    <div class="milestone-actions">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input milestone-completion" type="checkbox" data-milestone-id="2" checked>
+                        </div>
+                        <button class="btn btn-sm btn-link text-primary milestone-expand-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="milestone-content collapse" id="milestone-content-2">
+                    <div class="milestone-description">
+                        <p>First quarterly report submitted to grantor with financial statements and impact metrics.</p>
+                    </div>
+                    <div class="milestone-attachments">
+                        <div class="attachment-item">
+                            <i class="fas fa-file-pdf me-1 text-danger"></i>
+                            <a href="#">Q1_2025_Report.pdf</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="milestone-card" id="milestone-3">
+                <div class="milestone-header" data-bs-toggle="collapse" data-bs-target="#milestone-content-3">
+                    <div class="milestone-date">June 30, 2025</div>
+                    <div class="milestone-title">Mid-Grant Review</div>
+                    <div class="milestone-status">
+                        <span class="badge bg-warning">In Progress</span>
+                    </div>
+                    <div class="milestone-actions">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input milestone-completion" type="checkbox" data-milestone-id="3">
+                        </div>
+                        <button class="btn btn-sm btn-link text-primary milestone-expand-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="milestone-content collapse" id="milestone-content-3">
+                    <div class="milestone-description">
+                        <p>Mid-grant review meeting with grantor representatives. Presentation of progress and impact metrics required.</p>
+                    </div>
+                    <div class="milestone-attachments">
+                        <div class="attachment-item">
+                            <i class="fas fa-file-powerpoint me-1 text-danger"></i>
+                            <a href="#">Mid_Grant_Presentation.pptx</a>
+                        </div>
+                    </div>
+                    <div class="milestone-reminders mt-2">
+                        <div class="alert alert-info d-flex align-items-center" role="alert">
+                            <i class="fas fa-bell me-2"></i>
+                            <div>
+                                Reminder: Prepare impact metrics report 1 week before the meeting
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="milestone-card" id="milestone-4">
+                <div class="milestone-header" data-bs-toggle="collapse" data-bs-target="#milestone-content-4">
+                    <div class="milestone-date">August 15, 2025</div>
+                    <div class="milestone-title">Q2 Report Due</div>
+                    <div class="milestone-status">
+                        <span class="badge bg-info">Upcoming</span>
+                    </div>
+                    <div class="milestone-actions">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input milestone-completion" type="checkbox" data-milestone-id="4">
+                        </div>
+                        <button class="btn btn-sm btn-link text-primary milestone-expand-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="milestone-content collapse" id="milestone-content-4">
+                    <div class="milestone-description">
+                        <p>Second quarterly report due with updated financial statements, goals progress, and impact metrics.</p>
+                    </div>
+                    <div class="milestone-reminders mt-2">
+                        <div class="alert alert-warning d-flex align-items-center" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <div>
+                                Due in 90 days
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="milestone-card" id="milestone-5">
+                <div class="milestone-header" data-bs-toggle="collapse" data-bs-target="#milestone-content-5">
+                    <div class="milestone-date">September 30, 2025</div>
+                    <div class="milestone-title">Community Outreach Event</div>
+                    <div class="milestone-status">
+                        <span class="badge bg-info">Upcoming</span>
+                    </div>
+                    <div class="milestone-actions">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input milestone-completion" type="checkbox" data-milestone-id="5">
+                        </div>
+                        <button class="btn btn-sm btn-link text-primary milestone-expand-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="milestone-content collapse" id="milestone-content-5">
+                    <div class="milestone-description">
+                        <p>Organize community outreach event to showcase grant-funded services and collect testimonials.</p>
+                    </div>
+                    <div class="milestone-checklist mt-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check-venue">
+                            <label class="form-check-label" for="check-venue">
+                                Secure venue
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check-invitations">
+                            <label class="form-check-label" for="check-invitations">
+                                Send invitations
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check-materials">
+                            <label class="form-check-label" for="check-materials">
+                                Prepare promotional materials
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="check-testimonials">
+                            <label class="form-check-label" for="check-testimonials">
+                                Set up testimonial collection
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="milestone-card" id="milestone-6">
+                <div class="milestone-header" data-bs-toggle="collapse" data-bs-target="#milestone-content-6">
+                    <div class="milestone-date">November 15, 2025</div>
+                    <div class="milestone-title">Q3 Report Due</div>
+                    <div class="milestone-status">
+                        <span class="badge bg-info">Upcoming</span>
+                    </div>
+                    <div class="milestone-actions">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input milestone-completion" type="checkbox" data-milestone-id="6">
+                        </div>
+                        <button class="btn btn-sm btn-link text-primary milestone-expand-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="milestone-content collapse" id="milestone-content-6">
+                    <div class="milestone-description">
+                        <p>Third quarterly report due with community event outcomes and updated metrics.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="milestone-card" id="milestone-7">
+                <div class="milestone-header" data-bs-toggle="collapse" data-bs-target="#milestone-content-7">
+                    <div class="milestone-date">April 15, 2026</div>
+                    <div class="milestone-title">Final Report Due</div>
+                    <div class="milestone-status">
+                        <span class="badge bg-info">Upcoming</span>
+                    </div>
+                    <div class="milestone-actions">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input milestone-completion" type="checkbox" data-milestone-id="7">
+                        </div>
+                        <button class="btn btn-sm btn-link text-primary milestone-expand-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="milestone-content collapse" id="milestone-content-7">
+                    <div class="milestone-description">
+                        <p>Final grant report with comprehensive impact metrics, financial statements, and outcomes.</p>
+                    </div>
+                    <div class="milestone-requirements mt-3">
+                        <div class="alert alert-primary d-flex align-items-center" role="alert">
+                            <i class="fas fa-clipboard-check me-2"></i>
+                            <div>
+                                <strong>Final Report Requirements:</strong>
+                                <ul class="mb-0 mt-1">
+                                    <li>Complete financial accounting</li>
+                                    <li>Impact metrics summary</li>
+                                    <li>Client testimonials (minimum 10)</li>
+                                    <li>Service delivery statistics</li>
+                                    <li>Outcomes assessment</li>
+                                    <li>Future sustainability plan</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Milestone Modal -->
+<div class="modal fade" id="addMilestoneModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Milestone</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="#" method="post" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="milestone-title" class="form-label">Milestone Title</label>
+                        <input type="text" class="form-control" id="milestone-title" name="title" required>
+                        <div class="invalid-feedback">
+                            Please provide a milestone title.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="milestone-date" class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="milestone-date" name="due_date" required>
+                        <div class="invalid-feedback">
+                            Please select a due date.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="milestone-description" class="form-label">Description</label>
+                        <textarea class="form-control" id="milestone-description" name="description" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="milestone-type" class="form-label">Milestone Type</label>
+                        <select class="form-select" id="milestone-type" name="type">
+                            <option value="reporting">Reporting</option>
+                            <option value="deliverable">Deliverable</option>
+                            <option value="event">Event</option>
+                            <option value="review">Review</option>
+                            <option value="payment">Payment</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="milestone-reminder" class="form-label">Set Reminder</label>
+                        <select class="form-select" id="milestone-reminder" name="reminder">
+                            <option value="0">No reminder</option>
+                            <option value="1">1 day before</option>
+                            <option value="3">3 days before</option>
+                            <option value="7">1 week before</option>
+                            <option value="14">2 weeks before</option>
+                            <option value="30">1 month before</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="milestone-critical" name="critical">
+                        <label class="form-check-label" for="milestone-critical">
+                            Mark as critical milestone
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Milestone</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.milestone-timeline {
+    position: relative;
+    padding: 0;
+}
+
+.milestone-timeline::before {
+    content: '';
+    position: absolute;
+    left: 20px;
+    top: 20px;
+    height: calc(100% - 40px);
+    width: 2px;
+    background-color: #d1d3e2;
+    z-index: 0;
+}
+
+.milestone-card {
+    position: relative;
+    margin-bottom: 15px;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    background-color: #fff;
+    transition: all 0.3s ease;
+    margin-left: 35px;
+}
+
+.milestone-card:hover {
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+
+.milestone-card.milestone-completed {
+    opacity: 0.7;
+}
+
+.milestone-header {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 100px 100px;
+    align-items: center;
+    padding: 10px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid transparent;
+    background-color: #f8f9fc;
+    transition: all 0.2s ease-in-out;
+    border-radius: 6px;
+}
+
+.milestone-header:hover {
+    background-color: #eaecf4;
+}
+
+.milestone-card.milestone-completed .milestone-header {
+    background-color: #f2fdf9;
+}
+
+.milestone-date {
+    font-size: 0.85rem;
+    color: #6c757d;
+}
+
+.milestone-title {
+    font-weight: 600;
+    font-size: 1rem;
+    color: #4e73df;
+}
+
+.milestone-content {
+    padding: 16px;
+    border-top: 1px solid #e3e6f0;
+}
+
+.milestone-description {
+    color: #6c757d;
+    font-size: 0.95rem;
+}
+
+.milestone-attachments {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e3e6f0;
+}
+
+.attachment-item {
+    padding: 5px 0;
+    font-size: 0.9rem;
+}
+
+.milestone-card::before {
+    content: '';
+    position: absolute;
+    left: -28px;
+    top: 15px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: #4e73df;
+    border: 3px solid #f8f9fc;
+    box-shadow: 0 0 0 1px #d1d3e2;
+    z-index: 1;
+}
+
+.milestone-card.milestone-completed::before {
+    background-color: #1cc88a;
+}
+
+.milestone-expand-toggle i {
+    transition: transform 0.2s ease;
+}
+
+.milestone-expand-toggle[aria-expanded="true"] i {
+    transform: rotate(180deg);
+}
+
+.milestone-reminders {
+    font-size: 0.9rem;
+}
+
+.milestone-checklist {
+    padding: 10px;
+    background-color: #f8f9fc;
+    border-radius: 4px;
+}
+
+#show-completed-milestones:not(:checked) ~ .milestone-timeline .milestone-card.milestone-completed {
+    display: none;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Show/hide completed milestones
+    const showCompletedMilestones = document.getElementById('show-completed-milestones');
+    const milestoneCards = document.querySelectorAll('.milestone-card');
+    
+    if (showCompletedMilestones) {
+        showCompletedMilestones.addEventListener('change', function() {
+            const completedMilestones = document.querySelectorAll('.milestone-card.milestone-completed');
+            completedMilestones.forEach(card => {
+                card.style.display = this.checked ? 'block' : 'none';
+            });
+        });
+    }
+    
+    // Toggle milestone completion
+    const milestoneCompletionToggles = document.querySelectorAll('.milestone-completion');
+    milestoneCompletionToggles.forEach(toggle => {
+        toggle.addEventListener('change', function() {
+            const milestoneId = this.dataset.milestoneId;
+            const milestoneCard = document.getElementById(`milestone-${milestoneId}`);
+            const statusBadge = milestoneCard.querySelector('.milestone-status .badge');
+            
+            if (milestoneCard) {
+                if (this.checked) {
+                    milestoneCard.classList.add('milestone-completed');
+                    if (statusBadge) {
+                        statusBadge.className = 'badge bg-success';
+                        statusBadge.textContent = 'Completed';
+                    }
+                } else {
+                    milestoneCard.classList.remove('milestone-completed');
+                    if (statusBadge) {
+                        statusBadge.className = 'badge bg-warning';
+                        statusBadge.textContent = 'In Progress';
+                    }
+                }
+                
+                // This would be an AJAX call in a real implementation
+                console.log(`Updating milestone ${milestoneId} status to: ${this.checked ? 'Completed' : 'In Progress'}`);
+            }
+        });
+    });
+    
+    // Expand/collapse all
+    const expandAllBtn = document.getElementById('expand-all-milestones');
+    const collapseAllBtn = document.getElementById('collapse-all-milestones');
+    
+    if (expandAllBtn) {
+        expandAllBtn.addEventListener('click', function() {
+            document.querySelectorAll('.milestone-content.collapse').forEach(content => {
+                const bsCollapse = new bootstrap.Collapse(content, { toggle: false });
+                bsCollapse.show();
+            });
+        });
+    }
+    
+    if (collapseAllBtn) {
+        collapseAllBtn.addEventListener('click', function() {
+            document.querySelectorAll('.milestone-content.collapse.show').forEach(content => {
+                const bsCollapse = new bootstrap.Collapse(content, { toggle: false });
+                bsCollapse.hide();
+            });
+        });
+    }
+    
+    // Initialize milestone checklist
+    const milestoneCheckboxes = document.querySelectorAll('.milestone-checklist input[type="checkbox"]');
+    milestoneCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const checklistItems = this.closest('.milestone-checklist').querySelectorAll('input[type="checkbox"]');
+            const completedItems = Array.from(checklistItems).filter(item => item.checked).length;
+            const totalItems = checklistItems.length;
+            
+            // Update milestone progress based on checklist completion
+            if (completedItems === totalItems && totalItems > 0) {
+                const milestoneCard = this.closest('.milestone-card');
+                const completionToggle = milestoneCard.querySelector('.milestone-completion');
+                if (completionToggle && !completionToggle.checked) {
+                    completionToggle.click();
+                }
+            }
+        });
+    });
+});
+</script>
