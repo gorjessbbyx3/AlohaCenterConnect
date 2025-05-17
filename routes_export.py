@@ -209,13 +209,13 @@ def export_appointments_custom():
     """Export appointments for a custom date range"""
     try:
         # Get request data
-        data = request.json
+        data = request.json or {}
         
-        start_date_str = data.get('start_date')
-        end_date_str = data.get('end_date')
-        status = data.get('status')
-        practitioner_id = data.get('practitioner_id')
-        format_type = data.get('format', 'pdf')
+        start_date_str = data.get('start_date') if data else None
+        end_date_str = data.get('end_date') if data else None
+        status = data.get('status') if data else None
+        practitioner_id = data.get('practitioner_id') if data else None
+        format_type = data.get('format', 'pdf') if data else 'pdf'
         
         # Parse dates
         start_date = parser.parse(start_date_str) if start_date_str else None
