@@ -1236,6 +1236,24 @@ def generate_appointment_receipt_route(appointment_id):
         flash(f'Error generating receipt: {str(e)}', 'error')
         return redirect(url_for('appointments'))
 
+# Appointment reminder routes
+@app.route('/appointments/send-reminders', methods=['POST'])
+@login_required
+def send_appointment_reminders():
+    """Manually trigger appointment reminders"""
+    try:
+        from appointment_reminders import run_reminder_job
+        result = run_reminder_job()
+        
+        return jsonify({
+            'success': True, 
+            'message': f"Reminders processed. Sent: {result['sent']}, Failed: {result['failed']}",
+            'details': result
+        })
+    except Exception as e:
+        app.logger.error(f"Error sending reminders: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 # Email PDF routes
 @app.route('/invoice/email/<int:transaction_id>', methods=['POST'])
 @login_required
