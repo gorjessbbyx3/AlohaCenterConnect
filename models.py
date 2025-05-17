@@ -142,6 +142,7 @@ class Appointment(db.Model):
     status = db.Column(db.String(20), default='scheduled')  # scheduled, checked-in, completed, cancelled
     notes = db.Column(db.Text)
     calendly_event_id = db.Column(db.String(128))
+    reminder_sent = db.Column(db.Boolean, default=False)  # Track if reminder email was sent
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
