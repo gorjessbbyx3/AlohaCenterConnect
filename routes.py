@@ -5,10 +5,12 @@ import logging
 import uuid
 import math
 import requests
-from flask import render_template, request, redirect, url_for, flash, jsonify, session
+import io
+from flask import render_template, request, redirect, url_for, flash, jsonify, session, send_file
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash
 from dateutil import parser
+from pdf_generator import generate_invoice_pdf, generate_appointment_receipt
 
 from app import app, db
 from models import (
@@ -1187,6 +1189,107 @@ def pos_checkout():
         })
     except Exception as e:
         db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# PDF Generation routes
+@app.route('/invoice/pdf/<int:transaction_id>')
+@login_required
+def generate_invoice_pdf_route(transaction_id):
+    """Generate and download PDF invoice for a transaction"""
+    try:
+        pdf_data = generate_invoice_pdf(transaction_id)
+        if not pdf_data:
+            flash('Invoice not found or could not be generated.', 'error')
+            return redirect(url_for('dashboard'))
+        
+        # Create a response with the PDF
+        return send_file(
+            io.BytesIO(pdf_data),
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f'invoice_{transaction_id}.pdf'
+        )
+    except Exception as e:
+        app.logger.error(f"Error generating invoice PDF: {str(e)}")
+        flash(f'Error generating invoice: {str(e)}', 'error')
+        return redirect(url_for('dashboard'))
+
+@app.route('/appointment/receipt/<int:appointment_id>')
+@login_required
+def generate_appointment_receipt_route(appointment_id):
+    """Generate and download PDF receipt for an appointment"""
+    try:
+        pdf_data = generate_appointment_receipt(appointment_id)
+        if not pdf_data:
+            flash('Appointment receipt not found or could not be generated.', 'error')
+            return redirect(url_for('appointments'))
+        
+        # Create a response with the PDF
+        return send_file(
+            io.BytesIO(pdf_data),
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f'appointment_receipt_{appointment_id}.pdf'
+        )
+    except Exception as e:
+        app.logger.error(f"Error generating appointment receipt: {str(e)}")
+        flash(f'Error generating receipt: {str(e)}', 'error')
+        return redirect(url_for('appointments'))
+
+# Email PDF routes
+@app.route('/invoice/email/<int:transaction_id>', methods=['POST'])
+@login_required
+def email_invoice_pdf(transaction_id):
+    """Email PDF invoice to client"""
+    try:
+        transaction = Transaction.query.get(transaction_id)
+        if not transaction:
+            return jsonify({'success': False, 'error': 'Transaction not found'}), 404
+            
+        client = Client.query.get(transaction.client_id)
+        if not client or not client.email:
+            return jsonify({'success': False, 'error': 'Client email not available'}), 400
+            
+        # Generate PDF
+        pdf_data = generate_invoice_pdf(transaction_id)
+        if not pdf_data:
+            return jsonify({'success': False, 'error': 'Could not generate invoice PDF'}), 500
+            
+        # Send email with PDF attachment
+        from email_integration import send_email_with_attachment
+        
+        subject = f"Your Invoice from Aloha Light Center - #{transaction_id}"
+        message = f"""
+        Dear {client.first_name},
+        
+        Thank you for choosing Aloha Light Center. Attached is your invoice #{transaction_id}.
+        
+        Total: ${transaction.total:.2f}
+        Payment Method: {transaction.payment_method.upper()}
+        Date: {transaction.transaction_date.strftime('%B %d, %Y')}
+        
+        If you have any questions about this invoice, please contact us.
+        
+        Best regards,
+        Aloha Light Center
+        """
+        
+        success = send_email_with_attachment(
+            to_email=client.email,
+            subject=subject,
+            message=message,
+            attachment_data=pdf_data,
+            attachment_name=f'invoice_{transaction_id}.pdf',
+            attachment_type='application/pdf'
+        )
+        
+        if success:
+            return jsonify({'success': True, 'message': f'Invoice emailed to {client.email}'})
+        else:
+            return jsonify({'success': False, 'error': 'Failed to send email'}), 500
+            
+    except Exception as e:
+        app.logger.error(f"Error emailing invoice: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 # Gift Card routes
