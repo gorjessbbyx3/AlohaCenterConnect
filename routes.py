@@ -25,7 +25,7 @@ from api_routes import api
 # Register API blueprint
 app.register_blueprint(api)
 
-# Light System route
+# Light System routes
 @app.route('/light-system')
 @login_required
 def light_system():
@@ -44,6 +44,145 @@ def light_system():
         'light_system.html',
         light_services=light_services
     )
+
+@app.route('/light-system/intake/<int:client_id>')
+@app.route('/light-system/intake/<int:client_id>/<form_type>')
+@login_required
+def light_system_intake(client_id, form_type='general'):
+    """
+    Render the Light System intake and waiver form for a client.
+    
+    Args:
+        client_id (int): Client ID
+        form_type (str): Type of intake form
+            - 'general': General Light System intake form
+            - 'quantum': Quantum Synchronization intake form
+            - 'coherence': Spiritual Coherence intake form
+            - 'resonance': Frequency Resonance intake form
+            - 'cellular': Cellular Regeneration intake form
+    """
+    client = Client.query.get_or_404(client_id)
+    
+    # Valid form types
+    valid_forms = ['general', 'quantum', 'coherence', 'resonance', 'cellular']
+    
+    # Ensure valid form type
+    if form_type not in valid_forms:
+        form_type = 'general'
+    
+    # Check if client already has the requested Light System intake form
+    form_type_key = f'light_system_{form_type}'
+    existing_form = IntakeForm.query.filter_by(
+        client_id=client_id,
+        form_type=form_type_key
+    ).first()
+    
+    # If form exists, pre-populate with existing data
+    form_data = existing_form.form_data if existing_form else {}
+    
+    # Get form title and description based on form type
+    form_titles = {
+        'general': 'General Light System™ Intake',
+        'quantum': 'Quantum Synchronization Intake',
+        'coherence': 'Spiritual Coherence Intake',
+        'resonance': 'Frequency Resonance Intake',
+        'cellular': 'Cellular Regeneration Intake'
+    }
+    
+    form_descriptions = {
+        'general': 'This form gathers essential information to customize your Light System™ experience and documents your consent to our terms.',
+        'quantum': 'Prepare for your Quantum Synchronization session by sharing your energetic state and spiritual goals.',
+        'coherence': 'Help us tailor your Spiritual Coherence session to align with your unique spiritual frequency.',
+        'resonance': 'Share your frequency sensitivity and vibrational patterns for an optimized Frequency Resonance session.',
+        'cellular': 'Provide details about your cellular health awareness for a tailored Cellular Regeneration session.'
+    }
+    
+    return render_template(
+        'light_system_intake.html',
+        client=client,
+        form_data=form_data,
+        form_type=form_type,
+        form_type_key=form_type_key,
+        form_title=form_titles[form_type],
+        form_description=form_descriptions[form_type],
+        valid_forms=valid_forms
+    )
+
+@app.route('/light-system/intake/<int:client_id>/submit', methods=['POST'])
+@login_required
+def submit_light_system_intake(client_id):
+    """
+    Process the Light System intake and waiver form submission.
+    """
+    try:
+        client = Client.query.get_or_404(client_id)
+        form_type = request.form.get('form_type_key', 'light_system_general')
+        
+        # Common form fields
+        form_data = {
+            'energyLevel': request.form.get('energyLevel'),
+            'conditions': request.form.getlist('conditions'),
+            'goals': request.form.get('goals'),
+            'practices': request.form.getlist('practices'),
+            'sensitivity': request.form.get('sensitivity'),
+            'additionalInfo': request.form.get('additionalInfo'),
+            'waiverAccepted': 'waiverAccepted' in request.form,
+            'submittedAt': datetime.now().isoformat()
+        }
+        
+        # Form-specific fields
+        if 'quantum' in form_type:
+            form_data.update({
+                'synchronizationLevel': request.form.get('synchronizationLevel'),
+                'quantumAwareness': request.form.get('quantumAwareness')
+            })
+        elif 'coherence' in form_type:
+            form_data.update({
+                'spiritualTraditions': request.form.getlist('spiritualTraditions'),
+                'coherenceExperience': request.form.get('coherenceExperience')
+            })
+        elif 'resonance' in form_type:
+            form_data.update({
+                'resonanceExperience': request.form.get('resonanceExperience'),
+                'frequencySensitivity': request.form.get('frequencySensitivity')
+            })
+        elif 'cellular' in form_type:
+            form_data.update({
+                'cellularAwareness': request.form.get('cellularAwareness'),
+                'regenerationGoals': request.form.get('regenerationGoals')
+            })
+        
+        # Check if client already has this type of Light System intake form
+        existing_form = IntakeForm.query.filter_by(
+            client_id=client_id,
+            form_type=form_type
+        ).first()
+        
+        if existing_form:
+            # Update existing form
+            existing_form.form_data = form_data
+            existing_form.updated_at = datetime.now()
+        else:
+            # Create new form
+            new_form = IntakeForm(
+                client_id=client_id,
+                form_type=form_type,
+                form_data=form_data
+            )
+            db.session.add(new_form)
+        
+        db.session.commit()
+        
+        # Create notification for form submission
+        notification_message = f"Light System {form_type.replace('light_system_', '').title()} intake form submitted by {client.first_name} {client.last_name}"
+        send_notification("client", "Light System Intake Submitted", notification_message, client.id)
+        
+        flash('Light System intake form submitted successfully', 'success')
+        return redirect(url_for('client_profile', client_id=client_id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error submitting intake form: {str(e)}', 'error')
+        return redirect(url_for('light_system_intake', client_id=client_id))
 
 # Checkout routes
 @app.route('/checkout/<int:client_id>', methods=['GET'])

@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ form_title }} - Aloha Light Center{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-4 text-primary mb-3">{{ form_title }}</h1>
+            <p class="lead">{{ form_description }}</p>
+            
+            <div class="mb-4">
+                <nav class="nav nav-pills nav-fill">
+                    <a class="nav-link {% if form_type == 'general' %}active{% endif %}" href="{{ url_for('light_system_intake', client_id=client.id, form_type='general') }}">General Intake</a>
+                    <a class="nav-link {% if form_type == 'quantum' %}active{% endif %}" href="{{ url_for('light_system_intake', client_id=client.id, form_type='quantum') }}">Quantum Synchronization</a>
+                    <a class="nav-link {% if form_type == 'coherence' %}active{% endif %}" href="{{ url_for('light_system_intake', client_id=client.id, form_type='coherence') }}">Spiritual Coherence</a>
+                    <a class="nav-link {% if form_type == 'resonance' %}active{% endif %}" href="{{ url_for('light_system_intake', client_id=client.id, form_type='resonance') }}">Frequency Resonance</a>
+                    <a class="nav-link {% if form_type == 'cellular' %}active{% endif %}" href="{{ url_for('light_system_intake', client_id=client.id, form_type='cellular') }}">Cellular Regeneration</a>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">{{ form_title }}</h3>
+                </div>
+                <div class="card-body">
+                    <form id="lightSystemIntakeForm" method="POST" action="{{ url_for('submit_light_system_intake', client_id=client.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="form_type_key" value="{{ form_type_key }}">
+                        
+                        <div class="mb-4">
+                            <h4>Personal Information</h4>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="firstName" class="form-label">First Name</label>
+                                    <input type="text" class="form-control" id="firstName" name="firstName" value="{{ client.first_name }}" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="lastName" class="form-label">Last Name</label>
+                                    <input type="text" class="form-control" id="lastName" name="lastName" value="{{ client.last_name }}" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="email" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="email" name="email" value="{{ client.email }}" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="phone" class="form-label">Phone</label>
+                                    <input type="tel" class="form-control" id="phone" name="phone" value="{{ client.phone }}" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Common Fields for All Forms -->
+                        <div class="mb-4">
+                            <h4>Health & Energy Assessment</h4>
+                            <p class="text-muted small">This information will help us customize your Light System™ experience for optimal benefit.</p>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">On a scale of 1-10, how would you rate your current energy level?</label>
+                                <div class="range-container">
+                                    <input type="range" class="form-range" min="1" max="10" id="energyLevel" name="energyLevel" value="{{ form_data.get('energyLevel', 5) }}">
+                                    <div class="range-labels d-flex justify-content-between">
+                                        <span>1 (Very Low)</span>
+                                        <span>5 (Average)</span>
+                                        <span>10 (Very High)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Are you currently experiencing any of the following? (Select all that apply)</label>
+                                {% set condition_options = [
+                                    ('stressAnxiety', 'Stress/Anxiety'),
+                                    ('sleepIssues', 'Sleep Difficulties'),
+                                    ('brainFog', 'Mental Fog or Clarity Issues'),
+                                    ('chronicFatigue', 'Chronic Fatigue'),
+                                    ('chronicPain', 'Chronic Pain'),
+                                    ('emotionalImbalance', 'Emotional Imbalance')
+                                ] %}
+                                
+                                {% for value, label in condition_options %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="{{ value }}" name="conditions" value="{{ value }}" 
+                                        {% if form_data.get('conditions') and value in form_data.get('conditions') %}checked{% endif %}>
+                                    <label class="form-check-label" for="{{ value }}">{{ label }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Form-Specific Fields -->
+                        {% if form_type == 'quantum' %}
+                        <div class="mb-4">
+                            <h4>Quantum Synchronization Assessment</h4>
+                            
+                            <div class="mb-3">
+                                <label for="synchronizationLevel" class="form-label">How would you describe your current life synchronicity level?</label>
+                                <select class="form-select" id="synchronizationLevel" name="synchronizationLevel" required>
+                                    <option value="" disabled {% if not form_data.get('synchronizationLevel') %}selected{% endif %}>Please select...</option>
+                                    <option value="high" {% if form_data.get('synchronizationLevel') == 'high' %}selected{% endif %}>High - I frequently experience meaningful coincidences</option>
+                                    <option value="medium" {% if form_data.get('synchronizationLevel') == 'medium' %}selected{% endif %}>Medium - I occasionally notice synchronicities</option>
+                                    <option value="low" {% if form_data.get('synchronizationLevel') == 'low' %}selected{% endif %}>Low - I rarely notice meaningful coincidences</option>
+                                    <option value="none" {% if form_data.get('synchronizationLevel') == 'none' %}selected{% endif %}>None - I don't believe in synchronicities</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="quantumAwareness" class="form-label">Describe your understanding of quantum principles and how they might apply to your life:</label>
+                                <textarea class="form-control" id="quantumAwareness" name="quantumAwareness" rows="3" required>{{ form_data.get('quantumAwareness', '') }}</textarea>
+                            </div>
+                        </div>
+                        
+                        {% elif form_type == 'coherence' %}
+                        <div class="mb-4">
+                            <h4>Spiritual Coherence Assessment</h4>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Which spiritual traditions or practices resonate with you? (Select all that apply)</label>
+                                {% set spiritual_options = [
+                                    ('meditation', 'Meditation'),
+                                    ('yoga', 'Yoga'),
+                                    ('prayer', 'Prayer'),
+                                    ('energy_work', 'Energy Work'),
+                                    ('indigenous', 'Indigenous Traditions'),
+                                    ('eastern', 'Eastern Philosophies'),
+                                    ('western', 'Western Mysticism'),
+                                    ('none', 'None/Secular'),
+                                    ('other', 'Other')
+                                ] %}
+                                
+                                {% for value, label in spiritual_options %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="{{ value }}" name="spiritualTraditions" value="{{ value }}"
+                                        {% if form_data.get('spiritualTraditions') and value in form_data.get('spiritualTraditions') %}checked{% endif %}>
+                                    <label class="form-check-label" for="{{ value }}">{{ label }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="coherenceExperience" class="form-label">Describe any experiences where you've felt a strong sense of spiritual connection or coherence:</label>
+                                <textarea class="form-control" id="coherenceExperience" name="coherenceExperience" rows="3" required>{{ form_data.get('coherenceExperience', '') }}</textarea>
+                            </div>
+                        </div>
+                        
+                        {% elif form_type == 'resonance' %}
+                        <div class="mb-4">
+                            <h4>Frequency Resonance Assessment</h4>
+                            
+                            <div class="mb-3">
+                                <label for="resonanceExperience" class="form-label">Describe your experiences with sound healing, frequency work, or vibrational therapies:</label>
+                                <textarea class="form-control" id="resonanceExperience" name="resonanceExperience" rows="3" required>{{ form_data.get('resonanceExperience', '') }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="frequencySensitivity" class="form-label">How would you rate your sensitivity to different frequencies and sounds?</label>
+                                <select class="form-select" id="frequencySensitivity" name="frequencySensitivity" required>
+                                    <option value="" disabled {% if not form_data.get('frequencySensitivity') %}selected{% endif %}>Please select...</option>
+                                    <option value="very_high" {% if form_data.get('frequencySensitivity') == 'very_high' %}selected{% endif %}>Very High - Sounds profoundly affect my energy and emotions</option>
+                                    <option value="high" {% if form_data.get('frequencySensitivity') == 'high' %}selected{% endif %}>High - I'm quite sensitive to different sounds and frequencies</option>
+                                    <option value="moderate" {% if form_data.get('frequencySensitivity') == 'moderate' %}selected{% endif %}>Moderate - I notice how sounds affect me sometimes</option>
+                                    <option value="low" {% if form_data.get('frequencySensitivity') == 'low' %}selected{% endif %}>Low - I rarely notice how sounds affect my energy</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        {% elif form_type == 'cellular' %}
+                        <div class="mb-4">
+                            <h4>Cellular Regeneration Assessment</h4>
+                            
+                            <div class="mb-3">
+                                <label for="cellularAwareness" class="form-label">How would you describe your awareness of your body's cellular processes?</label>
+                                <select class="form-select" id="cellularAwareness" name="cellularAwareness" required>
+                                    <option value="" disabled {% if not form_data.get('cellularAwareness') %}selected{% endif %}>Please select...</option>
+                                    <option value="very_aware" {% if form_data.get('cellularAwareness') == 'very_aware' %}selected{% endif %}>Very Aware - I can sense changes at the cellular level</option>
+                                    <option value="somewhat_aware" {% if form_data.get('cellularAwareness') == 'somewhat_aware' %}selected{% endif %}>Somewhat Aware - I have some sense of my internal processes</option>
+                                    <option value="little_awareness" {% if form_data.get('cellularAwareness') == 'little_awareness' %}selected{% endif %}>Little Awareness - I have basic body awareness</option>
+                                    <option value="no_awareness" {% if form_data.get('cellularAwareness') == 'no_awareness' %}selected{% endif %}>No Awareness - I don't connect with cellular processes</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="regenerationGoals" class="form-label">What specific areas of your body or health would you like to focus on for cellular regeneration?</label>
+                                <textarea class="form-control" id="regenerationGoals" name="regenerationGoals" rows="3" required>{{ form_data.get('regenerationGoals', '') }}</textarea>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Common Fields Continued -->
+                        <div class="mb-4">
+                            <h4>Spiritual & Energetic Background</h4>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Have you participated in any of the following practices? (Select all that apply)</label>
+                                {% set practice_options = [
+                                    ('meditation', 'Meditation'),
+                                    ('yoga', 'Yoga'),
+                                    ('energyHealing', 'Energy Healing (Reiki, etc.)'),
+                                    ('soundHealing', 'Sound Healing'),
+                                    ('breathwork', 'Breathwork')
+                                ] %}
+                                
+                                {% for value, label in practice_options %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="{{ value }}_practice" name="practices" value="{{ value }}"
+                                        {% if form_data.get('practices') and value in form_data.get('practices') %}checked{% endif %}>
+                                    <label class="form-check-label" for="{{ value }}_practice">{{ label }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="goals" class="form-label">What are your main goals for your Light System™ sessions?</label>
+                                <textarea class="form-control" id="goals" name="goals" rows="3" required>{{ form_data.get('goals', '') }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="sensitivity" class="form-label">How would you describe your sensitivity to energy?</label>
+                                <select class="form-select" id="sensitivity" name="sensitivity" required>
+                                    <option value="" {% if not form_data.get('sensitivity') %}selected{% endif %}>Please select...</option>
+                                    <option value="very_sensitive" {% if form_data.get('sensitivity') == 'very_sensitive' %}selected{% endif %}>Very Sensitive - I easily feel energy shifts</option>
+                                    <option value="somewhat_sensitive" {% if form_data.get('sensitivity') == 'somewhat_sensitive' %}selected{% endif %}>Somewhat Sensitive - I occasionally notice energy</option>
+                                    <option value="neutral" {% if form_data.get('sensitivity') == 'neutral' %}selected{% endif %}>Neutral - I'm uncertain about energy sensitivity</option>
+                                    <option value="not_sensitive" {% if form_data.get('sensitivity') == 'not_sensitive' %}selected{% endif %}>Not Sensitive - I rarely notice energy shifts</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h4>Additional Information</h4>
+                            <div class="mb-3">
+                                <label for="additionalInfo" class="form-label">Is there anything else you would like us to know before your Light System™ session?</label>
+                                <textarea class="form-control" id="additionalInfo" name="additionalInfo" rows="3">{{ form_data.get('additionalInfo', '') }}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h4>Light System™ Waiver</h4>
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <p><strong>PLEASE READ CAREFULLY BEFORE PROCEEDING</strong></p>
+                                    
+                                    <p>I understand and acknowledge that The Light System™ makes no medical claims regarding the technology to any capacity whatsoever. The Light System™ is in no way directly connected to any center that it promotes and is not liable for any experience an individual may have in any center that possesses the technology anywhere around the world.</p>
+                                    
+                                    <p>By using The Light System™ technology in any way whatsoever, I understand that no medical claims are made by The Light System™ or any of its affiliates, and I agree to indemnify The Light System™ and any of its affiliates of any and all liability.</p>
+                                    
+                                    <p>I understand that The Light System™ is designed to support the self-healing mechanisms of the human body through bioenergetic technology involving energy, light, and scalar frequencies. I acknowledge that this is not a medical treatment and is not intended to diagnose, treat, cure, or prevent any disease or medical condition.</p>
+                                    
+                                    <p>I confirm that I have disclosed all relevant health information and will inform my practitioner of any changes to my health status. I understand that I am responsible for my own well-being during and after the session.</p>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="waiverAccepted" name="waiverAccepted" required 
+                                            {% if form_data.get('waiverAccepted') %}checked{% endif %}>
+                                        <label class="form-check-label" for="waiverAccepted">
+                                            I have read, understood, and agree to the terms of this waiver.
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3 text-center">
+                            <button type="submit" class="btn btn-primary btn-lg">Submit Form</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_css %}
+<style>
+    .range-container {
+        position: relative;
+        padding-bottom: 20px;
+    }
+    .range-labels {
+        position: absolute;
+        width: 100%;
+        bottom: 0;
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    .nav-pills .nav-link {
+        border-radius: .25rem;
+        font-size: 0.9rem;
+    }
+    .nav-pills .nav-link.active {
+        background-color: var(--bs-primary);
+    }
+    @media (max-width: 768px) {
+        .nav-pills {
+            flex-direction: column;
+        }
+        .nav-pills .nav-link {
+            margin-bottom: 0.5rem;
+        }
+    }
+</style>
+{% endblock %}
