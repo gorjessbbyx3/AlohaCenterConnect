@@ -15,6 +15,9 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Set up send reminders button
     setupSendRemindersButton();
+    
+    // Initialize tooltips
+    initializeTooltips();
 });
 
 function setupAppointmentDetailsModal() {
@@ -250,4 +253,11 @@ function getCsrfToken() {
     }
     
     return '';
+}
+
+// Initialize Bootstrap tooltips
+function initializeTooltips() {
+    // Initialize all elements with data-bs-toggle="tooltip" attribute
+    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
 }
