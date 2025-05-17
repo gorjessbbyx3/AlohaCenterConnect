@@ -2245,3 +2245,316 @@ def get_room_status():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 # End of room status routes
+
+# Appointment reminder routes
+@app.route('/appointments/send-reminders', methods=['POST'])
+@login_required
+def send_reminders_route():
+    """Manually trigger sending of appointment reminders"""
+    try:
+        from appointment_reminders import send_reminders
+        
+        # Get days ahead from request or use default (1 day)
+        data = request.json or {}
+        days_ahead = data.get('days_ahead', 1)
+        
+        # Send reminders and get results
+        results = send_reminders(days_ahead=days_ahead)
+        
+        return jsonify({
+            'success': True,
+            'message': f"Sent {results['sent']} reminders, {results['failed']} failed.",
+            'details': results
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error sending reminders: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f"Error sending reminders: {str(e)}"
+        }), 500
+
+@app.route('/appointments/reminder-log', methods=['GET'])
+@login_required
+def get_reminder_log():
+    """Get the appointment reminder log"""
+    try:
+        date_range = request.args.get('date_range', 'week')
+        status = request.args.get('status', 'all')
+        
+        # Calculate date range for query
+        today = datetime.now().date()
+        end_date = datetime.combine(today, datetime.max.time())
+        
+        if date_range == 'today':
+            start_date = datetime.combine(today, datetime.min.time())
+        elif date_range == 'yesterday':
+            yesterday = today - timedelta(days=1)
+            start_date = datetime.combine(yesterday, datetime.min.time())
+            end_date = datetime.combine(yesterday, datetime.max.time())
+        elif date_range == 'week':
+            start_date = datetime.combine(today - timedelta(days=7), datetime.min.time())
+        elif date_range == 'month':
+            start_date = datetime.combine(today - timedelta(days=30), datetime.min.time())
+        else:  # 'all'
+            start_date = datetime(2000, 1, 1)  # Far past date
+        
+        # Query for reminders
+        query = db.session.query(
+            Appointment,
+            Client,
+            Service
+        ).join(
+            Client, Appointment.client_id == Client.id
+        ).outerjoin(
+            AppointmentService, Appointment.id == AppointmentService.appointment_id
+        ).outerjoin(
+            Service, AppointmentService.service_id == Service.id
+        ).filter(
+            Appointment.reminder_sent == True,
+            Appointment.reminder_sent_at.between(start_date, end_date)
+        )
+        
+        # Filter by status if specified
+        if status == 'sent':
+            query = query.filter(Appointment.reminder_status == 'sent')
+        elif status == 'failed':
+            query = query.filter(Appointment.reminder_status == 'failed')
+        
+        results = query.order_by(Appointment.reminder_sent_at.desc()).all()
+        
+        # Format the results
+        reminders = []
+        for appointment, client, service in results:
+            reminders.append({
+                'appointment_id': appointment.id,
+                'sent_at': appointment.reminder_sent_at.isoformat() if appointment.reminder_sent_at else None,
+                'client_name': f"{client.first_name} {client.last_name}",
+                'appointment_date': appointment.start_time.isoformat(),
+                'service_name': service.name if service else "General Appointment",
+                'status': appointment.reminder_status or 'sent'
+            })
+        
+        return jsonify({
+            'success': True,
+            'reminders': reminders
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error getting reminder log: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f"Error getting reminder log: {str(e)}"
+        }), 500
+
+@app.route('/appointments/reminder-log/export', methods=['GET'])
+@login_required
+def export_reminder_log():
+    """Export the appointment reminder log as CSV"""
+    try:
+        date_range = request.args.get('date_range', 'week')
+        status = request.args.get('status', 'all')
+        
+        # Calculate date range for query (same as get_reminder_log)
+        today = datetime.now().date()
+        end_date = datetime.combine(today, datetime.max.time())
+        
+        if date_range == 'today':
+            start_date = datetime.combine(today, datetime.min.time())
+        elif date_range == 'yesterday':
+            yesterday = today - timedelta(days=1)
+            start_date = datetime.combine(yesterday, datetime.min.time())
+            end_date = datetime.combine(yesterday, datetime.max.time())
+        elif date_range == 'week':
+            start_date = datetime.combine(today - timedelta(days=7), datetime.min.time())
+        elif date_range == 'month':
+            start_date = datetime.combine(today - timedelta(days=30), datetime.min.time())
+        else:  # 'all'
+            start_date = datetime(2000, 1, 1)  # Far past date
+        
+        # Query for reminders (same as get_reminder_log)
+        query = db.session.query(
+            Appointment,
+            Client,
+            Service
+        ).join(
+            Client, Appointment.client_id == Client.id
+        ).outerjoin(
+            AppointmentService, Appointment.id == AppointmentService.appointment_id
+        ).outerjoin(
+            Service, AppointmentService.service_id == Service.id
+        ).filter(
+            Appointment.reminder_sent == True,
+            Appointment.reminder_sent_at.between(start_date, end_date)
+        )
+        
+        # Filter by status if specified
+        if status == 'sent':
+            query = query.filter(Appointment.reminder_status == 'sent')
+        elif status == 'failed':
+            query = query.filter(Appointment.reminder_status == 'failed')
+        
+        results = query.order_by(Appointment.reminder_sent_at.desc()).all()
+        
+        # Generate CSV data
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow(['Sent Date', 'Client Name', 'Email', 'Appointment Date', 'Service', 'Status'])
+        
+        # Write data rows
+        for appointment, client, service in results:
+            writer.writerow([
+                appointment.reminder_sent_at.strftime('%Y-%m-%d %H:%M:%S') if appointment.reminder_sent_at else 'N/A',
+                f"{client.first_name} {client.last_name}",
+                client.email,
+                appointment.start_time.strftime('%Y-%m-%d %H:%M:%S'),
+                service.name if service else "General Appointment",
+                appointment.reminder_status or 'sent'
+            ])
+        
+        # Create response
+        response = make_response(output.getvalue())
+        response.headers["Content-Disposition"] = f"attachment; filename=reminder_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        response.headers["Content-type"] = "text/csv"
+        
+        return response
+    
+    except Exception as e:
+        app.logger.error(f"Error exporting reminder log: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f"Error exporting reminder log: {str(e)}"
+        }), 500
+
+@app.route('/appointments/<int:appointment_id>/resend-reminder', methods=['POST'])
+@login_required
+def resend_appointment_reminder(appointment_id):
+    """Resend a reminder for a specific appointment"""
+    try:
+        from email_integration import send_appointment_reminder
+        
+        # Get the appointment
+        appointment = Appointment.query.get_or_404(appointment_id)
+        client = Client.query.get_or_404(appointment.client_id)
+        
+        # Get service information
+        appointment_service = AppointmentService.query.filter_by(appointment_id=appointment.id).first()
+        if not appointment_service:
+            service_name = "General Appointment"
+        else:
+            service = Service.query.get(appointment_service.service_id)
+            service_name = service.name if service else "General Appointment"
+        
+        # Send the reminder
+        client_name = f"{client.first_name} {client.last_name}"
+        success = send_appointment_reminder(
+            to_email=client.email,
+            client_name=client_name,
+            appointment_date=appointment.start_time,
+            service_name=service_name
+        )
+        
+        if success:
+            # Update appointment reminder status
+            appointment.reminder_sent = True
+            appointment.reminder_sent_at = datetime.now()
+            appointment.reminder_status = 'sent'
+            db.session.commit()
+            
+            message = f"Reminder successfully sent to {client.email}"
+            app.logger.info(f"Resent reminder for appointment {appointment_id} to {client.email}")
+        else:
+            appointment.reminder_status = 'failed'
+            db.session.commit()
+            
+            message = f"Failed to send reminder to {client.email}"
+            app.logger.error(f"Failed to resend reminder for appointment {appointment_id} to {client.email}")
+        
+        return jsonify({
+            'success': success,
+            'message': message
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error resending reminder: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f"Error resending reminder: {str(e)}"
+        }), 500
+
+@app.route('/appointments/settings/reminder-days', methods=['POST'])
+@login_required
+def update_reminder_days_setting():
+    """Update the default days ahead for reminders"""
+    try:
+        data = request.json
+        days = data.get('days', 1)
+        
+        # Validate input
+        if not isinstance(days, int) or days < 1 or days > 30:
+            return jsonify({
+                'success': False,
+                'error': 'Invalid days value. Must be between 1 and 30.'
+            }), 400
+        
+        # Get the current user
+        user = current_user
+        
+        # Update user preferences
+        preferences = user.get_preferences()
+        preferences['reminder_days'] = days
+        user.set_preferences(preferences)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Reminder days setting updated to {days} day(s)'
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error updating reminder days setting: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f"Error updating reminder days setting: {str(e)}"
+        }), 500
+
+@app.route('/appointments/settings/auto-reminders', methods=['POST'])
+@login_required
+def update_auto_reminders_setting():
+    """Update the auto-reminders setting"""
+    try:
+        data = request.json
+        enabled = data.get('enabled', True)
+        
+        # Validate input
+        if not isinstance(enabled, bool):
+            return jsonify({
+                'success': False,
+                'error': 'Invalid value. Must be true or false.'
+            }), 400
+        
+        # Get the current user
+        user = current_user
+        
+        # Update user preferences
+        preferences = user.get_preferences()
+        preferences['auto_reminders'] = enabled
+        user.set_preferences(preferences)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Auto-reminders setting updated to {enabled}'
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error updating auto-reminders setting: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f"Error updating auto-reminders setting: {str(e)}"
+        }), 500

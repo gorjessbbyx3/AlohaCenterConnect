@@ -40,10 +40,13 @@ def get_appointments_for_reminder(days_ahead=1):
     
     return appointments
 
-def send_reminders():
+def send_reminders(days_ahead=1):
     """
     Send reminder emails for upcoming appointments.
     
+    Args:
+        days_ahead (int): Number of days ahead to look for appointments
+        
     Returns:
         dict: Summary of reminders sent
     """
@@ -56,7 +59,7 @@ def send_reminders():
     
     # Get appointments that need reminders
     try:
-        appointments = get_appointments_for_reminder()
+        appointments = get_appointments_for_reminder(days_ahead=days_ahead)
         result['total'] = len(appointments)
         
         for appointment in appointments:
@@ -87,12 +90,20 @@ def send_reminders():
                 )
                 
                 if success:
-                    # Update appointment to mark reminder as sent
+                    # Update appointment to mark reminder as sent with timestamp and status
                     appointment.reminder_sent = True
+                    appointment.reminder_sent_at = datetime.now()
+                    appointment.reminder_status = 'sent'
                     db.session.commit()
                     result['sent'] += 1
                     logger.info(f"Sent reminder for appointment {appointment.id} to {client.email}")
                 else:
+                    # Mark as failed but still record the attempt
+                    appointment.reminder_sent = True
+                    appointment.reminder_sent_at = datetime.now()
+                    appointment.reminder_status = 'failed'
+                    db.session.commit()
+                    
                     result['failed'] += 1
                     result['errors'].append(f"Failed to send email to {client.email}")
                     logger.error(f"Failed to send reminder for appointment {appointment.id} to {client.email}")
