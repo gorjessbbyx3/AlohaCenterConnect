@@ -96,10 +96,14 @@
                             <div class="grant-deadline text-muted">
                                 {% if grant.status == 'active' %}
                                     <i class="far fa-clock me-1"></i>
-                                    {{ (grant.end_date - now).days if (grant.end_date - now).days > 0 else 0 }} days left
+                                    {% if grant.end_date %}
+                                        {{ (grant.end_date.date() - now.date()).days if (grant.end_date.date() - now.date()).days > 0 else 0 }} days left
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
                                 {% else %}
                                     <i class="far fa-calendar-alt me-1"></i>
-                                    {{ grant.start_date.strftime('%b %d') }}
+                                    {% if grant.start_date %}{{ grant.start_date.strftime('%b %d') }}{% else %}N/A{% endif %}
                                 {% endif %}
                             </div>
                         </div>
