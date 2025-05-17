@@ -3,6 +3,8 @@
 {% block title %}Point of Sale - Aloha Light Center{% endblock %}
 
 {% block additional_css %}
+<!-- Receipt Preview CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/receipt-preview.css') }}">
 <style>
     .pos-container {
         height: calc(100vh - 56px);
@@ -1076,6 +1078,9 @@
 {% endblock %}
 
 {% block additional_js %}
+<!-- Receipt Preview JS -->
+<script src="{{ url_for('static', filename='js/receipt-preview.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pos_enhanced.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Elements
