@@ -373,12 +373,12 @@
 
         <div class="dashboard-tile teal">
             <div class="dashboard-tile-value">{{ revenue_percentage }}%</div>
-            <div class="dashboard-tile-label">Abundance Flow Target</div>
+            <div class="dashboard-tile-label">Service Sustainability Goal</div>
         </div>
 
         <div class="dashboard-tile purple-light">
             <div class="dashboard-tile-value">${{ daily_revenue }}</div>
-            <div class="dashboard-tile-label">Today's Energy Exchange</div>
+            <div class="dashboard-tile-label">Today's Healing Contributions</div>
         </div>
     </div>
 
@@ -548,7 +548,7 @@
                         <h5>Light System Modalities</h5>
                         <ul class="list-unstyled">
                             {% for service in services[:5] %}
-                            <li>{{ service.name }} - ${{ "%.2f"|format(service.price) }} energy exchange</li>
+                            <li>{{ service.name }} - ${{ "%.2f"|format(service.price) }} suggested donation</li>
                             {% endfor %}
                         </ul>
                     </div>
@@ -556,7 +556,7 @@
                         <h5>Sacred Journeys</h5>
                         <ul class="list-unstyled">
                             {% for package in packages[:5] %}
-                            <li>{{ package.name }} - ${{ "%.2f"|format(package.price) }} energy exchange</li>
+                            <li>{{ package.name }} - ${{ "%.2f"|format(package.price) }} program support</li>
                             {% endfor %}
                         </ul>
                     </div>
@@ -585,14 +585,14 @@
                     <div class="grant-item">
                         <div class="grant-name">{{ grant.name }}</div>
                         <div class="grant-info">
-                            <span class="grant-amount">${{ "%.2f"|format(grant.amount) }} blessing</span> - 
+                            <span class="grant-amount">${{ "%.2f"|format(grant.amount) }} funding</span> - 
                             <span class="grant-period">{{ grant.start_date.strftime('%Y-%m-%d') }} to {{ grant.end_date.strftime('%Y-%m-%d') }}</span>
                         </div>
-                        <div class="grant-grantor">Provided through: {{ grant.grantor }}</div>
+                        <div class="grant-grantor">Funded by: {{ grant.grantor }}</div>
                     </div>
                     {% endfor %}
                 {% else %}
-                    <p class="text-muted text-center mt-3">No active community programs</p>
+                    <p class="text-muted text-center mt-3">No active community assistance programs</p>
                 {% endif %}
             </div>
             <div class="dashboard-tile-footer">
