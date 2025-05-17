@@ -390,6 +390,28 @@ def dashboard():
     )
 
 # Appointment routes
+@app.route('/new-appointment')
+@login_required
+def new_appointment():
+    """
+    Render the page for creating a new appointment
+    """
+    # Get available rooms
+    rooms = Room.query.filter_by(is_active=True).all()
+    
+    # Get all clients
+    clients = Client.query.order_by(Client.last_name, Client.first_name).all()
+    
+    # Get available services
+    services = Service.query.filter_by(is_active=True).all()
+    
+    return render_template(
+        'new_appointment.html',
+        rooms=rooms,
+        clients=clients,
+        services=services
+    )
+
 @app.route('/appointments')
 @login_required
 def appointments():
