@@ -1444,6 +1444,44 @@ def settings():
                           rooms=rooms, 
                           users=users, 
                           appointment_view_types=appointment_view_types)
+                          
+@app.route('/rooms/manage', methods=['GET', 'POST'])
+@login_required
+def manage_rooms():
+    """Room management interface with capacity settings"""
+    if request.method == 'POST':
+        action = request.form.get('action')
+        
+        if action == 'edit':
+            room_id = request.form.get('room_id', type=int)
+            room = Room.query.get_or_404(room_id)
+            
+            room.name = request.form.get('name')
+            room.description = request.form.get('description')
+            room.capacity = request.form.get('capacity', type=int, default=1)
+            room.is_active = 'is_active' in request.form
+            
+            db.session.commit()
+            flash(f'Room "{room.name}" updated successfully.', 'success')
+            
+        elif action == 'delete':
+            room_id = request.form.get('room_id', type=int)
+            room = Room.query.get_or_404(room_id)
+            
+            # Check if room has appointments before deleting
+            appointments = Appointment.query.filter_by(room_id=room_id).count()
+            if appointments > 0:
+                flash(f'Cannot delete room "{room.name}" as it has {appointments} appointments. Consider deactivating it instead.', 'danger')
+            else:
+                db.session.delete(room)
+                db.session.commit()
+                flash(f'Room "{room.name}" deleted successfully.', 'success')
+        
+        return redirect(url_for('manage_rooms'))
+    
+    # Get all rooms ordered by name
+    rooms = Room.query.order_by(Room.name).all()
+    return render_template('manage_rooms.html', rooms=rooms)
 
 @app.route('/settings/rooms/create', methods=['POST'])
 @login_required

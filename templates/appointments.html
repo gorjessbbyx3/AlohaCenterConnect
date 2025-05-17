@@ -146,7 +146,7 @@
                 <button class="btn btn-sm btn-light" id="refresh-btn">
                     <i class="fas fa-sync-alt"></i> Refresh
                 </button>
-                <div class="dropdown">
+                <div class="dropdown me-2">
                     <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
                         <i class="fas fa-filter"></i> Filter
                     </button>
@@ -156,6 +156,18 @@
                         <li><a class="dropdown-item" href="#" data-filter="checked-in">Checked In</a></li>
                         <li><a class="dropdown-item" href="#" data-filter="completed">Completed</a></li>
                         <li><a class="dropdown-item" href="#" data-filter="cancelled">Cancelled</a></li>
+                    </ul>
+                </div>
+                
+                <!-- View Type Selector -->
+                <div class="dropdown me-2">
+                    <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-th"></i> View Type
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item view-type-option active" href="#" data-view-type="weekly">Weekly Calendar</a></li>
+                        <li><a class="dropdown-item view-type-option" href="#" data-view-type="daily">Daily Schedule</a></li>
+                        <li><a class="dropdown-item view-type-option" href="#" data-view-type="list">List View</a></li>
                     </ul>
                 </div>
                 <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#new-appointment-modal">
@@ -178,68 +190,194 @@
             </div>
         </div>
         
-        <div class="weekly-view">
-            <!-- Time column -->
-            <div class="time-column">
-                <div class="day-header"></div>
-                {% for hour in range(8, 21) %}
-                    <div class="time-slot">{{ "%02d:00"|format(hour) }}</div>
-                    <div class="time-slot">{{ "%02d:30"|format(hour) }}</div>
-                {% endfor %}
-            </div>
-            
-            <!-- Day columns -->
-            {% for day_offset in range(7) %}
-                {% set current_date = start_date_obj.replace(days=+day_offset) %}
-                <div class="day-column" data-date="{{ current_date.strftime('%Y-%m-%d') }}">
-                    <div class="day-header">
-                        {{ current_date.strftime('%a, %b %d') }}
-                    </div>
-                    
-                    <!-- Time slots for this day -->
+        <!-- WEEKLY VIEW -->
+        <div class="view-container weekly-view-container active-view" data-view-type="weekly">
+            <div class="weekly-view">
+                <!-- Time column -->
+                <div class="time-column">
+                    <div class="day-header"></div>
                     {% for hour in range(8, 21) %}
-                        {% for minute in [0, 30] %}
-                            <div class="time-slot" data-time="{{ '%02d:%02d'|format(hour, minute) }}"></div>
-                        {% endfor %}
-                    {% endfor %}
-                    
-                    <!-- Appointments for this day -->
-                    {% for appointment in appointments %}
-                        {% if appointment.start_time.date() == current_date.date() %}
-                            {% set start_minutes = appointment.start_time.hour * 60 + appointment.start_time.minute %}
-                            {% set end_minutes = appointment.end_time.hour * 60 + appointment.end_time.minute %}
-                            {% set duration_minutes = end_minutes - start_minutes %}
-                            {% set top_position = (start_minutes - 8 * 60) * (60 / 30) %}
-                            {% set height = duration_minutes * (60 / 30) %}
-                            
-                            <div class="appointment-card status-{{ appointment.status }} practitioner-{{ appointment.user_id|default(1) }}"
-                                data-appointment-id="{{ appointment.id }}"
-                                style="top: {{ top_position }}px; height: {{ height }}px;"
-                                data-bs-toggle="modal" data-bs-target="#appointment-details-modal"
-                                data-appointment-id="{{ appointment.id }}">
-                                
-                                <div class="appointment-time">
-                                    {{ appointment.start_time.strftime('%I:%M %p') }} - {{ appointment.end_time.strftime('%I:%M %p') }}
-                                </div>
-                                <div class="appointment-client">
-                                    <strong>{{ appointment.client.first_name }} {{ appointment.client.last_name }}</strong>
-                                </div>
-                                <div class="appointment-service">
-                                    {% for service in appointment.appointment_services[:1] %}
-                                        {{ service.service.name }}
-                                        {% if appointment.appointment_services|length > 1 %}
-                                            +{{ appointment.appointment_services|length - 1 }}
-                                        {% endif %}
-                                    {% endfor %}
-                                </div>
-                                {% if appointment.room %}
-                                <div class="appointment-room text-sm">{{ appointment.room.name }}</div>
-                                {% endif %}
-                            </div>
-                        {% endif %}
+                        <div class="time-slot">{{ "%02d:00"|format(hour) }}</div>
+                        <div class="time-slot">{{ "%02d:30"|format(hour) }}</div>
                     {% endfor %}
                 </div>
-            {% endfor %}
+                
+                <!-- Day columns -->
+                {% for day_offset in range(7) %}
+                    {% set current_date = start_date_obj.replace(days=+day_offset) %}
+                    <div class="day-column" data-date="{{ current_date.strftime('%Y-%m-%d') }}">
+                        <div class="day-header">
+                            {{ current_date.strftime('%a, %b %d') }}
+                        </div>
+                        
+                        <!-- Time slots for this day -->
+                        {% for hour in range(8, 21) %}
+                            {% for minute in [0, 30] %}
+                                <div class="time-slot" data-time="{{ '%02d:%02d'|format(hour, minute) }}"></div>
+                            {% endfor %}
+                        {% endfor %}
+                        
+                        <!-- Appointments for this day -->
+                        {% for appointment in appointments %}
+                            {% if appointment.start_time.date() == current_date.date() %}
+                                {% set start_minutes = appointment.start_time.hour * 60 + appointment.start_time.minute %}
+                                {% set end_minutes = appointment.end_time.hour * 60 + appointment.end_time.minute %}
+                                {% set duration_minutes = end_minutes - start_minutes %}
+                                {% set top_position = (start_minutes - 8 * 60) * (60 / 30) %}
+                                {% set height = duration_minutes * (60 / 30) %}
+                                
+                                <div class="appointment-card status-{{ appointment.status }} practitioner-{{ appointment.user_id|default(1) }}"
+                                    data-appointment-id="{{ appointment.id }}"
+                                    style="top: {{ top_position }}px; height: {{ height }}px;"
+                                    data-bs-toggle="modal" data-bs-target="#appointment-details-modal">
+                                    
+                                    <div class="appointment-time">
+                                        {{ appointment.start_time.strftime('%I:%M %p') }} - {{ appointment.end_time.strftime('%I:%M %p') }}
+                                    </div>
+                                    <div class="appointment-client">
+                                        <strong>{{ appointment.client.first_name }} {{ appointment.client.last_name }}</strong>
+                                    </div>
+                                    <div class="appointment-service">
+                                        {% for service in appointment.appointment_services[:1] %}
+                                            {{ service.service.name }}
+                                            {% if appointment.appointment_services|length > 1 %}
+                                                +{{ appointment.appointment_services|length - 1 }}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    {% if appointment.room %}
+                                    <div class="appointment-room text-sm">
+                                        {{ appointment.room.name }} 
+                                        <small>(Capacity: {{ appointment.room.capacity }})</small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- DAILY VIEW -->
+        <div class="view-container daily-view-container" data-view-type="daily" style="display: none;">
+            <div class="daily-view">
+                <div class="day-title text-center py-2 bg-light">
+                    <h4>{{ start_date_obj.strftime('%A, %B %d, %Y') }}</h4>
+                </div>
+                
+                <div class="room-schedule">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">Time</th>
+                                {% for room in rooms %}
+                                <th>{{ room.name }} <small>({{ room.capacity }})</small></th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for hour in range(8, 21) %}
+                                {% for minute in [0, 30] %}
+                                <tr>
+                                    <td class="text-center align-middle">{{ "%02d:%02d"|format(hour, minute) }}</td>
+                                    
+                                    {% for room in rooms %}
+                                    <td class="position-relative room-cell" 
+                                        data-room-id="{{ room.id }}" 
+                                        data-time="{{ '%02d:%02d'|format(hour, minute) }}">
+                                        
+                                        {% for appointment in appointments %}
+                                            {% if appointment.room_id == room.id and 
+                                                  appointment.start_time.date() == start_date_obj.date() and 
+                                                  appointment.start_time.hour == hour and 
+                                                  appointment.start_time.minute <= minute and 
+                                                  appointment.end_time.hour * 60 + appointment.end_time.minute > hour * 60 + minute %}
+                                                  
+                                                <div class="daily-appointment status-{{ appointment.status }}" 
+                                                     data-bs-toggle="modal" 
+                                                     data-bs-target="#appointment-details-modal" 
+                                                     data-appointment-id="{{ appointment.id }}">
+                                                    <div class="d-flex justify-content-between">
+                                                        <span>{{ appointment.start_time.strftime('%I:%M %p') }}</span>
+                                                        <span>{{ appointment.client.first_name }} {{ appointment.client.last_name }}</span>
+                                                    </div>
+                                                </div>
+                                                  
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- LIST VIEW -->
+        <div class="view-container list-view-container" data-view-type="list" style="display: none;">
+            <div class="list-view">
+                <div class="card">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Client</th>
+                                        <th>Service</th>
+                                        <th>Room</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for appointment in appointments|sort(attribute='start_time') %}
+                                    <tr class="appointment-row status-{{ appointment.status }}-row">
+                                        <td>
+                                            <strong>{{ appointment.start_time.strftime('%a, %b %d') }}</strong><br>
+                                            {{ appointment.start_time.strftime('%I:%M %p') }} - {{ appointment.end_time.strftime('%I:%M %p') }}
+                                        </td>
+                                        <td>{{ appointment.client.first_name }} {{ appointment.client.last_name }}</td>
+                                        <td>
+                                            {% for service in appointment.appointment_services[:1] %}
+                                                {{ service.service.name }}
+                                                {% if appointment.appointment_services|length > 1 %}
+                                                    +{{ appointment.appointment_services|length - 1 }}
+                                                {% endif %}
+                                            {% endfor %}
+                                        </td>
+                                        <td>
+                                            {% if appointment.room %}
+                                                {{ appointment.room.name }} <small>({{ appointment.room.capacity }})</small>
+                                            {% else %}
+                                                Not assigned
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ appointment.status|replace('-', '') }}">
+                                                {{ appointment.status|capitalize }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-primary" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#appointment-details-modal" 
+                                                data-appointment-id="{{ appointment.id }}">
+                                                View
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
         
         <div class="calendar-legend">

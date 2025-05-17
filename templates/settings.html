@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - Aloha Light Center{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>System Settings</h1>
+    <p class="lead">Configure system settings and manage rooms</p>
+
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="list-group">
+                <a href="#general" class="list-group-item list-group-item-action active" data-bs-toggle="list">General Settings</a>
+                <a href="#rooms" class="list-group-item list-group-item-action" data-bs-toggle="list">Room Management</a>
+                <a href="#appointment-views" class="list-group-item list-group-item-action" data-bs-toggle="list">Appointment Views</a>
+                <a href="#user-management" class="list-group-item list-group-item-action" data-bs-toggle="list">User Management</a>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="tab-content">
+                <!-- General Settings -->
+                <div class="tab-pane fade show active" id="general">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">General Settings</h5>
+                        </div>
+                        <div class="card-body">
+                            <form action="{{ url_for('settings') }}" method="POST">
+                                <input type="hidden" name="action" value="general">
+                                <div class="mb-3">
+                                    <label for="center_name" class="form-label">Center Name</label>
+                                    <input type="text" class="form-control" id="center_name" name="center_name" value="Aloha Light Center">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="address" class="form-label">Address</label>
+                                    <textarea class="form-control" id="address" name="address" rows="3">123 Harmony Way, Wellness Valley, HI 96701</textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="phone" class="form-label">Phone Number</label>
+                                    <input type="text" class="form-control" id="phone" name="phone" value="(808) 555-1234">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="email" class="form-label">Contact Email</label>
+                                    <input type="email" class="form-control" id="email" name="email" value="info@alohalightcenter.org">
+                                </div>
+                                <button type="submit" class="btn btn-primary">Save General Settings</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Room Management -->
+                <div class="tab-pane fade" id="rooms">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="card-title mb-0">Room Management</h5>
+                        </div>
+                        <div class="card-body">
+                            <p>Manage your treatment rooms and set their capacity limits for scheduling.</p>
+                            
+                            <div class="mb-3">
+                                <a href="{{ url_for('manage_rooms') }}" class="btn btn-success">
+                                    <i class="fas fa-door-open me-2"></i> Manage Rooms and Occupancy
+                                </a>
+                            </div>
+                            
+                            <h6 class="mt-4">Current Rooms</h6>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Capacity</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for room in rooms %}
+                                        <tr>
+                                            <td>{{ room.name }}</td>
+                                            <td>{{ room.capacity }} person{% if room.capacity != 1 %}s{% endif %}</td>
+                                            <td>
+                                                {% if room.is_active %}
+                                                <span class="badge bg-success">Active</span>
+                                                {% else %}
+                                                <span class="badge bg-secondary">Inactive</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <form action="{{ url_for('create_room') }}" method="POST" class="row g-3">
+                                    <div class="col-md-4">
+                                        <input type="text" class="form-control" name="name" placeholder="Room Name" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="number" class="form-control" name="capacity" placeholder="Capacity" min="1" value="1" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <button type="submit" class="btn btn-primary">Quick Add Room</button>
+                                    </div>
+                                    <div class="col-12">
+                                        <textarea class="form-control" name="description" placeholder="Room Description" rows="2"></textarea>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Appointment Views -->
+                <div class="tab-pane fade" id="appointment-views">
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="card-title mb-0">Appointment View Settings</h5>
+                        </div>
+                        <div class="card-body">
+                            <form action="{{ url_for('settings') }}" method="POST">
+                                <input type="hidden" name="action" value="appointment_view">
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Default Appointment View Type</label>
+                                    {% for view_type in appointment_view_types %}
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="default_view" id="view{{ loop.index }}" 
+                                               value="{{ view_type.id }}" {% if loop.index == 1 %}checked{% endif %}>
+                                        <label class="form-check-label" for="view{{ loop.index }}">
+                                            {{ view_type.name }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="start_hour" class="form-label">Business Hours Start</label>
+                                    <select class="form-select" id="start_hour" name="start_hour">
+                                        {% for hour in range(5, 12) %}
+                                        <option value="{{ hour }}" {% if hour == 9 %}selected{% endif %}>{{ hour }}:00 AM</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="end_hour" class="form-label">Business Hours End</label>
+                                    <select class="form-select" id="end_hour" name="end_hour">
+                                        {% for hour in range(1, 13) %}
+                                        <option value="{{ hour + 12 }}" {% if hour == 5 %}selected{% endif %}>{{ hour }}:00 PM</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Color Scheme for Appointment Status</label>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-2">
+                                            <label class="small">Scheduled</label>
+                                            <input type="color" class="form-control form-control-color" name="color_scheduled" value="#0d6efd">
+                                        </div>
+                                        <div class="col-md-6 mb-2">
+                                            <label class="small">Checked-in</label>
+                                            <input type="color" class="form-control form-control-color" name="color_checked_in" value="#198754">
+                                        </div>
+                                        <div class="col-md-6 mb-2">
+                                            <label class="small">Completed</label>
+                                            <input type="color" class="form-control form-control-color" name="color_completed" value="#6c757d">
+                                        </div>
+                                        <div class="col-md-6 mb-2">
+                                            <label class="small">Cancelled</label>
+                                            <input type="color" class="form-control form-control-color" name="color_cancelled" value="#dc3545">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-info">Save Appointment View Settings</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- User Management -->
+                <div class="tab-pane fade" id="user-management">
+                    <div class="card">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="card-title mb-0">User Management</h5>
+                        </div>
+                        <div class="card-body">
+                            <h6>Current Users</h6>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Username</th>
+                                            <th>Email</th>
+                                            <th>Role</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for user in users %}
+                                        <tr>
+                                            <td>{{ user.username }}</td>
+                                            <td>{{ user.email }}</td>
+                                            <td>{{ user.role }}</td>
+                                            <td>
+                                                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editUser{{ user.id }}">
+                                                    Edit
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                                    <i class="fas fa-user-plus me-2"></i> Add New User
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addUserModalLabel">Add New User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('create_user') }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Role</label>
+                        <select class="form-select" id="role" name="role" required>
+                            <option value="staff">Staff</option>
+                            <option value="admin">Administrator</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modals -->
+{% for user in users %}
+<div class="modal fade" id="editUser{{ user.id }}" tabindex="-1" aria-labelledby="editUserLabel{{ user.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editUserLabel{{ user.id }}">Edit User: {{ user.username }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('update_user', user_id=user.id) }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="username{{ user.id }}" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username{{ user.id }}" name="username" value="{{ user.username }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email{{ user.id }}" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email{{ user.id }}" name="email" value="{{ user.email }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password{{ user.id }}" class="form-label">New Password (leave blank to keep current)</label>
+                        <input type="password" class="form-control" id="password{{ user.id }}" name="password">
+                    </div>
+                    <div class="mb-3">
+                        <label for="role{{ user.id }}" class="form-label">Role</label>
+                        <select class="form-select" id="role{{ user.id }}" name="role" required>
+                            <option value="staff" {% if user.role == 'staff' %}selected{% endif %}>Staff</option>
+                            <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Administrator</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
