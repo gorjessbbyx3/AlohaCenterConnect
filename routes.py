@@ -536,6 +536,7 @@ def create_appointment():
         end_time = parser.parse(data.get('end_time'))
         service_ids = data.get('service_ids', [])
         notes = data.get('notes', '')
+        add_blocks = data.get('add_blocks', True)  # Default to True if not specified
         
         # Create the appointment
         appointment = Appointment(
@@ -561,6 +562,12 @@ def create_appointment():
                     is_addon=False
                 )
                 db.session.add(app_service)
+        
+        # If add_blocks is enabled, add setup and cleanup blocks automatically
+        if add_blocks:
+            from utils_appointment import add_appointment_blocks
+            # Add 10-minute setup and cleanup blocks
+            setup_block, cleanup_block = add_appointment_blocks(appointment)
         
         db.session.commit()
         
@@ -1040,6 +1047,20 @@ def pos_checkout():
         payment_method = data.get('payment_method')
         gift_card_code = data.get('gift_card_code')
         notes = data.get('notes', '')
+        
+        # Filter out setup and cleanup items from the cart
+        # Identify setup and cleanup service IDs
+        setup_service = Service.query.filter_by(name="Room Setup").first()
+        cleanup_service = Service.query.filter_by(name="Room Cleanup").first()
+        service_ids_to_exclude = []
+        
+        if setup_service:
+            service_ids_to_exclude.append(setup_service.id)
+        if cleanup_service:
+            service_ids_to_exclude.append(cleanup_service.id)
+        
+        # Filter items
+        filtered_items = [item for item in items if int(item.get('service_id', 0)) not in service_ids_to_exclude]
         
         # Create the transaction
         transaction = Transaction(
