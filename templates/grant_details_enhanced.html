@@ -1,0 +1,1772 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ grant.name }} - Grant Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">Grant Details</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('grants') }}">Grants</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ grant.name }}</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="btn-group">
+            <a href="#" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#reportingModal">
+                <i class="fas fa-chart-bar me-1"></i> Reports
+            </a>
+            <a href="#" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#editGrantModal" data-grant-id="{{ grant.id }}">
+                <i class="fas fa-edit me-1"></i> Edit
+            </a>
+        </div>
+    </div>
+
+    <div class="alert alert-{{ 'success' if grant.status == 'active' else 'warning' if grant.status == 'pending' else 'info' if grant.status == 'upcoming' else 'secondary' }} d-flex align-items-center" role="alert">
+        <i class="fas fa-info-circle me-2"></i>
+        <div>
+            This grant is currently <strong>{{ grant.status|capitalize }}</strong>
+            {% if grant.status == 'active' %}
+                and has {{ (grant.end_date - now).days }} days remaining until completion.
+            {% elif grant.status == 'pending' %}
+                and is awaiting approval or further documentation.
+            {% elif grant.status == 'upcoming' %}
+                and will begin in {{ (grant.start_date - now).days }} days.
+            {% elif grant.status == 'completed' %}
+                and was successfully completed on {{ grant.end_date.strftime('%B %d, %Y') }}.
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <ul class="nav nav-tabs mb-4" id="grantTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab" aria-controls="overview" aria-selected="true">
+                <i class="fas fa-info-circle me-1"></i> Overview
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="goals-tab" data-bs-toggle="tab" data-bs-target="#goals" type="button" role="tab" aria-controls="goals" aria-selected="false">
+                <i class="fas fa-bullseye me-1"></i> Goals & Services
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="clients-tab" data-bs-toggle="tab" data-bs-target="#clients" type="button" role="tab" aria-controls="clients" aria-selected="false">
+                <i class="fas fa-users me-1"></i> Client Testimonies
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="financial-tab" data-bs-toggle="tab" data-bs-target="#financial" type="button" role="tab" aria-controls="financial" aria-selected="false">
+                <i class="fas fa-dollar-sign me-1"></i> Financial
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="documents-tab" data-bs-toggle="tab" data-bs-target="#documents" type="button" role="tab" aria-controls="documents" aria-selected="false">
+                <i class="fas fa-file-alt me-1"></i> Documents
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="grantTabsContent">
+        <!-- Overview Tab -->
+        <div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview-tab">
+            <div class="row">
+                <!-- Grant Summary Card -->
+                <div class="col-lg-4 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-info-circle me-1"></i> Grant Summary</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h3 class="mb-0">{{ grant.name }}</h3>
+                                <span class="badge bg-{{ 'success' if grant.status == 'active' else 'warning' if grant.status == 'pending' else 'info' if grant.status == 'upcoming' else 'secondary' }}">
+                                    {{ grant.status|capitalize }}
+                                </span>
+                            </div>
+                            
+                            <p class="text-muted">{{ grant.description }}</p>
+                            
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <div class="small text-muted">Grantor</div>
+                                    <div class="fw-bold">{{ grant.grantor }}</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="small text-muted">Amount</div>
+                                    <div class="fw-bold text-success">${{ "%.2f"|format(grant.amount|default(0)) }}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="row mt-3">
+                                <div class="col-6">
+                                    <div class="small text-muted">Start Date</div>
+                                    <div>{{ grant.start_date.strftime('%b %d, %Y') }}</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="small text-muted">End Date</div>
+                                    <div>{{ grant.end_date.strftime('%b %d, %Y') }}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <div class="small text-muted">Duration</div>
+                                <div>{{ (grant.end_date - grant.start_date).days }} days</div>
+                            </div>
+                            
+                            <div class="progress mt-4" style="height: 8px;">
+                                {% set progress = 50 %}
+                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ progress }}%" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted mt-1">
+                                <span>{{ grant.start_date.strftime('%b %d') }}</span>
+                                <span>{{ progress }}% Complete</span>
+                                <span>{{ grant.end_date.strftime('%b %d') }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Budget Utilization -->
+                <div class="col-lg-4 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-pie me-1"></i> Budget Utilization</h5>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <div class="text-center mb-3">
+                                <div class="budget-chart-container">
+                                    <canvas id="budgetChart" width="200" height="200"></canvas>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-auto">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="small text-muted">Total Budget</div>
+                                        <div class="fw-bold">${{ "%.2f"|format(total_budget) }}</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="small text-muted">Spent</div>
+                                        <div class="fw-bold">${{ "%.2f"|format(spent_amount) }}</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-3">
+                                    <div class="col-6">
+                                        <div class="small text-muted">Remaining</div>
+                                        <div class="fw-bold text-success">${{ "%.2f"|format(remaining_amount) }}</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="small text-muted">Utilization</div>
+                                        <div class="fw-bold">{{ "%.1f"|format((spent_amount / total_budget * 100) if total_budget > 0 else 0) }}%</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="col-lg-4 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-tasks me-1"></i> Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+                                    <i class="fas fa-plus-circle me-1"></i> Add Goal with Services
+                                </button>
+                                <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#linkClientModal">
+                                    <i class="fas fa-link me-1"></i> Link Client Testimony
+                                </button>
+                                <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#documentUploadModal">
+                                    <i class="fas fa-file-upload me-1"></i> Upload Document
+                                </button>
+                                <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#generateReportModal">
+                                    <i class="fas fa-file-alt me-1"></i> Generate Report
+                                </button>
+                                <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editGrantModal" data-grant-id="{{ grant.id }}">
+                                    <i class="fas fa-edit me-1"></i> Edit Grant Details
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Activities -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-history me-1"></i> Recent Activities</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% if accomplishments %}
+                            {% for accomplishment in accomplishments[:3] %}
+                                <div class="timeline-item">
+                                    <div class="timeline-marker"></div>
+                                    <div class="timeline-content">
+                                        <h5 class="mb-1">{{ accomplishment.title }}</h5>
+                                        <div class="timeline-date">{{ accomplishment.date_achieved.strftime('%B %d, %Y') }}</div>
+                                        <p class="mb-0 mt-2">{{ accomplishment.description }}</p>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                                <h5>No Recent Activities</h5>
+                                <p class="text-muted">Record your grant activities to keep track of progress</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Goals & Services Tab -->
+        <div class="tab-pane fade" id="goals" role="tabpanel" aria-labelledby="goals-tab">
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-bullseye me-1"></i> Goals & Service Targets</h5>
+                            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+                                <i class="fas fa-plus me-1"></i> Add Goal with Services
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            {% if goals %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Description</th>
+                                                <th>Service Type</th>
+                                                <th>Target Count</th>
+                                                <th>Progress</th>
+                                                <th>Budget</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for goal in goals %}
+                                            <tr>
+                                                <td>{{ goal.description }}</td>
+                                                <td>{% if goal.service_id %}{{ goal.service.name }}{% else %}N/A{% endif %}</td>
+                                                <td>{{ goal.target }}</td>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                                            {% set progress_percent = (goal.progress / goal.target * 100)|round|int if goal.target > 0 else 0 %}
+                                                            <div class="progress-bar {{ 'bg-success' if goal.completed else 'bg-info' }}" role="progressbar" style="width: {{ progress_percent }}%" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                        </div>
+                                                        <span class="small">{{ progress_percent }}%</span>
+                                                    </div>
+                                                    <div class="small text-muted">{{ goal.progress }} / {{ goal.target }}</div>
+                                                </td>
+                                                <td>${{ "%.2f"|format(goal.progress_amount|default(0)) }}</td>
+                                                <td>
+                                                    <span class="badge {{ 'bg-success' if goal.completed else 'bg-info' }}">
+                                                        {{ 'Completed' if goal.completed else 'In Progress' }}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <div class="btn-group btn-group-sm">
+                                                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#updateGoalModal" 
+                                                            data-goal-id="{{ goal.id }}"
+                                                            data-goal-description="{{ goal.description }}"
+                                                            data-goal-service-id="{{ goal.service_id }}"
+                                                            data-goal-target="{{ goal.target }}"
+                                                            data-goal-progress="{{ goal.progress }}"
+                                                            data-goal-amount="{{ goal.progress_amount }}"
+                                                            data-goal-completed="{{ goal.completed|string|lower }}">
+                                                            <i class="fas fa-edit"></i>
+                                                        </button>
+                                                        <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#linkClientsModal" data-goal-id="{{ goal.id }}">
+                                                            <i class="fas fa-users"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <div class="mb-3">
+                                        <i class="fas fa-bullseye fa-3x text-muted"></i>
+                                    </div>
+                                    <h5>No Goals or Service Targets Yet</h5>
+                                    <p class="text-muted">Add goals with specific service targets to track progress on this grant</p>
+                                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+                                        <i class="fas fa-plus me-1"></i> Add First Goal
+                                    </button>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Service Distribution -->
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-pie me-1"></i> Service Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="text-center mb-3">
+                                <canvas id="serviceDistributionChart" width="300" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-line me-1"></i> Goal Completion Progress</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="text-center mb-3">
+                                <canvas id="goalProgressChart" width="300" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Client Testimonies Tab -->
+        <div class="tab-pane fade" id="clients" role="tabpanel" aria-labelledby="clients-tab">
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-quote-left me-1"></i> Client Testimonies</h5>
+                            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#linkClientModal">
+                                <i class="fas fa-plus me-1"></i> Link Client Testimony
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            {% if testimonials %}
+                                <div class="row">
+                                    {% for testimonial in testimonials %}
+                                        <div class="col-lg-4 mb-4">
+                                            <div class="card">
+                                                <div class="card-body">
+                                                    <div class="testimonial-content">
+                                                        <i class="fas fa-quote-left fa-2x text-primary mb-3"></i>
+                                                        <p class="mb-4">{{ testimonial.content }}</p>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <div>
+                                                                <h6 class="mb-0">{{ testimonial.client_name }}</h6>
+                                                                <div class="small text-muted">{{ testimonial.testimonial_date.strftime('%B %Y') }}</div>
+                                                            </div>
+                                                            <div class="ratings">
+                                                                {% for i in range(5) %}
+                                                                    <i class="fas fa-star {{ 'text-warning' if i < testimonial.rating else 'text-muted' }}"></i>
+                                                                {% endfor %}
+                                                            </div>
+                                                        </div>
+                                                        {% if testimonial.client_document %}
+                                                            <hr>
+                                                            <div class="d-flex align-items-center">
+                                                                <i class="fas fa-file-alt text-info me-2"></i>
+                                                                <span>{{ testimonial.client_document }}</span>
+                                                            </div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <div class="card-footer">
+                                                    <div class="btn-group btn-group-sm w-100">
+                                                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editTestimonialModal" data-testimony-id="{{ testimonial.id }}">
+                                                            <i class="fas fa-edit"></i> Edit
+                                                        </button>
+                                                        <button class="btn btn-outline-info">
+                                                            <i class="fas fa-file-download"></i> Export
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <div class="mb-3">
+                                        <i class="fas fa-quote-left fa-3x text-muted"></i>
+                                    </div>
+                                    <h5>No Client Testimonies Yet</h5>
+                                    <p class="text-muted">Link client testimonies to this grant to demonstrate impact</p>
+                                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#linkClientModal">
+                                        <i class="fas fa-plus me-1"></i> Link Client Testimony
+                                    </button>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Impact Metrics -->
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-bar me-1"></i> Impact Metrics</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-4 mb-md-0">
+                                    <div class="card border-left-success h-100 py-2">
+                                        <div class="card-body">
+                                            <div class="row no-gutters align-items-center">
+                                                <div class="col mr-2">
+                                                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                                        Clients Served</div>
+                                                    <div class="h5 mb-0 font-weight-bold text-gray-800">{{ testimonials|length }}</div>
+                                                </div>
+                                                <div class="col-auto">
+                                                    <i class="fas fa-users fa-2x text-gray-300"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4 mb-4 mb-md-0">
+                                    <div class="card border-left-info h-100 py-2">
+                                        <div class="card-body">
+                                            <div class="row no-gutters align-items-center">
+                                                <div class="col mr-2">
+                                                    <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                                        Average Satisfaction</div>
+                                                    {% set avg_rating = (testimonials|sum(attribute='rating') / testimonials|length)|round(1) if testimonials else 0 %}
+                                                    <div class="h5 mb-0 font-weight-bold text-gray-800">{{ avg_rating }} / 5.0</div>
+                                                </div>
+                                                <div class="col-auto">
+                                                    <i class="fas fa-star fa-2x text-gray-300"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="card border-left-warning h-100 py-2">
+                                        <div class="card-body">
+                                            <div class="row no-gutters align-items-center">
+                                                <div class="col mr-2">
+                                                    <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                                        Documents Linked</div>
+                                                    <div class="h5 mb-0 font-weight-bold text-gray-800">{{ testimonials|selectattr('client_document')|list|length }}</div>
+                                                </div>
+                                                <div class="col-auto">
+                                                    <i class="fas fa-file-alt fa-2x text-gray-300"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Financial Tab -->
+        <div class="tab-pane fade" id="financial" role="tabpanel" aria-labelledby="financial-tab">
+            <div class="row">
+                <!-- Budget Overview -->
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-dollar-sign me-1"></i> Budget Overview</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    <div class="border rounded p-3">
+                                        <div class="small text-muted">Total Budget</div>
+                                        <div class="h3 font-weight-bold">${{ "%.2f"|format(total_budget) }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-4">
+                                    <div class="border rounded p-3">
+                                        <div class="small text-muted">Spent</div>
+                                        <div class="h3 font-weight-bold">${{ "%.2f"|format(spent_amount) }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-4">
+                                    <div class="border rounded p-3">
+                                        <div class="small text-muted">Remaining</div>
+                                        <div class="h3 font-weight-bold text-success">${{ "%.2f"|format(remaining_amount) }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-4">
+                                    <div class="border rounded p-3">
+                                        <div class="small text-muted">Utilization</div>
+                                        <div class="h3 font-weight-bold">{{ "%.1f"|format((spent_amount / total_budget * 100) if total_budget > 0 else 0) }}%</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mt-3">
+                                <canvas id="budgetProgressChart" width="300" height="150"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quarterly Expenses -->
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-line me-1"></i> Quarterly Expenses</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="text-center mb-3">
+                                <canvas id="quarterlyExpensesChart" width="300" height="200"></canvas>
+                            </div>
+                            
+                            <div class="d-flex justify-content-center mt-3">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="yearSelection" id="thisYear" value="{{ current_year }}" checked>
+                                    <label class="form-check-label" for="thisYear">{{ current_year }}</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="yearSelection" id="prevYear" value="{{ current_year - 1 }}">
+                                    <label class="form-check-label" for="prevYear">{{ current_year - 1 }}</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tax Reports Section -->
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-file-invoice-dollar me-1"></i> Financial Reports</h5>
+                            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#generateFinancialReportModal">
+                                <i class="fas fa-plus me-1"></i> Generate Report
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <ul class="nav nav-tabs mb-3" id="reportTypeTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="quarterly-tab" data-bs-toggle="tab" data-bs-target="#quarterly" type="button" role="tab" aria-controls="quarterly" aria-selected="true">Quarterly</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="annual-tab" data-bs-toggle="tab" data-bs-target="#annual" type="button" role="tab" aria-controls="annual" aria-selected="false">Annual</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="tax-tab" data-bs-toggle="tab" data-bs-target="#tax" type="button" role="tab" aria-controls="tax" aria-selected="false">Tax Reports</button>
+                                </li>
+                            </ul>
+                            
+                            <div class="tab-content" id="reportTypeTabsContent">
+                                <div class="tab-pane fade show active" id="quarterly" role="tabpanel" aria-labelledby="quarterly-tab">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Report Name</th>
+                                                    <th>Period</th>
+                                                    <th>Total Expenses</th>
+                                                    <th>Status</th>
+                                                    <th>Generated</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>{{ grant.name }} - Q1 {{ current_year }}</td>
+                                                    <td>Jan-Mar {{ current_year }}</td>
+                                                    <td>${{ "%.2f"|format(spent_amount / 4) }}</td>
+                                                    <td><span class="badge bg-success">Complete</span></td>
+                                                    <td>Apr 15, {{ current_year }}</td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-secondary"><i class="fas fa-print"></i></button>
+                                                            <button class="btn btn-outline-info"><i class="fas fa-envelope"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>{{ grant.name }} - Q2 {{ current_year }}</td>
+                                                    <td>Apr-Jun {{ current_year }}</td>
+                                                    <td>${{ "%.2f"|format(spent_amount / 4) }}</td>
+                                                    <td><span class="badge bg-warning">Pending Review</span></td>
+                                                    <td>Jul 15, {{ current_year }}</td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-secondary"><i class="fas fa-print"></i></button>
+                                                            <button class="btn btn-outline-info"><i class="fas fa-envelope"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <div class="tab-pane fade" id="annual" role="tabpanel" aria-labelledby="annual-tab">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Report Name</th>
+                                                    <th>Year</th>
+                                                    <th>Total Expenses</th>
+                                                    <th>Status</th>
+                                                    <th>Generated</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>{{ grant.name }} - Annual Report {{ current_year - 1 }}</td>
+                                                    <td>{{ current_year - 1 }}</td>
+                                                    <td>${{ "%.2f"|format(spent_amount / 2) }}</td>
+                                                    <td><span class="badge bg-success">Complete</span></td>
+                                                    <td>Feb 28, {{ current_year }}</td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-secondary"><i class="fas fa-print"></i></button>
+                                                            <button class="btn btn-outline-info"><i class="fas fa-envelope"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <div class="tab-pane fade" id="tax" role="tabpanel" aria-labelledby="tax-tab">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Report Name</th>
+                                                    <th>Tax Year</th>
+                                                    <th>Form Type</th>
+                                                    <th>Status</th>
+                                                    <th>Generated</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>{{ grant.name }} - Tax Report</td>
+                                                    <td>{{ current_year - 1 }}</td>
+                                                    <td>Form 990</td>
+                                                    <td><span class="badge bg-success">Filed</span></td>
+                                                    <td>May 15, {{ current_year }}</td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-secondary"><i class="fas fa-print"></i></button>
+                                                            <button class="btn btn-outline-info"><i class="fas fa-envelope"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Documents Tab -->
+        <div class="tab-pane fade" id="documents" role="tabpanel" aria-labelledby="documents-tab">
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-folder me-1"></i> Document Management</h5>
+                            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#documentUploadModal">
+                                <i class="fas fa-upload me-1"></i> Upload Document
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <ul class="nav nav-tabs mb-3" id="documentTypeTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="grant-documents-tab" data-bs-toggle="tab" data-bs-target="#grant-documents" type="button" role="tab" aria-controls="grant-documents" aria-selected="true">Grant Documents</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="client-documents-tab" data-bs-toggle="tab" data-bs-target="#client-documents" type="button" role="tab" aria-controls="client-documents" aria-selected="false">Client Documents</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="financial-documents-tab" data-bs-toggle="tab" data-bs-target="#financial-documents" type="button" role="tab" aria-controls="financial-documents" aria-selected="false">Financial Documents</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="reports-tab" data-bs-toggle="tab" data-bs-target="#reports-documents" type="button" role="tab" aria-controls="reports-documents" aria-selected="false">Reports</button>
+                                </li>
+                            </ul>
+                            
+                            <div class="tab-content" id="documentTypeContent">
+                                <!-- Grant Documents Tab -->
+                                <div class="tab-pane fade show active" id="grant-documents" role="tabpanel" aria-labelledby="grant-documents-tab">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Document Name</th>
+                                                    <th>Type</th>
+                                                    <th>Uploaded</th>
+                                                    <th>Size</th>
+                                                    <th>Status</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>Grant_Agreement.pdf</td>
+                                                    <td>PDF</td>
+                                                    <td>May 1, {{ current_year }}</td>
+                                                    <td>1.2 MB</td>
+                                                    <td><span class="badge bg-success">Approved</span></td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-secondary"><i class="fas fa-print"></i></button>
+                                                            <button class="btn btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Project_Plan.docx</td>
+                                                    <td>Word</td>
+                                                    <td>May 3, {{ current_year }}</td>
+                                                    <td>0.8 MB</td>
+                                                    <td><span class="badge bg-info">Draft</span></td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-secondary"><i class="fas fa-print"></i></button>
+                                                            <button class="btn btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <!-- Client Documents Tab -->
+                                <div class="tab-pane fade" id="client-documents" role="tabpanel" aria-labelledby="client-documents-tab">
+                                    <div class="d-flex justify-content-end mb-3">
+                                        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#linkClientDocumentModal">
+                                            <i class="fas fa-link me-1"></i> Link Client Document
+                                        </button>
+                                    </div>
+                                    
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Client Name</th>
+                                                    <th>Document</th>
+                                                    <th>Type</th>
+                                                    <th>Date</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>Jessica Smith</td>
+                                                    <td>Progress_Report.pdf</td>
+                                                    <td>Testimony</td>
+                                                    <td>May 10, {{ current_year }}</td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-info"><i class="fas fa-eye"></i></button>
+                                                            <button class="btn btn-outline-danger"><i class="fas fa-unlink"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <!-- Financial Documents Tab -->
+                                <div class="tab-pane fade" id="financial-documents" role="tabpanel" aria-labelledby="financial-documents-tab">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Document Name</th>
+                                                    <th>Type</th>
+                                                    <th>Period</th>
+                                                    <th>Date</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>Budget_Report_Q1.xlsx</td>
+                                                    <td>Excel</td>
+                                                    <td>Q1 {{ current_year }}</td>
+                                                    <td>Apr 5, {{ current_year }}</td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-secondary"><i class="fas fa-print"></i></button>
+                                                            <button class="btn btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <!-- Reports Tab -->
+                                <div class="tab-pane fade" id="reports-documents" role="tabpanel" aria-labelledby="reports-tab">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Report Name</th>
+                                                    <th>Type</th>
+                                                    <th>Generated</th>
+                                                    <th>Status</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>Progress_Report_Q1.pdf</td>
+                                                    <td>Progress Report</td>
+                                                    <td>Apr 10, {{ current_year }}</td>
+                                                    <td><span class="badge bg-success">Submitted</span></td>
+                                                    <td>
+                                                        <div class="btn-group btn-group-sm">
+                                                            <button class="btn btn-outline-primary"><i class="fas fa-download"></i></button>
+                                                            <button class="btn btn-outline-secondary"><i class="fas fa-print"></i></button>
+                                                            <button class="btn btn-outline-info"><i class="fas fa-envelope"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<!-- Add Goal with Services Modal -->
+<div class="modal fade" id="addGoalModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Goal with Services</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('add_grant_goal', grant_id=grant.id) }}" method="post" id="addGoalForm" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="goal-description" class="form-label">Goal Description</label>
+                        <input type="text" class="form-control" id="goal-description" name="description" placeholder="e.g., Provide wellness sessions to underserved communities" required>
+                        <div class="invalid-feedback">
+                            Please provide a goal description.
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="goal-service" class="form-label">Service Type</label>
+                                <select class="form-select" id="goal-service" name="service_id" required>
+                                    <option value="">Select a service...</option>
+                                    {% for service in services %}
+                                        <option value="{{ service.id }}" data-price="{{ service.price }}">{{ service.name }} (${{ "%.2f"|format(service.price) }})</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="invalid-feedback">
+                                    Please select a service.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="goal-target" class="form-label">Target Number of Sessions</label>
+                                <input type="number" class="form-control" id="goal-target" name="target" min="1" required>
+                                <div class="invalid-feedback">
+                                    Please provide a valid target (minimum 1).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="goal-progress" class="form-label">Current Progress (Sessions Completed)</label>
+                                <input type="number" class="form-control" id="goal-progress" name="progress" min="0" value="0">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="goal-amount" class="form-label">Budget Allocated</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="goal-amount" name="progress_amount" step="0.01" min="0" value="0">
+                                </div>
+                                <div class="form-text">Total: $<span id="calculated-total">0.00</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="goal-completed" name="completed">
+                        <label class="form-check-label" for="goal-completed">
+                            Mark as completed
+                        </label>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Target Client Demographics</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="demographic-underserved" name="demographics[]" value="underserved">
+                                    <label class="form-check-label" for="demographic-underserved">
+                                        Underserved Communities
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="demographic-youth" name="demographics[]" value="youth">
+                                    <label class="form-check-label" for="demographic-youth">
+                                        Youth (Under 18)
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="demographic-seniors" name="demographics[]" value="seniors">
+                                    <label class="form-check-label" for="demographic-seniors">
+                                        Seniors (65+)
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="demographic-veterans" name="demographics[]" value="veterans">
+                                    <label class="form-check-label" for="demographic-veterans">
+                                        Veterans
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="demographic-disabilities" name="demographics[]" value="disabilities">
+                                    <label class="form-check-label" for="demographic-disabilities">
+                                        People with Disabilities
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="demographic-other" name="demographics[]" value="other">
+                                    <label class="form-check-label" for="demographic-other">
+                                        Other
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Goal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Link Client Testimony Modal -->
+<div class="modal fade" id="linkClientModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Link Client Testimony</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('add_grant_testimonial', grant_id=grant.id) }}" method="post" id="linkClientForm" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="testimony-client" class="form-label">Select Client</label>
+                                <select class="form-select" id="testimony-client" name="client_id">
+                                    <option value="">Select a client...</option>
+                                    {% for client in clients %}
+                                        <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Or enter a client name manually below</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="testimony-client-name" class="form-label">Client Name</label>
+                                <input type="text" class="form-control" id="testimony-client-name" name="client_name" required>
+                                <div class="invalid-feedback">
+                                    Please provide a client name.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="testimony-content" class="form-label">Testimony Content</label>
+                        <textarea class="form-control" id="testimony-content" name="content" rows="4" required></textarea>
+                        <div class="invalid-feedback">
+                            Please provide the testimony content.
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="testimony-rating" class="form-label">Rating (1-5)</label>
+                                <select class="form-select" id="testimony-rating" name="rating" required>
+                                    <option value="">Select rating</option>
+                                    <option value="5">5 - Excellent</option>
+                                    <option value="4">4 - Very Good</option>
+                                    <option value="3">3 - Good</option>
+                                    <option value="2">2 - Fair</option>
+                                    <option value="1">1 - Poor</option>
+                                </select>
+                                <div class="invalid-feedback">
+                                    Please select a rating.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="testimony-date" class="form-label">Date</label>
+                                <input type="date" class="form-control" id="testimony-date" name="testimonial_date" required>
+                                <div class="invalid-feedback">
+                                    Please select a date.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="client-document" class="form-label">Link to Client Document</label>
+                        <select class="form-select" id="client-document" name="client_document">
+                            <option value="">Select a document...</option>
+                            <option value="Intake_Form.pdf">Intake Form</option>
+                            <option value="Progress_Notes.pdf">Progress Notes</option>
+                            <option value="Treatment_Plan.pdf">Treatment Plan</option>
+                            <option value="Discharge_Summary.pdf">Discharge Summary</option>
+                        </select>
+                        <div class="form-text">This will link an existing client document to this testimony</div>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="treatment-complete" name="treatment_complete">
+                        <label class="form-check-label" for="treatment-complete">
+                            Treatment/Service Complete
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Testimony</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Document Upload Modal -->
+<div class="modal fade" id="documentUploadModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Upload Document</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="#" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="document-type" class="form-label">Document Type</label>
+                        <select class="form-select" id="document-type" name="document_type" required>
+                            <option value="">Select document type...</option>
+                            <option value="grant">Grant Document</option>
+                            <option value="financial">Financial Document</option>
+                            <option value="report">Report</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="document-title" class="form-label">Document Title</label>
+                        <input type="text" class="form-control" id="document-title" name="title" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="document-file" class="form-label">Select File</label>
+                        <input type="file" class="form-control" id="document-file" name="file" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="document-notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="document-notes" name="notes" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Generate Financial Report Modal -->
+<div class="modal fade" id="generateFinancialReportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Generate Financial Report</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="#" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="report-type" class="form-label">Report Type</label>
+                        <select class="form-select" id="report-type" name="report_type" required>
+                            <option value="quarterly">Quarterly Report</option>
+                            <option value="annual">Annual Report</option>
+                            <option value="tax">Tax Report</option>
+                            <option value="expenditure">Expenditure Report</option>
+                        </select>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="report-start-date" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="report-start-date" name="start_date" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="report-end-date" class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="report-end-date" name="end_date" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="report-format" class="form-label">Report Format</label>
+                        <select class="form-select" id="report-format" name="format" required>
+                            <option value="pdf">PDF</option>
+                            <option value="xlsx">Excel Spreadsheet</option>
+                            <option value="docx">Word Document</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="include-charts" name="include_charts" checked>
+                        <label class="form-check-label" for="include-charts">
+                            Include Charts and Graphs
+                        </label>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="include-services" name="include_services" checked>
+                        <label class="form-check-label" for="include-services">
+                            Include Service Breakdown
+                        </label>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="include-tax" name="include_tax">
+                        <label class="form-check-label" for="include-tax">
+                            Include Tax Information
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Generate Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Link Client Document Modal -->
+<div class="modal fade" id="linkClientDocumentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Link Client Document</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="#" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="link-client" class="form-label">Select Client</label>
+                        <select class="form-select" id="link-client" name="client_id" required>
+                            <option value="">Select a client...</option>
+                            {% for client in clients %}
+                                <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="link-document-type" class="form-label">Document Type</label>
+                        <select class="form-select" id="link-document-type" name="document_type" required>
+                            <option value="">Select document type...</option>
+                            <option value="intake">Intake Form</option>
+                            <option value="progress">Progress Notes</option>
+                            <option value="treatment">Treatment Plan</option>
+                            <option value="discharge">Discharge Summary</option>
+                            <option value="testimony">Testimony</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div id="client-documents-container" class="mb-3">
+                        <label for="client-document-select" class="form-label">Select Document</label>
+                        <select class="form-select" id="client-document-select" name="document_id">
+                            <option value="">Select a document...</option>
+                            <!-- This would be populated dynamically based on client selection -->
+                        </select>
+                        <div class="form-text">Select a client first to see available documents</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="document-notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="document-notes" name="notes" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Link Document</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Update/Edit Goal Modal -->
+<div class="modal fade" id="updateGoalModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Goal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('update_grant_goal', grant_id=grant.id, goal_id=0) }}" method="post" id="updateGoalForm" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <input type="hidden" id="update-goal-id" name="goal_id" value="">
+                    
+                    <div class="mb-3">
+                        <label for="update-goal-description" class="form-label">Goal Description</label>
+                        <input type="text" class="form-control" id="update-goal-description" name="description" required>
+                        <div class="invalid-feedback">
+                            Please provide a goal description.
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="update-goal-service" class="form-label">Service Type</label>
+                                <select class="form-select" id="update-goal-service" name="service_id" required>
+                                    <option value="">Select a service...</option>
+                                    {% for service in services %}
+                                        <option value="{{ service.id }}" data-price="{{ service.price }}">{{ service.name }} (${{ "%.2f"|format(service.price) }})</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="invalid-feedback">
+                                    Please select a service.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="update-goal-target" class="form-label">Target Number of Sessions</label>
+                                <input type="number" class="form-control" id="update-goal-target" name="target" min="1" required>
+                                <div class="invalid-feedback">
+                                    Please provide a valid target (minimum 1).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="update-goal-progress" class="form-label">Current Progress (Sessions Completed)</label>
+                                <input type="number" class="form-control" id="update-goal-progress" name="progress" min="0">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="update-goal-amount" class="form-label">Budget Allocated</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="update-goal-amount" name="progress_amount" step="0.01" min="0">
+                                </div>
+                                <div class="form-text">Total: $<span id="update-calculated-total">0.00</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="update-goal-completed" name="completed">
+                        <label class="form-check-label" for="update-goal-completed">
+                            Mark as completed
+                        </label>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="goal-comment" class="form-label">Comment/Notes</label>
+                        <textarea class="form-control" id="goal-comment" name="comment" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Goal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Grant details specific styles */
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc;
+}
+
+.border-left-secondary {
+    border-left: 0.25rem solid #858796;
+}
+
+.budget-chart-container {
+    position: relative;
+    height: 200px;
+    width: 200px;
+    margin: 0 auto;
+}
+
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline-item {
+    position: relative;
+    padding-bottom: 20px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -30px;
+    top: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: #4e73df;
+    border: 3px solid #f8f9fc;
+    box-shadow: 0 0 0 1px #d1d3e2;
+}
+
+.timeline-item:not(:last-child):before {
+    content: '';
+    position: absolute;
+    left: -23px;
+    top: 20px;
+    height: calc(100% - 4px);
+    width: 2px;
+    background-color: #d1d3e2;
+}
+
+.timeline-content {
+    padding: 10px 15px;
+    background-color: #f8f9fc;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.timeline-date {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.testimonial-content {
+    position: relative;
+    padding: 15px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize all tabs
+    const tabs = document.querySelectorAll('button[data-bs-toggle="tab"]');
+    tabs.forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function (event) {
+            // Redraw charts when tabs change
+            redrawAllCharts();
+        });
+    });
+    
+    // Calculate total cost when service or target changes
+    const goalService = document.getElementById('goal-service');
+    const goalTarget = document.getElementById('goal-target');
+    const goalAmount = document.getElementById('goal-amount');
+    const calculatedTotal = document.getElementById('calculated-total');
+    
+    if (goalService && goalTarget && calculatedTotal) {
+        const calculateTotal = function() {
+            const selectedOption = goalService.options[goalService.selectedIndex];
+            if (selectedOption && selectedOption.dataset.price && goalTarget.value) {
+                const price = parseFloat(selectedOption.dataset.price);
+                const target = parseInt(goalTarget.value);
+                const total = price * target;
+                calculatedTotal.textContent = total.toFixed(2);
+                goalAmount.value = total.toFixed(2);
+            }
+        };
+        
+        goalService.addEventListener('change', calculateTotal);
+        goalTarget.addEventListener('input', calculateTotal);
+    }
+    
+    // Update Goal Form - Set the correct action URL
+    const updateGoalForm = document.getElementById('updateGoalForm');
+    if (updateGoalForm) {
+        const goalIdInput = document.getElementById('update-goal-id');
+        updateGoalForm.addEventListener('submit', function() {
+            const goalId = goalIdInput.value;
+            this.action = "{{ url_for('update_grant_goal', grant_id=grant.id, goal_id=0) }}".replace('0', goalId);
+        });
+    }
+    
+    // Pre-populate update goal form when modal is shown
+    const updateGoalModal = document.getElementById('updateGoalModal');
+    if (updateGoalModal) {
+        updateGoalModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const goalId = button.getAttribute('data-goal-id');
+            const description = button.getAttribute('data-goal-description');
+            const serviceId = button.getAttribute('data-goal-service-id');
+            const target = button.getAttribute('data-goal-target');
+            const progress = button.getAttribute('data-goal-progress');
+            const amount = button.getAttribute('data-goal-amount');
+            const completed = button.getAttribute('data-goal-completed');
+            
+            document.getElementById('update-goal-id').value = goalId;
+            document.getElementById('update-goal-description').value = description;
+            
+            // Set the service dropdown
+            const serviceSelect = document.getElementById('update-goal-service');
+            if (serviceId && serviceSelect) {
+                for (let i = 0; i < serviceSelect.options.length; i++) {
+                    if (serviceSelect.options[i].value === serviceId) {
+                        serviceSelect.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+            
+            document.getElementById('update-goal-target').value = target;
+            document.getElementById('update-goal-progress').value = progress;
+            document.getElementById('update-goal-amount').value = amount;
+            document.getElementById('update-goal-completed').checked = (completed === 'true');
+            
+            // Update the calculated total
+            const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
+            if (selectedOption && selectedOption.dataset.price && target) {
+                const price = parseFloat(selectedOption.dataset.price);
+                const targetVal = parseInt(target);
+                const total = price * targetVal;
+                document.getElementById('update-calculated-total').textContent = total.toFixed(2);
+            }
+        });
+    }
+    
+    // Auto-populate client name when selecting from dropdown
+    const testimonyClient = document.getElementById('testimony-client');
+    const testimonyClientName = document.getElementById('testimony-client-name');
+    
+    if (testimonyClient && testimonyClientName) {
+        testimonyClient.addEventListener('change', function() {
+            const selectedOption = testimonyClient.options[testimonyClient.selectedIndex];
+            if (selectedOption && selectedOption.value !== '') {
+                testimonyClientName.value = selectedOption.textContent;
+            }
+        });
+    }
+    
+    // Initialize all date inputs with today's date if empty
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    dateInputs.forEach(input => {
+        if (!input.value) {
+            const today = new Date().toISOString().split('T')[0];
+            input.value = today;
+        }
+    });
+    
+    // Form validation
+    const forms = document.querySelectorAll('.needs-validation');
+    Array.from(forms).forEach(form => {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+    
+    // Initialize charts
+    initializeCharts();
+    
+    // Function to redraw all charts when tab changes
+    function redrawAllCharts() {
+        // Budget Utilization Chart
+        const budgetChartContext = document.getElementById('budgetChart');
+        if (budgetChartContext && budgetChart) {
+            budgetChart.update();
+        }
+        
+        // Service Distribution Chart
+        const serviceChartContext = document.getElementById('serviceDistributionChart');
+        if (serviceChartContext && serviceDistributionChart) {
+            serviceDistributionChart.update();
+        }
+        
+        // Goal Progress Chart
+        const goalChartContext = document.getElementById('goalProgressChart');
+        if (goalChartContext && goalProgressChart) {
+            goalProgressChart.update();
+        }
+        
+        // Budget Progress Chart
+        const budgetProgressChartContext = document.getElementById('budgetProgressChart');
+        if (budgetProgressChartContext && budgetProgressChart) {
+            budgetProgressChart.update();
+        }
+        
+        // Quarterly Expenses Chart
+        const quarterlyChartContext = document.getElementById('quarterlyExpensesChart');
+        if (quarterlyChartContext && quarterlyExpensesChart) {
+            quarterlyExpensesChart.update();
+        }
+    }
+});
+
+// Global chart variables
+let budgetChart, serviceDistributionChart, goalProgressChart, budgetProgressChart, quarterlyExpensesChart;
+
+function initializeCharts() {
+    // Budget Utilization Chart
+    const budgetChartContext = document.getElementById('budgetChart');
+    if (budgetChartContext) {
+        budgetChart = new Chart(budgetChartContext, {
+            type: 'doughnut',
+            data: {
+                labels: ['Spent', 'Remaining'],
+                datasets: [{
+                    data: [{{ spent_amount }}, {{ remaining_amount }}],
+                    backgroundColor: ['#4e73df', '#1cc88a'],
+                    hoverBackgroundColor: ['#2e59d9', '#17a673'],
+                    hoverBorderColor: "rgba(234, 236, 244, 1)",
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    // Service Distribution Chart
+    const serviceChartContext = document.getElementById('serviceDistributionChart');
+    if (serviceChartContext) {
+        // Sample data - this would be populated from backend data
+        serviceDistributionChart = new Chart(serviceChartContext, {
+            type: 'pie',
+            data: {
+                labels: ['90 Minute Session', '4 Hour Session', 'Light System™ Balancing', 'Other Services'],
+                datasets: [{
+                    data: [25, 15, 35, 25],
+                    backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e'],
+                    hoverBackgroundColor: ['#2e59d9', '#17a673', '#2c9faf', '#dda20a'],
+                    hoverBorderColor: "rgba(234, 236, 244, 1)",
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    // Goal Progress Chart
+    const goalChartContext = document.getElementById('goalProgressChart');
+    if (goalChartContext) {
+        // Sample data
+        goalProgressChart = new Chart(goalChartContext, {
+            type: 'bar',
+            data: {
+                labels: ['Goal 1', 'Goal 2', 'Goal 3', 'Goal 4'],
+                datasets: [{
+                    label: 'Target',
+                    data: [50, 30, 40, 25],
+                    backgroundColor: 'rgba(78, 115, 223, 0.3)',
+                    borderColor: 'rgba(78, 115, 223, 1)',
+                    borderWidth: 1
+                }, {
+                    label: 'Progress',
+                    data: [35, 20, 30, 10],
+                    backgroundColor: 'rgba(28, 200, 138, 0.7)',
+                    borderColor: 'rgba(28, 200, 138, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+    
+    // Budget Progress Chart
+    const budgetProgressChartContext = document.getElementById('budgetProgressChart');
+    if (budgetProgressChartContext) {
+        budgetProgressChart = new Chart(budgetProgressChartContext, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Budget',
+                    data: [{{ total_budget/12 }}, {{ total_budget/12*2 }}, {{ total_budget/12*3 }}, {{ total_budget/12*4 }}, 
+                           {{ total_budget/12*5 }}, {{ total_budget/12*6 }}, {{ total_budget/12*7 }}, {{ total_budget/12*8 }}, 
+                           {{ total_budget/12*9 }}, {{ total_budget/12*10 }}, {{ total_budget/12*11 }}, {{ total_budget }}],
+                    borderColor: 'rgba(78, 115, 223, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(78, 115, 223, 1)',
+                    tension: 0.4,
+                    fill: false
+                }, {
+                    label: 'Actual',
+                    data: [{{ spent_amount/12*3 }}, {{ spent_amount/12*5 }}, {{ spent_amount/12*6 }}, {{ spent_amount/12*7 }}, 
+                           {{ spent_amount }}, null, null, null, null, null, null, null],
+                    borderColor: 'rgba(28, 200, 138, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(28, 200, 138, 1)',
+                    tension: 0.4,
+                    fill: false
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+    
+    // Quarterly Expenses Chart
+    const quarterlyChartContext = document.getElementById('quarterlyExpensesChart');
+    if (quarterlyChartContext) {
+        quarterlyExpensesChart = new Chart(quarterlyChartContext, {
+            type: 'bar',
+            data: {
+                labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+                datasets: [{
+                    label: 'Expenses',
+                    data: [{{ spent_amount/4 }}, {{ spent_amount/4 }}, {{ spent_amount/8 }}, 0],
+                    backgroundColor: [
+                        'rgba(78, 115, 223, 0.7)',
+                        'rgba(28, 200, 138, 0.7)',
+                        'rgba(246, 194, 62, 0.7)',
+                        'rgba(54, 185, 204, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(78, 115, 223, 1)',
+                        'rgba(28, 200, 138, 1)',
+                        'rgba(246, 194, 62, 1)',
+                        'rgba(54, 185, 204, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

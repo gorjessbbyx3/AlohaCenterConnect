@@ -1450,15 +1450,35 @@ def grant_details(grant_id):
     accomplishments = GrantAccomplishment.query.filter_by(grant_id=grant_id).order_by(GrantAccomplishment.date_achieved.desc()).all()
     testimonials = GrantTestimonial.query.filter_by(grant_id=grant_id).order_by(GrantTestimonial.testimonial_date.desc()).all()
     
+    # Get all services for dropdown in goal setting
+    services = Service.query.filter_by(is_active=True).all()
+    
+    # Get clients for testimony linking
+    clients = Client.query.order_by(Client.last_name).all()
+    
+    # Calculate funding metrics for charts
+    total_budget = float(grant.amount)
+    spent_amount = sum(float(goal.progress_amount or 0) for goal in goals)
+    remaining_amount = total_budget - spent_amount
+    
     # Current date for calculations
     now = datetime.now()
     
+    # For quarterly reporting
+    current_year = datetime.now().year
+    
     return render_template(
-        'grant_details.html', 
+        'grant_details_enhanced.html', 
         grant=grant,
         goals=goals,
         accomplishments=accomplishments,
         testimonials=testimonials,
+        services=services,
+        clients=clients,
+        total_budget=total_budget,
+        spent_amount=spent_amount,
+        remaining_amount=remaining_amount,
+        current_year=current_year,
         now=now
     )
 
