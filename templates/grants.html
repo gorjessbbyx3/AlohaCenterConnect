@@ -478,7 +478,7 @@
             <div class="summary-icon">
                 <i class="fas fa-dollar-sign fa-2x text-info mb-3"></i>
             </div>
-            <div class="summary-value">${{ total_funding|format_currency }}</div>
+            <div class="summary-value">${{ "%.2f"|format(total_funding|default(0)) }}</div>
             <div class="summary-label">Total Funding</div>
         </div>
     </div>
@@ -1324,7 +1324,7 @@ function initializeGrantCalendar() {
                 center: 'title',
                 right: ''
             },
-            events: {{ calendar_events|tojson|default('[]') }},
+            events: [],
             eventClassNames: function(arg) {
                 if (arg.event.extendedProps.type === 'deadline') {
                     return ['deadline'];

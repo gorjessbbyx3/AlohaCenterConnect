@@ -1409,7 +1409,42 @@ def check_giftcard():
 def grants():
     grants_list = Grant.query.order_by(Grant.end_date).all()
     
-    return render_template('grants.html', grants=grants_list)
+    # Count grants by status
+    active_count = sum(1 for g in grants_list if g.status == 'active')
+    pending_count = sum(1 for g in grants_list if g.status == 'pending')
+    completed_count = sum(1 for g in grants_list if g.status == 'completed')
+    upcoming_count = sum(1 for g in grants_list if g.status == 'upcoming')
+    
+    # Calculate total funding
+    total_funding = sum(g.amount for g in grants_list)
+    
+    # Calculate funding by status
+    active_funding = sum(g.amount for g in grants_list if g.status == 'active')
+    pending_funding = sum(g.amount for g in grants_list if g.status == 'pending')
+    completed_funding = sum(g.amount for g in grants_list if g.status == 'completed')
+    upcoming_funding = sum(g.amount for g in grants_list if g.status == 'upcoming')
+    
+    # Current date for calculations
+    now = datetime.now()
+    
+    # Calendar events dummy data (in a real app, this would come from the database)
+    calendar_events = []
+    
+    return render_template(
+        'grants.html', 
+        grants=grants_list,
+        active_count=active_count,
+        pending_count=pending_count,
+        completed_count=completed_count,
+        upcoming_count=upcoming_count,
+        total_funding=total_funding,
+        active_funding=active_funding,
+        pending_funding=pending_funding,
+        completed_funding=completed_funding,
+        upcoming_funding=upcoming_funding,
+        calendar_events=calendar_events,
+        now=now
+    )
 
 @app.route('/grants/<int:grant_id>')
 @login_required
@@ -1419,12 +1454,16 @@ def grant_details(grant_id):
     accomplishments = GrantAccomplishment.query.filter_by(grant_id=grant_id).order_by(GrantAccomplishment.date_achieved.desc()).all()
     testimonials = GrantTestimonial.query.filter_by(grant_id=grant_id).order_by(GrantTestimonial.testimonial_date.desc()).all()
     
+    # Current date for calculations
+    now = datetime.now()
+    
     return render_template(
-        'grants.html', 
+        'grant_details.html', 
         grant=grant,
         goals=goals,
         accomplishments=accomplishments,
-        testimonials=testimonials
+        testimonials=testimonials,
+        now=now
     )
 
 @app.route('/grants/create', methods=['POST'])
