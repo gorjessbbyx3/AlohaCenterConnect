@@ -350,6 +350,33 @@
         letter-spacing: 0.3px;
         padding: 0.35em 0.65em;
     }
+    
+    .welcome-entities {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+    }
+    
+    .entity-badge {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        position: relative;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .entity-badge.llc {
+        background: linear-gradient(to right, #6a11cb, #2575fc);
+        color: white;
+    }
+    
+    .entity-badge.foundation {
+        background: linear-gradient(to right, #fc4a1a, #f7b733);
+        color: white;
+    }
 </style>
 {% endblock %}
 
@@ -358,6 +385,10 @@
     <div class="dashboard-welcome text-center">
         <h1 class="welcome-header">Aloha Light Center</h1>
         <p class="welcome-subtext">Spiritual Alignment Date: {{ current_date }}</p>
+        <div class="welcome-entities mt-2">
+            <span class="entity-badge llc">Aloha Center LLC</span>
+            <span class="entity-badge foundation">Frequency Foundation</span>
+        </div>
     </div>
 
     <div class="dashboard-metrics">
@@ -373,12 +404,12 @@
 
         <div class="dashboard-tile teal">
             <div class="dashboard-tile-value">{{ revenue_percentage }}%</div>
-            <div class="dashboard-tile-label">Service Sustainability Goal</div>
+            <div class="dashboard-tile-label">LLC Monthly Goal</div>
         </div>
 
         <div class="dashboard-tile purple-light">
             <div class="dashboard-tile-value">${{ daily_revenue }}</div>
-            <div class="dashboard-tile-label">Today's Healing Contributions</div>
+            <div class="dashboard-tile-label">Today's Service Revenue</div>
         </div>
     </div>
 
@@ -536,10 +567,10 @@
                 <div class="energy-orb orb-harmony"></div>
                 <div class="energy-orb orb-balance"></div>
                 <div class="energy-orb orb-vitality"></div>
-                <div class="sacred-title">aloha-light ~ healing-modalities</div>
+                <div class="sacred-title">aloha-center-llc ~ spiritual-services</div>
             </div>
             <div class="dashboard-tile-header">
-                <h3 class="dashboard-tile-title">Healing Modalities & Sacred Journeys</h3>
+                <h3 class="dashboard-tile-title">Aloha Center LLC Services</h3>
                 <i class="fas fa-spa dashboard-tile-icon"></i>
             </div>
             <div class="dashboard-tile-content">
@@ -548,15 +579,15 @@
                         <h5>Light System Modalities</h5>
                         <ul class="list-unstyled">
                             {% for service in services[:5] %}
-                            <li>{{ service.name }} - ${{ "%.2f"|format(service.price) }} suggested donation</li>
+                            <li>{{ service.name }} - ${{ "%.2f"|format(service.price) }}</li>
                             {% endfor %}
                         </ul>
                     </div>
                     <div class="col-6">
-                        <h5>Sacred Journeys</h5>
+                        <h5>Sacred Journey Packages</h5>
                         <ul class="list-unstyled">
                             {% for package in packages[:5] %}
-                            <li>{{ package.name }} - ${{ "%.2f"|format(package.price) }} program support</li>
+                            <li>{{ package.name }} - ${{ "%.2f"|format(package.price) }}</li>
                             {% endfor %}
                         </ul>
                     </div>
@@ -573,10 +604,10 @@
                 <div class="energy-orb orb-harmony"></div>
                 <div class="energy-orb orb-balance"></div>
                 <div class="energy-orb orb-vitality"></div>
-                <div class="sacred-title">aloha-light ~ collective-harmony</div>
+                <div class="sacred-title">frequency-foundation ~ harmony-within</div>
             </div>
             <div class="dashboard-tile-header">
-                <h3 class="dashboard-tile-title">Harmony Within Community Programs</h3>
+                <h3 class="dashboard-tile-title">Frequency Foundation Programs</h3>
                 <i class="fas fa-hand-holding-heart dashboard-tile-icon"></i>
             </div>
             <div class="dashboard-tile-content">
@@ -585,18 +616,18 @@
                     <div class="grant-item">
                         <div class="grant-name">{{ grant.name }}</div>
                         <div class="grant-info">
-                            <span class="grant-amount">${{ "%.2f"|format(grant.amount) }} funding</span> - 
+                            <span class="grant-amount">${{ "%.2f"|format(grant.amount) }} grant funding</span> - 
                             <span class="grant-period">{{ grant.start_date.strftime('%Y-%m-%d') }} to {{ grant.end_date.strftime('%Y-%m-%d') }}</span>
                         </div>
-                        <div class="grant-grantor">Funded by: {{ grant.grantor }}</div>
+                        <div class="grant-grantor">Administered through: Frequency Foundation | Funded by: {{ grant.grantor }}</div>
                     </div>
                     {% endfor %}
                 {% else %}
-                    <p class="text-muted text-center mt-3">No active community assistance programs</p>
+                    <p class="text-muted text-center mt-3">No active Frequency Foundation grants</p>
                 {% endif %}
             </div>
             <div class="dashboard-tile-footer">
-                <a href="{{ url_for('grants') }}" class="dashboard-tile-link">View Community Programs &rarr;</a>
+                <a href="{{ url_for('grants') }}" class="dashboard-tile-link">View Frequency Foundation Programs &rarr;</a>
             </div>
         </div>
     </div>
