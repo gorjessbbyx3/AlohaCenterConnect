@@ -353,6 +353,95 @@ def format_amount_from_stripe(amount):
     """
     return amount / 100.0
 
+# Terminal API integration for card-present transactions
+def create_terminal_reader_connection_token():
+    """
+    Create a connection token for Stripe Terminal readers.
+    
+    Returns:
+        dict: Connection token or error
+    """
+    try:
+        connection_token = stripe.terminal.ConnectionToken.create()
+        return {'success': True, 'connection_token': connection_token.secret}
+    except Exception as e:
+        logger.error(f"Error creating terminal connection token: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def create_terminal_reader_payment_intent(amount, currency='usd', description=None, metadata=None, organization_type=None):
+    """
+    Create a payment intent specifically for Stripe Terminal readers.
+    
+    Args:
+        amount (int): Amount in cents
+        currency (str): Three-letter ISO currency code (default: 'usd')
+        description (str): Description of the payment
+        metadata (dict): Additional metadata for the payment
+        organization_type (str): 'nonprofit' or 'business' to determine which Stripe account to use
+        
+    Returns:
+        dict: Created payment intent object
+    """
+    try:
+        # Use the appropriate API key based on organization type
+        api_key = get_api_key(organization_type)
+        
+        # Create the payment intent for terminal
+        intent = stripe.PaymentIntent.create(
+            amount=amount,
+            currency=currency,
+            description=description,
+            metadata=metadata or {},
+            payment_method_types=['card_present'],
+            capture_method='manual',  # allows for tips to be added before capture
+            api_key=api_key
+        )
+        return {'success': True, 'intent': intent}
+    except Exception as e:
+        logger.error(f"Error creating terminal payment intent: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def process_terminal_payment(payment_intent_id, amount_tip=0):
+    """
+    Process a payment from a Terminal reader, with optional tip amount.
+    
+    Args:
+        payment_intent_id (str): The ID of the payment intent to process
+        amount_tip (int): Optional tip amount in cents
+        
+    Returns:
+        dict: Result of the processing
+    """
+    try:
+        # First retrieve the payment intent to get the current amount
+        intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+        
+        # Calculate the new amount including tip
+        new_amount = intent.amount
+        if amount_tip > 0:
+            new_amount += amount_tip
+            
+            # Update the payment intent with the new amount including tip
+            stripe.PaymentIntent.modify(
+                payment_intent_id,
+                amount=new_amount,
+                metadata={'tip_amount': amount_tip}
+            )
+        
+        # Capture the payment (finalize the transaction)
+        captured_intent = stripe.PaymentIntent.capture(payment_intent_id)
+        
+        # Return success with the captured intent
+        return {
+            'success': True, 
+            'intent': captured_intent,
+            'amount_total': format_amount_from_stripe(new_amount),
+            'amount_tip': format_amount_from_stripe(amount_tip)
+        }
+    except Exception as e:
+        logger.error(f"Error processing terminal payment: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
 # Initialize the integration when the module is imported
 if app.config.get('ENABLE_STRIPE', True):
     try:
