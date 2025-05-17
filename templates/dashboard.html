@@ -358,14 +358,8 @@
 
         <!-- Room Status Tile -->
         <div class="dashboard-tile">
-            <div class="sacred-header">
-                <div class="energy-orb orb-harmony"></div>
-                <div class="energy-orb orb-balance"></div>
-                <div class="energy-orb orb-vitality"></div>
-                <div class="sacred-title">Sacred Spaces</div>
-            </div>
             <div class="dashboard-tile-header">
-                <h3 class="dashboard-tile-title">Sacred Space Status</h3>
+                <h3 class="dashboard-tile-title">Room Status</h3>
                 <i class="fas fa-door-open dashboard-tile-icon"></i>
             </div>
             <div class="dashboard-tile-content">
@@ -382,30 +376,24 @@
                             </div>
                         {% else %}
                             <div class="room-status room-available">
-                                <i class="fas fa-check-circle"></i> Energy Field Available
+                                <i class="fas fa-check-circle"></i> Available
                             </div>
                         {% endif %}
                     </div>
                     {% endfor %}
                 {% else %}
-                    <p class="text-muted text-center mt-3">No sacred spaces available</p>
+                    <p class="text-muted text-center mt-3">No rooms available</p>
                 {% endif %}
             </div>
             <div class="dashboard-tile-footer">
-                <a href="{{ url_for('settings') }}" class="dashboard-tile-link">Manage Sacred Spaces &rarr;</a>
+                <a href="{{ url_for('settings') }}" class="dashboard-tile-link">Manage Rooms &rarr;</a>
             </div>
         </div>
 
         <!-- Notifications Tile -->
         <div class="dashboard-tile">
-            <div class="sacred-header">
-                <div class="energy-orb orb-harmony"></div>
-                <div class="energy-orb orb-balance"></div>
-                <div class="energy-orb orb-vitality"></div>
-                <div class="sacred-title">Spiritual Messages</div>
-            </div>
             <div class="dashboard-tile-header">
-                <h3 class="dashboard-tile-title">Spiritual Messages</h3>
+                <h3 class="dashboard-tile-title">Notifications</h3>
                 <i class="fas fa-bell dashboard-tile-icon"></i>
             </div>
             <div class="dashboard-tile-content">
@@ -418,11 +406,11 @@
                     </div>
                     {% endfor %}
                 {% else %}
-                    <p class="text-muted text-center mt-3">Your energy field is calm and clear</p>
+                    <p class="text-muted text-center mt-3">No notifications at this time</p>
                 {% endif %}
             </div>
             <div class="dashboard-tile-footer">
-                <a href="{{ url_for('notifications') }}" class="dashboard-tile-link">View All Spiritual Messages &rarr;</a>
+                <a href="{{ url_for('notifications') }}" class="dashboard-tile-link">View All Notifications &rarr;</a>
             </div>
         </div>
 
