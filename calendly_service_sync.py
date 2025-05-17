@@ -34,16 +34,22 @@ def get_headers():
         'Content-Type': 'application/json'
     }
 
-def get_calendly_event_types():
+def get_calendly_event_types(max_retries=3):
     """
-    Get all event types from Calendly.
+    Get all event types from Calendly with retries.
     
+    Args:
+        max_retries (int): Maximum number of retry attempts
+        
     Returns:
         list: List of event type objects from Calendly
     """
     headers = get_headers()
     if not headers:
         return []
+        
+    for attempt in range(max_retries):
+        try:
     
     try:
         # Get the current user's URI if not already set
@@ -394,7 +400,8 @@ def sync_service_to_calendly(service):
             return False
     
     except Exception as e:
-        logger.error(f"Error syncing service to Calendly: {str(e)}")
+        logger.error(f"Error syncing service to Calendly: {str(e)}", exc_info=True)
+        logger.error(f"Failed service details - Name: {service.name}, ID: {service.id}")
         return False
 
 def sync_package_to_calendly(package):
