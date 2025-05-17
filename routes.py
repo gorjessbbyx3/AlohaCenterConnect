@@ -312,9 +312,11 @@ def login():
                     next_page = None
             return redirect(next_page or url_for('dashboard'))
         else:
-            flash('Invalid username or password', 'error')
+            flash('Invalid energy signature. Please realign your access credentials.', 'error')
     
-    return render_template('login.html')
+    # Pass current year to the template
+    current_year = datetime.now().year
+    return render_template('login.html', current_year=current_year)
 
 @app.route('/logout')
 @login_required
