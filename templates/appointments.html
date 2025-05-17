@@ -960,4 +960,126 @@
         </div>
     </div>
 </div>
+
+<!-- Export Modal -->
+<div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exportModalLabel">Export Appointments</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="exportForm">
+                    <div class="mb-3">
+                        <label for="export-start-date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="export-start-date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="export-end-date" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="export-end-date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="export-status" class="form-label">Appointment Status (Optional)</label>
+                        <select class="form-select" id="export-status">
+                            <option value="">All Statuses</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="checked_in">Checked In</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                            <option value="no_show">No Show</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="export-practitioner" class="form-label">Practitioner (Optional)</label>
+                        <select class="form-select" id="export-practitioner">
+                            <option value="">All Practitioners</option>
+                            {% for staff in staff_members %}
+                            <option value="{{ staff.id }}">{{ staff.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Export Format</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="export-format" id="export-pdf" value="pdf" checked>
+                            <label class="form-check-label" for="export-pdf">
+                                PDF Format
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="export-format" id="export-csv" value="csv">
+                            <label class="form-check-label" for="export-csv">
+                                CSV Format
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="generate-export-btn">Generate Export</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    // Initialize export functionality
+    $(document).ready(function() {
+        // Initialize the export modal with current date range
+        $('#exportModal').on('show.bs.modal', function() {
+            // Set default date range to current month
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            
+            $('#export-start-date').val(firstDay.toISOString().split('T')[0]);
+            $('#export-end-date').val(lastDay.toISOString().split('T')[0]);
+        });
+        
+        // Handle export generation
+        $('#generate-export-btn').click(function() {
+            const startDate = $('#export-start-date').val();
+            const endDate = $('#export-end-date').val();
+            const status = $('#export-status').val();
+            const practitionerId = $('#export-practitioner').val();
+            const format = $('input[name="export-format"]:checked').val();
+            
+            if (!startDate || !endDate) {
+                alert('Please select both start and end dates');
+                return;
+            }
+            
+            // Create base URL
+            let url = '';
+            
+            if (format === 'csv') {
+                url = `/export/appointments/csv?start_date=${startDate}&end_date=${endDate}`;
+            } else {
+                url = `/export/appointments/pdf?start_date=${startDate}&end_date=${endDate}`;
+            }
+            
+            // Add optional filters
+            if (status) {
+                url += `&status=${status}`;
+            }
+            
+            if (practitionerId) {
+                url += `&practitioner_id=${practitionerId}`;
+            }
+            
+            // Open in new tab
+            window.open(url, '_blank');
+            
+            // Close the modal
+            $('#exportModal').modal('hide');
+        });
+    });
+</script>
 {% endblock %}
