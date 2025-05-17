@@ -424,8 +424,25 @@ def dashboard():
         is_read=False
     ).order_by(Notification.created_at.desc()).limit(5).all()
     
-    # Get active grants
+    # Get all grants for dashboard widget
     active_grants = Grant.query.filter_by(status='active').all()
+    pending_grants = Grant.query.filter_by(status='pending').all()
+    completed_grants = Grant.query.filter_by(status='completed').all()
+    upcoming_grants = Grant.query.filter_by(status='upcoming').all()
+    all_grants = Grant.query.all()
+    
+    # Calculate grant metrics for dashboard widget
+    active_count = len(active_grants)
+    pending_count = len(pending_grants)
+    completed_count = len(completed_grants)
+    upcoming_count = len(upcoming_grants)
+    
+    # Calculate funding metrics
+    total_funding = sum(float(grant.amount or 0) for grant in all_grants)
+    active_funding = sum(float(grant.amount or 0) for grant in active_grants)
+    pending_funding = sum(float(grant.amount or 0) for grant in pending_grants)
+    completed_funding = sum(float(grant.amount or 0) for grant in completed_grants)
+    spent_amount = total_funding * 0.45  # Example: 45% of total funding spent
     
     # Get today's appointments
     today = datetime.now().date()
@@ -468,6 +485,10 @@ def dashboard():
         room_status=room_status,
         notifications=notifications,
         active_grants=active_grants,
+        pending_grants=pending_grants,
+        completed_grants=completed_grants,
+        upcoming_grants=upcoming_grants,
+        grants=all_grants,
         today_appointments=today_appointments,
         services=services,
         packages=packages,
@@ -480,7 +501,18 @@ def dashboard():
         monthly_revenue=monthly_revenue,
         monthly_appointments=monthly_appointments,
         monthly_new_clients=monthly_new_clients,
-        grant_funding=grant_funding
+        grant_funding=grant_funding,
+        # Grant widget variables
+        active_count=active_count,
+        pending_count=pending_count,
+        completed_count=completed_count,
+        upcoming_count=upcoming_count,
+        total_funding=total_funding,
+        active_funding=active_funding,
+        pending_funding=pending_funding,
+        completed_funding=completed_funding,
+        spent_amount=spent_amount,
+        now=datetime.now()
     )
 
 # Appointment routes
