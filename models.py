@@ -10,7 +10,26 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(20), nullable=False, default='staff')  # admin, staff
+    preferences_json = db.Column(db.Text, default='{}')  # For user preferences including sticky notes
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    @property
+    def preferences(self):
+        if not self.preferences_json:
+            return {}
+        try:
+            import json
+            return json.loads(self.preferences_json)
+        except:
+            return {}
+            
+    @preferences.setter
+    def preferences(self, value):
+        if value is None:
+            self.preferences_json = '{}'
+        else:
+            import json
+            self.preferences_json = json.dumps(value)
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)

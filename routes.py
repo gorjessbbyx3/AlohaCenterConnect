@@ -365,6 +365,28 @@ def reports():
         avg_transaction=avg_transaction
     )
 
+# Save sticky note
+@app.route('/save-note', methods=['POST'])
+@login_required
+def save_note():
+    """
+    Save sticky note content for the current user
+    """
+    try:
+        data = request.get_json()
+        note_content = data.get('content', '')
+        
+        # Update user preferences with sticky note content
+        preferences = current_user.preferences
+        preferences['sticky_note'] = note_content
+        current_user.preferences = preferences
+        
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        app.logger.error(f"Error saving note: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
+
 # Dashboard route
 @app.route('/')
 @login_required
