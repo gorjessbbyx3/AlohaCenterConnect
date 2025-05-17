@@ -171,10 +171,16 @@ class Transaction(db.Model):
     tip = db.Column(db.Float, default=0.0)
     discount = db.Column(db.Float, default=0.0)
     total = db.Column(db.Float, nullable=False)
-    payment_method = db.Column(db.String(20), nullable=False)  # cash, credit, gift_card
+    payment_method = db.Column(db.String(20), nullable=False)  # cash, credit, gift_card, split
     payment_status = db.Column(db.String(20), default='completed')  # pending, completed, refunded
     payment_details = db.Column(db.Text)  # Stores payment details as JSON string
     notes = db.Column(db.Text)
+    organization_type = db.Column(db.String(20), default='nonprofit')  # nonprofit, business
+    is_split = db.Column(db.Boolean, default=False)  # Whether payment was split
+    loyalty_points_earned = db.Column(db.Integer, default=0)  # Points earned from this transaction
+    loyalty_points_redeemed = db.Column(db.Integer, default=0)  # Points redeemed in this transaction
+    receipt_sent = db.Column(db.Boolean, default=False)  # Whether receipt was sent
+    receipt_email = db.Column(db.String(120))  # Email where receipt was sent
     
     # Relationships
     transaction_items = db.relationship('TransactionItem', backref='transaction', lazy=True, cascade='all, delete-orphan')
@@ -218,6 +224,44 @@ class GiftCardTransaction(db.Model):
     balance_after = db.Column(db.Float, nullable=False)
     transaction_type = db.Column(db.String(20), nullable=False)  # purchase, redeem, reload
     transaction_date = db.Column(db.DateTime, default=datetime.utcnow)
+    
+# SplitPayment model for handling split payments
+class SplitPayment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    transaction_id = db.Column(db.Integer, db.ForeignKey('transaction.id'), nullable=False)
+    payment_method = db.Column(db.String(20), nullable=False)  # cash, credit, gift_card
+    amount = db.Column(db.Float, nullable=False)
+    payment_status = db.Column(db.String(20), default='completed')  # pending, completed, refunded
+    payment_details = db.Column(db.Text)  # Stores payment details as JSON string
+    payment_date = db.Column(db.DateTime, default=datetime.utcnow)
+    stripe_payment_intent_id = db.Column(db.String(100))
+    
+    # Back reference to transaction
+    transaction = db.relationship('Transaction', backref=db.backref('split_payments', lazy=True))
+
+# DigitalReceipt model for tracking emailed/SMS receipts
+class DigitalReceipt(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    transaction_id = db.Column(db.Integer, db.ForeignKey('transaction.id'), nullable=False)
+    receipt_type = db.Column(db.String(20), nullable=False)  # email, sms, etc.
+    recipient = db.Column(db.String(120), nullable=False)  # email or phone
+    sent_at = db.Column(db.DateTime, default=datetime.utcnow)
+    delivery_status = db.Column(db.String(20), default='sent')  # sent, delivered, failed
+    template_used = db.Column(db.String(50))
+    content = db.Column(db.Text)  # Full content of the receipt
+    
+    # Back reference to transaction
+    transaction = db.relationship('Transaction', backref=db.backref('digital_receipts', lazy=True))
+    
+# POSFavorite model for quick access to common items
+class POSFavorite(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    staff_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    name = db.Column(db.String(64), nullable=False)
+    item_type = db.Column(db.String(20), nullable=False)  # service, package, product
+    item_id = db.Column(db.Integer, nullable=False)
+    position = db.Column(db.Integer, default=0)  # For ordering favorites
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 # Grant model for non-profit tracking
 class Grant(db.Model):

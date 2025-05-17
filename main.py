@@ -1,6 +1,7 @@
 from app import app
 import routes  # Import main routes
 import routes_pos  # Import POS routes
+import routes_pos_enhanced  # Import enhanced POS features
 import routes_calendly_sync  # Import Calendly sync routes
 import routes_export  # Import export routes
 import calendly_service_sync  # Import Calendly service sync module
