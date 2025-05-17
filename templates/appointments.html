@@ -1057,7 +1057,59 @@
             $('#export-end-date').val(lastDay.toISOString().split('T')[0]);
         });
         
-        // Handle export generation
+        // One-click export functionality
+        // Current month - PDF
+        $('#export-current-month-pdf').click(function(e) {
+            e.preventDefault();
+            showExportNotification('Generating current month report as PDF...');
+            window.open('/export/appointments/current-month?format=pdf', '_blank');
+        });
+        
+        // Current month - CSV
+        $('#export-current-month-csv').click(function(e) {
+            e.preventDefault();
+            showExportNotification('Generating current month report as CSV...');
+            window.open('/export/appointments/current-month?format=csv', '_blank');
+        });
+        
+        // Current week - PDF
+        $('#export-current-week-pdf').click(function(e) {
+            e.preventDefault();
+            showExportNotification('Generating current week report as PDF...');
+            window.open('/export/appointments/current-week?format=pdf', '_blank');
+        });
+        
+        // Current week - CSV
+        $('#export-current-week-csv').click(function(e) {
+            e.preventDefault();
+            showExportNotification('Generating current week report as CSV...');
+            window.open('/export/appointments/current-week?format=csv', '_blank');
+        });
+        
+        // Function to show a notification toast
+        function showExportNotification(message) {
+            // Create notification element
+            const notification = $(`
+                <div class="notification-toast alert alert-info">
+                    <h5><i class="fas fa-file-export me-2"></i>Export Report</h5>
+                    <p>${message}</p>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `);
+            
+            // Add to page and animate
+            $('body').append(notification);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(function() {
+                notification.addClass('fade-out');
+                setTimeout(function() {
+                    notification.remove();
+                }, 500);
+            }, 5000);
+        }
+        
+        // Handle custom export generation
         $('#generate-export-btn').click(function() {
             const startDate = $('#export-start-date').val();
             const endDate = $('#export-end-date').val();
@@ -1087,6 +1139,9 @@
             if (practitionerId) {
                 url += `&practitioner_id=${practitionerId}`;
             }
+            
+            // Show notification
+            showExportNotification('Generating custom report. Your download will begin shortly...');
             
             // Open in new tab
             window.open(url, '_blank');
