@@ -1,0 +1,487 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ grant.name }} Details{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('grants') }}">Grants</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ grant.name }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">{{ grant.name }}</h4>
+                    <span class="badge bg-light text-primary">${{ "%.2f"|format(grant.amount) }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <p><strong>Grantor:</strong> {{ grant.grantor }}</p>
+                            <p><strong>Status:</strong> <span class="badge bg-{{ 'success' if grant.status == 'active' else 'secondary' }}">{{ grant.status|title }}</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Start Date:</strong> {{ grant.start_date.strftime('%b %d, %Y') }}</p>
+                            <p><strong>End Date:</strong> {{ grant.end_date.strftime('%b %d, %Y') }}</p>
+                        </div>
+                    </div>
+                    
+                    <h5>Description</h5>
+                    <p>{{ grant.description }}</p>
+                    
+                    {% if grant.name == 'Harmony Within' %}
+                    <div class="my-4">
+                        <a href="{{ url_for('harmony_within_tracking') }}" class="btn btn-primary">
+                            <i class="fas fa-clipboard-check me-2"></i>Add New Harmony Within Session Tracking
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Grant Progress</h5>
+                </div>
+                <div class="card-body">
+                    <div class="progress mb-3" style="height: 30px;">
+                        {% set days_total = (grant.end_date - grant.start_date).days %}
+                        {% set days_elapsed = (now.date() - grant.start_date).days %}
+                        {% set percentage = (days_elapsed / days_total * 100)|int if days_total > 0 else 0 %}
+                        {% set percentage = min(percentage, 100) %}
+                        
+                        <div class="progress-bar" role="progressbar" style="width: {{ percentage }}%;" aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100">{{ percentage }}%</div>
+                    </div>
+                    
+                    <p class="text-center text-muted">
+                        {% if days_total - days_elapsed > 0 %}
+                            {{ days_total - days_elapsed }} days remaining
+                        {% else %}
+                            Completed
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+                            <i class="fas fa-bullseye me-2"></i>Add Goal
+                        </button>
+                        <button class="btn btn-outline-success" type="button" data-bs-toggle="modal" data-bs-target="#addAccomplishmentModal">
+                            <i class="fas fa-trophy me-2"></i>Add Accomplishment
+                        </button>
+                        <button class="btn btn-outline-info" type="button" data-bs-toggle="modal" data-bs-target="#addTestimonialModal">
+                            <i class="fas fa-quote-right me-2"></i>Add Testimonial
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Goals Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Goals</h5>
+                </div>
+                <div class="card-body">
+                    {% if grant.goals %}
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Description</th>
+                                        <th>Target</th>
+                                        <th>Progress</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for goal in grant.goals %}
+                                        <tr>
+                                            <td>{{ goal.description }}</td>
+                                            <td>{{ goal.target }}</td>
+                                            <td>
+                                                <div class="progress">
+                                                    {% set percentage = (goal.current_progress / goal.target * 100)|int if goal.target else 0 %}
+                                                    <div class="progress-bar" role="progressbar" style="width: {{ percentage }}%;" aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100">{{ percentage }}%</div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-{{ 'success' if goal.is_completed else 'warning' }}">
+                                                    {{ 'Completed' if goal.is_completed else 'In Progress' }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#updateGoalModal" 
+                                                        data-goal-id="{{ goal.id }}" data-goal-description="{{ goal.description }}" 
+                                                        data-goal-target="{{ goal.target }}" data-goal-progress="{{ goal.current_progress }}"
+                                                        data-goal-completed="{{ 'true' if goal.is_completed else 'false' }}">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted my-3">No goals have been added yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Accomplishments Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Accomplishments</h5>
+                </div>
+                <div class="card-body">
+                    {% if grant.accomplishments %}
+                        <div class="timeline">
+                            {% for accomplishment in grant.accomplishments|sort(attribute='date', reverse=True) %}
+                                <div class="timeline-item">
+                                    <div class="timeline-date">
+                                        {{ accomplishment.date.strftime('%b %d, %Y') }}
+                                    </div>
+                                    <div class="timeline-content">
+                                        <h5>{{ accomplishment.description }}</h5>
+                                        {% if accomplishment.notes %}
+                                            <p>{{ accomplishment.notes }}</p>
+                                        {% endif %}
+                                        
+                                        <!-- Special handling for Harmony Within tracking data -->
+                                        {% if grant.name == 'Harmony Within' and accomplishment.description.startswith('Session #') and accomplishment.notes %}
+                                            {% set tracking_data = accomplishment.notes|fromjson if accomplishment.notes.startswith('{') else {} %}
+                                            {% if tracking_data %}
+                                                <div class="mt-2">
+                                                    <button class="btn btn-sm btn-outline-info" type="button" data-bs-toggle="collapse" 
+                                                            data-bs-target="#trackingData{{ accomplishment.id }}" aria-expanded="false" 
+                                                            aria-controls="trackingData{{ accomplishment.id }}">
+                                                        <i class="fas fa-clipboard-list me-1"></i>View Session Details
+                                                    </button>
+                                                    
+                                                    <div class="collapse mt-2" id="trackingData{{ accomplishment.id }}">
+                                                        <div class="card card-body bg-light">
+                                                            <h6>Session Summary</h6>
+                                                            <div class="row mb-2">
+                                                                <div class="col-md-4">
+                                                                    <p class="mb-1"><strong>Facilitators:</strong> {{ tracking_data.facilitators }}</p>
+                                                                </div>
+                                                                <div class="col-md-4">
+                                                                    <p class="mb-1"><strong>Support Staff:</strong> {{ tracking_data.support_staff }}</p>
+                                                                </div>
+                                                                <div class="col-md-4">
+                                                                    <p class="mb-1"><strong>Group Energy:</strong> {{ tracking_data.group_energy }}</p>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            {% if tracking_data.participants %}
+                                                                <h6 class="mt-2">Participants ({{ tracking_data.participants|length }})</h6>
+                                                                <div class="table-responsive">
+                                                                    <table class="table table-sm">
+                                                                        <thead>
+                                                                            <tr>
+                                                                                <th>Name</th>
+                                                                                <th>Arrival Mood</th>
+                                                                                <th>Participation</th>
+                                                                                <th>End Mood</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            {% for participant in tracking_data.participants %}
+                                                                                <tr>
+                                                                                    <td>{{ participant.name }}</td>
+                                                                                    <td>{{ '😊' if participant.arrival_mood == 'happy' else '😐' if participant.arrival_mood == 'neutral' else '😟' }}</td>
+                                                                                    <td>{{ participant.participation_score }}/3</td>
+                                                                                    <td>{{ '😊' if participant.end_mood == 'happy' else '😐' if participant.end_mood == 'neutral' else '😟' }}</td>
+                                                                                </tr>
+                                                                            {% endfor %}
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            {% endif %}
+                                                            
+                                                            {% if tracking_data.themes %}
+                                                                <h6 class="mt-2">Themes</h6>
+                                                                <p>{{ tracking_data.themes|join(', ') }}{{ ', ' + tracking_data.other_theme if tracking_data.other_theme }}</p>
+                                                            {% endif %}
+                                                            
+                                                            {% if tracking_data.what_worked_well %}
+                                                                <h6 class="mt-2">What Worked Well</h6>
+                                                                <p>{{ tracking_data.what_worked_well }}</p>
+                                                            {% endif %}
+                                                            
+                                                            {% if tracking_data.challenges_support %}
+                                                                <h6 class="mt-2">Challenges/Support Needed</h6>
+                                                                <p>{{ tracking_data.challenges_support }}</p>
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted my-3">No accomplishments have been recorded yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Testimonials Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Testimonials</h5>
+                </div>
+                <div class="card-body">
+                    {% if grant.testimonials %}
+                        <div class="row">
+                            {% for testimonial in grant.testimonials %}
+                                <div class="col-md-6 mb-4">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <blockquote class="blockquote mb-0">
+                                                <p>{{ testimonial.content }}</p>
+                                                <footer class="blockquote-footer">
+                                                    {% if testimonial.is_anonymous %}
+                                                        Anonymous
+                                                    {% else %}
+                                                        {% if testimonial.client %}
+                                                            <a href="{{ url_for('client_profile', client_id=testimonial.client.id) }}">
+                                                                {{ testimonial.client.first_name }} {{ testimonial.client.last_name }}
+                                                            </a>
+                                                        {% else %}
+                                                            {{ testimonial.person_name }}
+                                                        {% endif %}
+                                                        {% if testimonial.role %}
+                                                            <cite title="{{ testimonial.role }}">{{ testimonial.role }}</cite>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </footer>
+                                            </blockquote>
+                                            <div class="text-muted small mt-2">{{ testimonial.testimonial_date.strftime('%b %d, %Y') }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted my-3">No testimonials have been collected yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Goal Modal -->
+<div class="modal fade" id="addGoalModal" tabindex="-1" aria-labelledby="addGoalModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addGoalModalLabel">Add Goal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addGoalForm" action="{{ url_for('add_grant_goal', grant_id=grant.id) }}" method="POST">
+                    <div class="mb-3">
+                        <label for="goalDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="goalDescription" name="description" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="goalTarget" class="form-label">Target (number)</label>
+                        <input type="number" class="form-control" id="goalTarget" name="target" step="any">
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Save Goal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Update Goal Modal -->
+<div class="modal fade" id="updateGoalModal" tabindex="-1" aria-labelledby="updateGoalModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="updateGoalModalLabel">Update Goal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="updateGoalForm" action="{{ url_for('update_grant_goal', grant_id=grant.id, goal_id=0) }}" method="POST">
+                    <input type="hidden" id="updateGoalId" name="goal_id" value="">
+                    <div class="mb-3">
+                        <label for="updateGoalDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="updateGoalDescription" name="description" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="updateGoalTarget" class="form-label">Target (number)</label>
+                        <input type="number" class="form-control" id="updateGoalTarget" name="target" step="any">
+                    </div>
+                    <div class="mb-3">
+                        <label for="updateGoalProgress" class="form-label">Current Progress</label>
+                        <input type="number" class="form-control" id="updateGoalProgress" name="current_progress" step="any">
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="updateGoalCompleted" name="is_completed">
+                        <label class="form-check-label" for="updateGoalCompleted">Mark as Completed</label>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Accomplishment Modal -->
+<div class="modal fade" id="addAccomplishmentModal" tabindex="-1" aria-labelledby="addAccomplishmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addAccomplishmentModalLabel">Add Accomplishment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addAccomplishmentForm" action="{{ url_for('add_grant_accomplishment', grant_id=grant.id) }}" method="POST">
+                    <div class="mb-3">
+                        <label for="accomplishmentDate" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="accomplishmentDate" name="date" value="{{ now.strftime('%Y-%m-%d') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="accomplishmentDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="accomplishmentDescription" name="description" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="accomplishmentNotes" class="form-label">Notes (optional)</label>
+                        <textarea class="form-control" id="accomplishmentNotes" name="notes" rows="2"></textarea>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Save Accomplishment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Testimonial Modal -->
+<div class="modal fade" id="addTestimonialModal" tabindex="-1" aria-labelledby="addTestimonialModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addTestimonialModalLabel">Add Testimonial</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addTestimonialForm" action="{{ url_for('add_grant_testimonial', grant_id=grant.id) }}" method="POST">
+                    <div class="mb-3">
+                        <label for="testimonialDate" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="testimonialDate" name="date" value="{{ now.strftime('%Y-%m-%d') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="personName" class="form-label">Person Name</label>
+                        <input type="text" class="form-control" id="personName" name="person_name">
+                    </div>
+                    <div class="mb-3">
+                        <label for="personRole" class="form-label">Role</label>
+                        <input type="text" class="form-control" id="personRole" name="role" placeholder="e.g., Participant, Parent, Facilitator">
+                    </div>
+                    <div class="mb-3">
+                        <label for="testimonialContent" class="form-label">Testimonial Content</label>
+                        <textarea class="form-control" id="testimonialContent" name="content" rows="4" required></textarea>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="isAnonymous" name="is_anonymous">
+                        <label class="form-check-label" for="isAnonymous">Anonymous Testimonial</label>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Save Testimonial</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block additional_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize update goal modal
+        const updateGoalModal = document.getElementById('updateGoalModal');
+        if (updateGoalModal) {
+            updateGoalModal.addEventListener('show.bs.modal', function(event) {
+                const button = event.relatedTarget;
+                const goalId = button.getAttribute('data-goal-id');
+                const description = button.getAttribute('data-goal-description');
+                const target = button.getAttribute('data-goal-target');
+                const progress = button.getAttribute('data-goal-progress');
+                const completed = button.getAttribute('data-goal-completed') === 'true';
+                
+                // Update form action URL
+                const form = document.getElementById('updateGoalForm');
+                form.action = form.action.replace(/\/\d+$/, `/${goalId}`);
+                
+                // Set form values
+                document.getElementById('updateGoalId').value = goalId;
+                document.getElementById('updateGoalDescription').value = description;
+                document.getElementById('updateGoalTarget').value = target;
+                document.getElementById('updateGoalProgress').value = progress;
+                document.getElementById('updateGoalCompleted').checked = completed;
+            });
+        }
+        
+        // Initialize anonymous testimonial toggle
+        const isAnonymousCheckbox = document.getElementById('isAnonymous');
+        const personNameInput = document.getElementById('personName');
+        const personRoleInput = document.getElementById('personRole');
+        
+        if (isAnonymousCheckbox && personNameInput && personRoleInput) {
+            isAnonymousCheckbox.addEventListener('change', function() {
+                personNameInput.disabled = this.checked;
+                personRoleInput.disabled = this.checked;
+                
+                if (this.checked) {
+                    personNameInput.value = '';
+                    personRoleInput.value = '';
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+
+{% endblock %}

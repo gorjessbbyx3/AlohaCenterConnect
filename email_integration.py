@@ -138,25 +138,44 @@ def generate_html_email_template(
         # Update header style with custom color
         header = header.replace('#00549e', header_color)
         
+        # Add spiritually-aligned language for Light System services
+        spiritual_content = ""
+        if "light system" in service_name.lower() or "quantum" in service_name.lower() or "coherence" in service_name.lower() or "resonance" in service_name.lower() or "cellular" in service_name.lower():
+            spiritual_content = """
+            <div style="background-color: #f8f9fa; padding: 15px; border-left: 4px solid #00549e; margin: 15px 0;">
+                <p><em>"Energy follows intention. As you prepare for your session, we invite you to set a clear intention for your healing journey."</em></p>
+                <p>To enhance your cellular resonance and energy alignment before your session:</p>
+                <ul>
+                    <li>Stay hydrated with pure water to support your cellular frequencies</li>
+                    <li>Take a few moments for quiet reflection or meditation to center your energetic field</li>
+                    <li>Wear comfortable clothing made from natural fibers if possible</li>
+                    <li>Arrive with an open heart and receptive energy field</li>
+                </ul>
+            </div>
+            """
+        
         content = f"""
         <div class="header">
-            <h1>Appointment Confirmation</h1>
+            <h1>Sacred Appointment Confirmation</h1>
         </div>
         <div class="content">
             <p>Dear {client_name},</p>
             
-            <p>Thank you for scheduling your {service_name} appointment with Aloha Light Center.</p>
+            <p>We are honored to confirm your {service_name} appointment with Aloha Light Center. Your journey toward energetic balance and cellular harmony begins with this session.</p>
             
             <h3>Appointment Details:</h3>
             <p>
                 <strong>Date:</strong> {appointment_date}<br>
                 <strong>Service:</strong> {service_name}<br>
-                <strong>Location:</strong> Aloha Light Center
+                <strong>Location:</strong> Aloha Light Center - A Sacred Space for Healing
             </p>
             
+            {spiritual_content}
             {extra_content}
             
-            <p>If you need to reschedule or cancel your appointment, please contact us at least 24 hours in advance.</p>
+            <p>If your energy needs shift and you need to reschedule or cancel your appointment, please contact us at least 24 hours in advance to maintain the harmonic flow of our schedule.</p>
+            
+            <p>We look forward to supporting your journey toward vibrational alignment and optimal wellbeing.</p>
         </div>
         """
     
