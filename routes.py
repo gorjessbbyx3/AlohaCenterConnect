@@ -25,6 +25,26 @@ from api_routes import api
 # Register API blueprint
 app.register_blueprint(api)
 
+# Light System route
+@app.route('/light-system')
+@login_required
+def light_system():
+    """
+    Render The Light System (TLS) page with spiritually compliant descriptions and handbook download.
+    """
+    # Get Light System related services
+    light_services = Service.query.filter(
+        (Service.name.ilike('%light%')) | 
+        (Service.description.ilike('%light%')) |
+        (Service.description.ilike('%energy%')) |
+        (Service.description.ilike('%therapy%'))
+    ).all()
+    
+    return render_template(
+        'light_system.html',
+        light_services=light_services
+    )
+
 # Checkout routes
 @app.route('/checkout/<int:client_id>', methods=['GET'])
 @app.route('/checkout/<int:client_id>/<org_type>', methods=['GET'])

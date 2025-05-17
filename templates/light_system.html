@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}The Light System (TLS) - Aloha Light Center{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-4 text-primary mb-3">The Light System™ (TLS)</h1>
+            <p class="lead">Discover the transformative power of The Light System™ - a proprietary bioenergetic technology designed to facilitate the restoration of the body and mind through energy, light, and scalar frequencies.</p>
+            
+            <div class="alert alert-info">
+                <div class="d-flex align-items-center mb-2">
+                    <i class="fas fa-download me-2"></i>
+                    <h5 class="mb-0">Download the TLS Handbook</h5>
+                </div>
+                <p>Learn more about this innovative system by downloading our comprehensive handbook.</p>
+                <a href="{{ url_for('static', filename='pdfs/TLS_Handbook.pdf') }}" class="btn btn-primary" target="_blank">
+                    <i class="fas fa-file-pdf me-2"></i>Download PDF
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="card-title">The Spectrum of Health</h3>
+                    <p class="card-text">The Light System works at the fundamental level of cellular health, focusing on three key factors that indicate where you are on the health spectrum:</p>
+                    <ul>
+                        <li><strong>Cellular Charge</strong> - The bio-electric energy that cells use to perform vital functions</li>
+                        <li><strong>pH Balance</strong> - The optimal level for enzyme activity and cellular processes</li>
+                        <li><strong>Oxygen Levels</strong> - Essential for cellular respiration and energy production</li>
+                    </ul>
+                    <p>By positively influencing these three interconnected markers, The Light System helps create an optimal environment for your body's natural healing processes.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h3 class="card-title">The Law of Synchronization</h3>
+                    <p class="card-text">A fundamental principle of TLS is the Law of Synchronization - your mind and body naturally synchronize with the energy fields you're exposed to most frequently.</p>
+                    <p>The Light System creates coherent energetic fields that support:</p>
+                    <ul>
+                        <li><strong>Personal Development</strong> - Aligning your mindset with positive influences</li>
+                        <li><strong>Neurological Function</strong> - Supporting optimal brainwave patterns and nervous system regulation</li>
+                        <li><strong>Consciousness Expansion</strong> - Facilitating higher states of awareness and energetic coherence</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-4">The Science Behind TLS</h2>
+            <p>The Light System harnesses five core pillars to create an optimal environment for mind-body healing:</p>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 bg-light border-0">
+                <div class="card-body text-center">
+                    <i class="fas fa-comment-dots fa-3x text-primary mb-3"></i>
+                    <h4 class="card-title">Positive Words &amp; Affirmations</h4>
+                    <p class="card-text">Drawing from the groundbreaking work of Dr. Masaru Emoto, positive words create coherent energetic fields that influence cellular structure.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 bg-light border-0">
+                <div class="card-body text-center">
+                    <i class="fas fa-palette fa-3x text-primary mb-3"></i>
+                    <h4 class="card-title">Color Therapy</h4>
+                    <p class="card-text">Specific light frequencies and colors influence different aspects of physical and emotional well-being, supporting cellular regeneration.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 bg-light border-0">
+                <div class="card-body text-center">
+                    <i class="fas fa-dharmachakra fa-3x text-primary mb-3"></i>
+                    <h4 class="card-title">Sacred Geometry</h4>
+                    <p class="card-text">Harmonious mathematical patterns found in nature that help balance the mind and body through resonance with natural structures.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card h-100 bg-light border-0">
+                <div class="card-body text-center">
+                    <i class="fas fa-sync fa-3x text-primary mb-3"></i>
+                    <h4 class="card-title">Alignment of Energetic Fields</h4>
+                    <p class="card-text">Creating coherent electromagnetic environments that enhance cellular health, brain function, and physical vitality through field alignment.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card h-100 bg-light border-0">
+                <div class="card-body text-center">
+                    <i class="fas fa-lightbulb fa-3x text-primary mb-3"></i>
+                    <h4 class="card-title">Photonic Collision</h4>
+                    <p class="card-text">The fusion of photons (particles of light) to create a coherent charge and positive electromagnetic environment that amplifies energy flow.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h3 class="card-title text-center mb-4">Light System Services at Aloha Light Center</h3>
+                    <p>Experience the transformative benefits of The Light System through our specialized services and packages. Each session is designed to support optimal cellular health, mental clarity, and spiritual expansion.</p>
+                    
+                    <div class="row mt-4">
+                        {% for service in light_services %}
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100 border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        {{ service.name }}
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="card-text">{{ service.description }}</p>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="badge bg-info">{{ service.duration }} min</span>
+                                            <span class="text-primary fw-bold">${{ service.price }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <a href="{{ url_for('services') }}" class="btn btn-outline-primary">View All Services</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card bg-light border-0">
+                <div class="card-body p-5">
+                    <h3 class="text-center mb-4">Disclaimer</h3>
+                    <p class="text-center">The Light System™ makes no medical claims regarding the technology to any capacity whatsoever. The Light System™ is in no way directly connected to any center that it promotes and is not liable for any experience an individual may have in any center that possesses the technology anywhere around the world.</p>
+                    <p class="text-center">By using The Light System™ technology in any way whatsoever, you understand that no medical claims are made by The Light System™ or any of its affiliates, and you agree to indemnify The Light System™ and any of its affiliates of any and all liability.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
