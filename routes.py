@@ -372,6 +372,9 @@ def dashboard():
     services = Service.query.filter_by(is_active=True).all()
     packages = Package.query.filter_by(is_active=True).all()
     
+    # Format current date for display using spiritual language
+    current_date = datetime.now().strftime("%B %d, %Y")
+    
     return render_template(
         'dashboard.html',
         upcoming_appointments=upcoming_appointments,
@@ -380,7 +383,8 @@ def dashboard():
         active_grants=active_grants,
         today_appointments=today_appointments,
         services=services,
-        packages=packages
+        packages=packages,
+        current_date=current_date
     )
 
 # Appointment routes
