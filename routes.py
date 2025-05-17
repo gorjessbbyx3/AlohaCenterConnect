@@ -457,14 +457,16 @@ def new_appointment():
 @login_required
 def appointments():
     start_date = request.args.get('start_date', datetime.now().date().isoformat())
-    end_date = request.args.get('end_date', (datetime.now() + timedelta(days=7)).date().isoformat())
+    end_date = request.args.get('end_date', (datetime.now() + timedelta(days=6)).date().isoformat())
     
     try:
         start_date = parser.parse(start_date).date()
         end_date = parser.parse(end_date).date()
     except:
-        start_date = datetime.now().date()
-        end_date = (datetime.now() + timedelta(days=7)).date()
+        # Default to current week (Monday to Sunday)
+        today = datetime.now().date()
+        start_date = today - timedelta(days=today.weekday())  # Monday
+        end_date = start_date + timedelta(days=6)  # Sunday
     
     start = datetime.combine(start_date, datetime.min.time())
     end = datetime.combine(end_date, datetime.max.time())
@@ -478,6 +480,11 @@ def appointments():
     clients = Client.query.all()
     services = Service.query.filter_by(is_active=True).all()
     
+    # Convert to pendulum for easier date manipulation in template
+    import pendulum
+    start_date_obj = pendulum.datetime(start_date.year, start_date.month, start_date.day)
+    end_date_obj = pendulum.datetime(end_date.year, end_date.month, end_date.day)
+    
     return render_template(
         'appointments.html',
         appointments=appointments,
@@ -485,7 +492,9 @@ def appointments():
         clients=clients,
         services=services,
         start_date=start_date.isoformat(),
-        end_date=end_date.isoformat()
+        end_date=end_date.isoformat(),
+        start_date_obj=start_date_obj,
+        end_date_obj=end_date_obj
     )
 
 @app.route('/appointments/<int:appointment_id>')

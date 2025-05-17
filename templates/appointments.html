@@ -4,6 +4,129 @@
 
 {% block additional_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/appointments.css') }}">
+<style>
+    /* New calendar styling similar to the provided image */
+    .calendar-container {
+        background: #f8f9fa;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    
+    .calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        background: #8a2be2;
+        color: white;
+        border-radius: 8px 8px 0 0;
+    }
+    
+    .day-header {
+        font-weight: bold;
+        text-align: center;
+        padding: 10px;
+        background: #b19cd9;
+        color: white;
+        border-right: 1px solid rgba(255,255,255,0.2);
+    }
+    
+    .weekly-view {
+        display: grid;
+        grid-template-columns: 80px repeat(7, 1fr);
+        border: 1px solid #ddd;
+        overflow-x: auto;
+    }
+    
+    .time-column {
+        grid-column: 1;
+        background: #f0f0f0;
+        padding: 5px;
+        text-align: right;
+    }
+    
+    .time-slot {
+        height: 60px;
+        border-bottom: 1px solid #eee;
+        padding: 2px 5px;
+        font-size: 12px;
+    }
+    
+    .day-column {
+        position: relative;
+        min-width: 150px;
+        border-right: 1px solid #ddd;
+    }
+    
+    .appointment-card {
+        position: absolute;
+        width: 90%;
+        left: 5%;
+        border-radius: 4px;
+        padding: 5px;
+        font-size: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+        z-index: 10;
+        color: white;
+    }
+    
+    /* Appointment status colors */
+    .status-scheduled { background-color: #4dabf7; border-left: 4px solid #1971c2; }
+    .status-checked-in { background-color: #82c91e; border-left: 4px solid #5c940d; }
+    .status-completed { background-color: #adb5bd; border-left: 4px solid #495057; }
+    .status-cancelled { background-color: #ff6b6b; border-left: 4px solid #c92a2a; }
+    
+    /* Color indicators for different practitioners */
+    .practitioner-1 { border-left: 4px solid #da77f2; }
+    .practitioner-2 { border-left: 4px solid #4dabf7; }
+    .practitioner-3 { border-left: 4px solid #51cf66; }
+    .practitioner-4 { border-left: 4px solid #fcc419; }
+    .practitioner-5 { border-left: 4px solid #ff922b; }
+    
+    .calendar-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        background: #f0f0f0;
+    }
+    
+    .calendar-date-range {
+        font-weight: bold;
+        font-size: 18px;
+    }
+    
+    .calendar-controls {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .calendar-legend {
+        display: flex;
+        gap: 15px;
+        padding: 10px;
+        background: #fff;
+        margin-top: 10px;
+        border-radius: 4px;
+        flex-wrap: wrap;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        font-size: 12px;
+    }
+    
+    .legend-color {
+        width: 15px;
+        height: 15px;
+        margin-right: 5px;
+        border-radius: 3px;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -19,12 +142,12 @@
         <div class="calendar-header">
             <h3 class="calendar-title">Appointment Calendar</h3>
             <div class="calendar-controls">
-                <button class="btn btn-sm btn-outline-primary" id="today-btn">Today</button>
-                <button class="btn btn-sm btn-outline-primary" id="refresh-btn">
+                <button class="btn btn-sm btn-light" id="today-btn">Today</button>
+                <button class="btn btn-sm btn-light" id="refresh-btn">
                     <i class="fas fa-sync-alt"></i> Refresh
                 </button>
                 <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
                         <i class="fas fa-filter"></i> Filter
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
@@ -35,100 +158,114 @@
                         <li><a class="dropdown-item" href="#" data-filter="cancelled">Cancelled</a></li>
                     </ul>
                 </div>
-                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#new-appointment-modal">
+                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#new-appointment-modal">
                     <i class="fas fa-plus"></i> New Appointment
                 </button>
             </div>
         </div>
         
-        <div class="calendar-date-picker">
-            <label for="calendar-start-date">From:</label>
-            <input type="date" id="calendar-start-date" class="form-control" value="{{ start_date }}">
-            
-            <label for="calendar-end-date">To:</label>
-            <input type="date" id="calendar-end-date" class="form-control" value="{{ end_date }}">
-            
-            <button class="btn btn-primary" id="view-calendar-btn">View</button>
+        <div class="calendar-nav">
+            <div class="calendar-date-range">
+                {{ start_date_obj.strftime('%B %d') }} - {{ end_date_obj.strftime('%B %d, %Y') }}
+            </div>
+            <div class="date-navigation">
+                <button class="btn btn-sm btn-outline-secondary" id="prev-week-btn">
+                    <i class="fas fa-chevron-left"></i> Previous Week
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" id="next-week-btn">
+                    Next Week <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
         </div>
         
-        <div class="calendar-grid">
-            <!-- Resource-based timeline view -->
-            <div class="resource-timeline">
-                <!-- Time column -->
-                <div class="time-column" style="width: 60px; position: sticky; left: 0; z-index: 10; background-color: #f8f9fa;">
-                    <!-- Empty header cell -->
-                    <div class="room-header"></div>
-                    
-                    <!-- Time labels -->
-                    {% for hour in range(9, 21) %}
-                        {% for minute in [0, 30] %}
-                            <div class="time-slot" style="position: relative;">
-                                <div class="time-label">
-                                    {{ "%02d:%02d"|format(hour, minute) }}
-                                </div>
-                            </div>
-                        {% endfor %}
-                    {% endfor %}
-                </div>
-                
-                <!-- Room columns -->
-                {% for room in rooms %}
-                <div class="room-column" data-room-id="{{ room.id }}">
-                    <div class="room-header">{{ room.name }}</div>
-                    
-                    <!-- Time slots -->
-                    {% for hour in range(9, 21) %}
-                        {% for minute in [0, 30] %}
-                            {% set time_str = "%04d-%02d-%02d %02d:%02d:00"|format(
-                                start_date|int // 10000, 
-                                (start_date|int // 100) % 100, 
-                                start_date|int % 100, 
-                                hour, 
-                                minute
-                            ) %}
-                            
-                            <div class="time-slot" data-time="{{ time_str }}" data-hour="{{ hour }}">
-                                <!-- Appointments will be placed here dynamically -->
-                                {% for appointment in appointments %}
-                                    {% if appointment.room_id == room.id %}
-                                        {% set start_hour = appointment.start_time.hour %}
-                                        {% set start_minute = appointment.start_time.minute %}
-                                        {% set end_hour = appointment.end_time.hour %}
-                                        {% set end_minute = appointment.end_time.minute %}
-                                        
-                                        {% if start_hour == hour and start_minute <= minute and (start_minute + 30) > minute %}
-                                            <!-- Calculate duration in 30-minute blocks -->
-                                            {% set duration_minutes = (end_hour * 60 + end_minute) - (start_hour * 60 + start_minute) %}
-                                            {% set height_blocks = (duration_minutes / 30)|round(0, 'ceil') %}
-                                            {% set height_px = height_blocks * 30 %}
-                                            
-                                            <div class="appointment-block" 
-                                                data-appointment-id="{{ appointment.id }}"
-                                                style="height: {{ height_px }}px; background-color: 
-                                                    {% if appointment.status == 'scheduled' %}#4dabf7{% elif appointment.status == 'checked-in' %}#82c91e{% elif appointment.status == 'completed' %}#adb5bd{% elif appointment.status == 'cancelled' %}#ff6b6b{% endif %};"
-                                            >
-                                                <div class="appointment-status status-{{ appointment.status }}"></div>
-                                                <div class="appointment-client">{{ appointment.client.first_name }} {{ appointment.client.last_name }}</div>
-                                                <div class="appointment-service">
-                                                    {% for service in appointment.appointment_services[:1] %}
-                                                        {{ service.service.name }}
-                                                        {% if appointment.appointment_services|length > 1 %}
-                                                            +{{ appointment.appointment_services|length - 1 }} more
-                                                        {% endif %}
-                                                    {% endfor %}
-                                                </div>
-                                                <div class="appointment-time">
-                                                    {{ appointment.start_time.strftime('%H:%M') }} - {{ appointment.end_time.strftime('%H:%M') }}
-                                                </div>
-                                            </div>
-                                        {% endif %}
-                                    {% endif %}
-                                {% endfor %}
-                            </div>
-                        {% endfor %}
-                    {% endfor %}
-                </div>
+        <div class="weekly-view">
+            <!-- Time column -->
+            <div class="time-column">
+                <div class="day-header"></div>
+                {% for hour in range(8, 21) %}
+                    <div class="time-slot">{{ "%02d:00"|format(hour) }}</div>
+                    <div class="time-slot">{{ "%02d:30"|format(hour) }}</div>
                 {% endfor %}
+            </div>
+            
+            <!-- Day columns -->
+            {% for day_offset in range(7) %}
+                {% set current_date = start_date_obj.replace(days=+day_offset) %}
+                <div class="day-column" data-date="{{ current_date.strftime('%Y-%m-%d') }}">
+                    <div class="day-header">
+                        {{ current_date.strftime('%a, %b %d') }}
+                    </div>
+                    
+                    <!-- Time slots for this day -->
+                    {% for hour in range(8, 21) %}
+                        {% for minute in [0, 30] %}
+                            <div class="time-slot" data-time="{{ '%02d:%02d'|format(hour, minute) }}"></div>
+                        {% endfor %}
+                    {% endfor %}
+                    
+                    <!-- Appointments for this day -->
+                    {% for appointment in appointments %}
+                        {% if appointment.start_time.date() == current_date.date() %}
+                            {% set start_minutes = appointment.start_time.hour * 60 + appointment.start_time.minute %}
+                            {% set end_minutes = appointment.end_time.hour * 60 + appointment.end_time.minute %}
+                            {% set duration_minutes = end_minutes - start_minutes %}
+                            {% set top_position = (start_minutes - 8 * 60) * (60 / 30) %}
+                            {% set height = duration_minutes * (60 / 30) %}
+                            
+                            <div class="appointment-card status-{{ appointment.status }} practitioner-{{ appointment.user_id|default(1) }}"
+                                data-appointment-id="{{ appointment.id }}"
+                                style="top: {{ top_position }}px; height: {{ height }}px;"
+                                data-bs-toggle="modal" data-bs-target="#appointment-details-modal"
+                                data-appointment-id="{{ appointment.id }}">
+                                
+                                <div class="appointment-time">
+                                    {{ appointment.start_time.strftime('%I:%M %p') }} - {{ appointment.end_time.strftime('%I:%M %p') }}
+                                </div>
+                                <div class="appointment-client">
+                                    <strong>{{ appointment.client.first_name }} {{ appointment.client.last_name }}</strong>
+                                </div>
+                                <div class="appointment-service">
+                                    {% for service in appointment.appointment_services[:1] %}
+                                        {{ service.service.name }}
+                                        {% if appointment.appointment_services|length > 1 %}
+                                            +{{ appointment.appointment_services|length - 1 }}
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% if appointment.room %}
+                                <div class="appointment-room text-sm">{{ appointment.room.name }}</div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        
+        <div class="calendar-legend">
+            <div class="legend-item">
+                <div class="legend-color status-scheduled"></div>
+                <span>Scheduled</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color status-checked-in"></div>
+                <span>Checked In</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color status-completed"></div>
+                <span>Completed</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color status-cancelled"></div>
+                <span>Cancelled</span>
+            </div>
+            <div class="legend-item ml-4">
+                <div class="legend-color practitioner-1" style="background-color: white;"></div>
+                <span>Practitioner 1</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color practitioner-2" style="background-color: white;"></div>
+                <span>Practitioner 2</span>
             </div>
         </div>
     </div>
@@ -282,13 +419,76 @@
         const todayBtn = document.getElementById('today-btn');
         if (todayBtn) {
             todayBtn.addEventListener('click', function() {
+                // Reset to current week
                 const today = new Date();
-                const nextWeek = new Date();
-                nextWeek.setDate(nextWeek.getDate() + 7);
+                // Get Monday of current week
+                const monday = new Date(today);
+                monday.setDate(monday.getDate() - monday.getDay() + (monday.getDay() === 0 ? -6 : 1));
                 
-                document.getElementById('calendar-start-date').value = today.toISOString().split('T')[0];
-                document.getElementById('calendar-end-date').value = nextWeek.toISOString().split('T')[0];
-                document.getElementById('view-calendar-btn').click();
+                // Get Sunday of current week
+                const sunday = new Date(monday);
+                sunday.setDate(sunday.getDate() + 6);
+                
+                // Format dates as YYYY-MM-DD for URL
+                const startParam = monday.toISOString().split('T')[0].replace(/-/g, '');
+                const endParam = sunday.toISOString().split('T')[0].replace(/-/g, '');
+                
+                // Navigate to appointments page with these dates
+                window.location.href = `/appointments?start_date=${startParam}&end_date=${endParam}`;
+            });
+        }
+        
+        // Add next/prev week navigation
+        const prevWeekBtn = document.getElementById('prev-week-btn');
+        if (prevWeekBtn) {
+            prevWeekBtn.addEventListener('click', function() {
+                const startDateStr = '{{ start_date }}';
+                // Parse the date string into a Date object
+                const [year, month, day] = [
+                    parseInt(startDateStr.substring(0, 4)),
+                    parseInt(startDateStr.substring(5, 7)) - 1, // JS months are 0-indexed
+                    parseInt(startDateStr.substring(8, 10))
+                ];
+                const startDate = new Date(year, month, day);
+                
+                // Subtract 7 days for previous week
+                startDate.setDate(startDate.getDate() - 7);
+                const endDate = new Date(startDate);
+                endDate.setDate(endDate.getDate() + 6);
+                
+                // Format dates as YYYYMMDD for URL
+                const startParam = startDate.toISOString().split('T')[0].replace(/-/g, '');
+                const endParam = endDate.toISOString().split('T')[0].replace(/-/g, '');
+                
+                // Navigate to appointments page with these dates
+                window.location.href = `/appointments?start_date=${startParam}&end_date=${endParam}`;
+            });
+        }
+        
+        const nextWeekBtn = document.getElementById('next-week-btn');
+        if (nextWeekBtn) {
+            nextWeekBtn.addEventListener('click', function() {
+                const endDateStr = '{{ end_date }}';
+                // Parse the date string into a Date object
+                const [year, month, day] = [
+                    parseInt(endDateStr.substring(0, 4)),
+                    parseInt(endDateStr.substring(5, 7)) - 1, // JS months are 0-indexed
+                    parseInt(endDateStr.substring(8, 10))
+                ];
+                const endDate = new Date(year, month, day);
+                
+                // Add 1 day to get to next Monday
+                endDate.setDate(endDate.getDate() + 1);
+                const startDate = new Date(endDate);
+                const newEndDate = new Date(startDate);
+                newEndDate.setDate(newEndDate.getDate() + 6);
+                
+                // Format dates as YYYYMMDD for URL
+                const startParam = startDate.toISOString().split('T')[0].replace(/-/g, '');
+                const endParam = newEndDate.toISOString().split('T')[0].replace(/-/g, '');
+                
+                // Navigate to appointments page with these dates
+                window.location.href = `/appointments?start_date=${startParam}&end_date=${endParam}`;
             });
         }
         
