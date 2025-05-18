@@ -5,6 +5,7 @@ import os
 import importlib
 import logging
 from desktop_config import get_database_url, get_app_dir
+from desktop_sqlalchemy_setup import configure_desktop_database
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -16,6 +17,9 @@ os.environ['SESSION_SECRET'] = 'desktop_app_secret_key'
 
 # Import app after setting environment variables
 from app import app
+
+# Configure the database for desktop use
+configure_desktop_database(app)
 
 def start_server():
     """Start the Flask server in a separate thread"""

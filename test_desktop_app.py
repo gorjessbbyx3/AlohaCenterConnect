@@ -43,8 +43,15 @@ def test_desktop_app():
         os.environ['DATABASE_URL'] = db_url
         os.environ['SESSION_SECRET'] = 'test_secret_key'
         
-        # Now import app
+        # Import our desktop database configuration
+        from desktop_sqlalchemy_setup import configure_desktop_database
+        
+        # Import app with modified environment
         from app import app
+        
+        # Configure the database for desktop use
+        configure_desktop_database(app)
+        
         logger.info("Successfully imported Flask application")
     except Exception as e:
         logger.error(f"Error importing Flask application: {e}")
