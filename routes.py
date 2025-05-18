@@ -1132,18 +1132,30 @@ def update_service(service_id):
 @login_required
 def create_category():
     try:
+        # Validate category name (required)
         name = request.form.get('name')
-        description = request.form.get('description')
+        if not name or not name.strip():
+            flash('Category name is required', 'error')
+            return redirect(url_for('services'))
+            
+        # Check if a category with the same name exists
+        existing_category = ServiceCategory.query.filter(ServiceCategory.name == name.strip()).first()
+        if existing_category:
+            flash(f'A category with the name "{name}" already exists', 'error')
+            return redirect(url_for('services'))
         
+        description = request.form.get('description', '')
+        
+        # Create the category
         category = ServiceCategory(
-            name=name,
+            name=name.strip(),
             description=description
         )
         
         db.session.add(category)
         db.session.commit()
         
-        flash('Category created successfully', 'success')
+        flash(f'Category "{name}" created successfully', 'success')
         return redirect(url_for('services'))
     except Exception as e:
         db.session.rollback()
@@ -1154,38 +1166,89 @@ def create_category():
 @login_required
 def create_package():
     try:
+        # Validate package name (required)
         name = request.form.get('name')
-        description = request.form.get('description')
+        if not name or not name.strip():
+            flash('Package name is required', 'error')
+            return redirect(url_for('services'))
+        
+        # Check if a package with the same name exists
+        existing_package = Package.query.filter(Package.name == name.strip()).first()
+        if existing_package:
+            flash(f'A package with the name "{name}" already exists', 'error')
+            return redirect(url_for('services'))
+            
+        description = request.form.get('description', '')
         price_str = request.form.get('price', '')
         
+        # Validate price
+        if not price_str:
+            flash('Package price is required', 'error')
+            return redirect(url_for('services'))
+            
         # Check for NaN before conversion
         if price_str.lower() == 'nan':
             flash('Invalid price value', 'error')
             return redirect(url_for('services'))
-            
-        price = float(price_str)
-        service_ids = request.form.getlist('service_ids')
         
+        try:
+            price = float(price_str)
+            if price < 0:
+                flash('Package price cannot be negative', 'error')
+                return redirect(url_for('services'))
+        except ValueError:
+            flash('Package price must be a valid number', 'error')
+            return redirect(url_for('services'))
+        
+        # Validate service selection
+        service_ids = request.form.getlist('service_ids')
+        if not service_ids:
+            flash('At least one service must be selected for the package', 'error')
+            return redirect(url_for('services'))
+            
+        # Validate all selected services exist
+        for service_id in service_ids:
+            try:
+                service_id_int = int(service_id)
+                service = Service.query.get(service_id_int)
+                if not service:
+                    flash(f'Service with ID {service_id} does not exist', 'error')
+                    return redirect(url_for('services'))
+            except ValueError:
+                flash(f'Invalid service ID: {service_id}', 'error')
+                return redirect(url_for('services'))
+        
+        # Create the package
         package = Package(
-            name=name,
+            name=name.strip(),
             description=description,
-            price=price
+            price=price,
+            is_active=True  # Default to active
         )
         
         db.session.add(package)
         db.session.flush()  # Get the package ID without committing
         
-        for service_id in service_ids:
+        # Add the services with quantities
+        quantities = request.form.getlist('quantities')
+        for i, service_id in enumerate(service_ids):
+            try:
+                quantity = int(quantities[i]) if i < len(quantities) else 1
+                if quantity < 1:
+                    quantity = 1  # Ensure at least 1 quantity
+            except (ValueError, IndexError):
+                quantity = 1  # Default to 1 if missing or invalid
+                
             pkg_service = PackageService(
                 package_id=package.id,
-                service_id=service_id,
-                quantity=1
+                service_id=int(service_id),
+                quantity=quantity
             )
             db.session.add(pkg_service)
         
         db.session.commit()
         
-        flash('Package created successfully', 'success')
+        flash(f'Package "{name}" created successfully', 'success')
         return redirect(url_for('services'))
     except Exception as e:
         db.session.rollback()
@@ -1967,20 +2030,44 @@ def manage_rooms():
 @login_required
 def create_room():
     try:
+        # Get and validate room name (required)
         name = request.form.get('name')
-        description = request.form.get('description')
-        capacity = request.form.get('capacity', type=int, default=1)
+        if not name or not name.strip():
+            flash('Room name is required', 'error')
+            return redirect(url_for('settings'))
+            
+        # Validate room with same name doesn't already exist
+        existing_room = Room.query.filter(Room.name == name.strip()).first()
+        if existing_room:
+            flash(f'A room with the name "{name}" already exists', 'error')
+            return redirect(url_for('settings'))
+            
+        # Get and validate description
+        description = request.form.get('description', '')
         
+        # Get and validate capacity
+        capacity_str = request.form.get('capacity')
+        try:
+            capacity = int(capacity_str) if capacity_str else 1
+            if capacity < 1:
+                flash('Capacity must be at least 1', 'error')
+                return redirect(url_for('settings'))
+        except ValueError:
+            flash('Capacity must be a valid number', 'error')
+            return redirect(url_for('settings'))
+        
+        # Create the room
         room = Room(
-            name=name, 
+            name=name.strip(), 
             description=description,
-            capacity=capacity
+            capacity=capacity,
+            is_active=True  # Default to active
         )
         
         db.session.add(room)
         db.session.commit()
         
-        flash('Room created successfully', 'success')
+        flash(f'Room "{name}" created successfully', 'success')
         return redirect(url_for('settings'))
     except Exception as e:
         db.session.rollback()
