@@ -8,6 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom-fonts.css') }}">
     {% block additional_css %}{% endblock %}
     <script>
         // Auto logout functionality
@@ -45,7 +46,7 @@
             <div class="container-fluid">
                 <a class="navbar-brand" href="{{ url_for('dashboard') }}">
                     <img src="{{ url_for('static', filename='images/aloha-logo.png') }}" alt="Aloha Light Center" width="40" height="40" class="d-inline-block align-text-top me-2">
-                    Aloha Light Center
+                    <span class="brand-text">Aloha Light Center</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                     <span class="navbar-toggler-icon"></span>
