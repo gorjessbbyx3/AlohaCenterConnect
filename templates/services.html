@@ -1,0 +1,1238 @@
+{% extends "base.html" %}
+
+{% block title %}Services - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .service-card {
+        transition: all 0.3s ease;
+        border-radius: 10px;
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+        border: 1px solid #e9ecef;
+    }
+    
+    .service-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        border-color: #dee2e6;
+    }
+    
+    .service-header {
+        padding: 15px;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .service-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin: 0;
+        color: #333;
+    }
+    
+    .service-content {
+        padding: 15px;
+        flex-grow: 1;
+        background: white;
+    }
+    
+    .service-description {
+        color: #666;
+        margin-bottom: 15px;
+        font-size: 0.9rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+    
+    .service-details {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 0.85rem;
+    }
+    
+    .service-detail {
+        padding: 5px 12px;
+        background-color: #f0f8ff;
+        border-radius: 15px;
+        color: #0069d9;
+        display: inline-flex;
+        align-items: center;
+    }
+    
+    .service-detail i {
+        margin-right: 5px;
+    }
+    
+    .service-footer {
+        padding: 12px 15px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .service-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+    
+    .service-category-badge {
+        font-size: 0.75rem;
+        padding: 0.25em 0.6em;
+        border-radius: 10px;
+        background-color: #e9ecef;
+        color: #495057;
+        margin-left: auto;
+    }
+    
+    .service-switch {
+        position: relative;
+        display: inline-block;
+        width: 48px;
+        height: 24px;
+    }
+    
+    .service-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    
+    .service-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 24px;
+    }
+    
+    .service-slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    
+    input:checked + .service-slider {
+        background-color: #38b2ac;
+    }
+    
+    input:focus + .service-slider {
+        box-shadow: 0 0 1px #38b2ac;
+    }
+    
+    input:checked + .service-slider:before {
+        transform: translateX(24px);
+    }
+    
+    .header-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    
+    .view-control {
+        display: flex;
+        margin-left: 15px;
+        background-color: #e9ecef;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    
+    .view-toggle-btn {
+        border: none;
+        background: none;
+        padding: 5px 10px;
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+    
+    .view-toggle-btn.active {
+        background-color: #007bff;
+        color: white;
+    }
+    
+    .filter-section {
+        background-color: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 25px;
+    }
+    
+    .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        align-items: center;
+    }
+    
+    .search-box {
+        position: relative;
+        flex: 1;
+        min-width: 200px;
+    }
+    
+    .search-box input {
+        padding-left: 35px;
+    }
+    
+    .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    
+    .services-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+    
+    .services-list {
+        display: none;
+    }
+    
+    .services-list table {
+        width: 100%;
+    }
+    
+    .packages-section {
+        margin-top: 40px;
+    }
+    
+    .package-card {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    
+    .package-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .package-header {
+        padding: 15px;
+        background-color: #5a67d8;
+        color: white;
+    }
+    
+    .package-name {
+        margin: 0;
+        font-weight: 600;
+    }
+    
+    .package-content {
+        padding: 15px;
+        flex-grow: 1;
+        background: white;
+    }
+    
+    .package-description {
+        margin-bottom: 20px;
+        color: #666;
+    }
+    
+    .package-services {
+        margin-top: 15px;
+    }
+    
+    .package-service {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .package-service:last-child {
+        border-bottom: none;
+    }
+    
+    .package-service-name {
+        color: #555;
+    }
+    
+    .package-service-quantity {
+        color: #888;
+        font-size: 0.9rem;
+    }
+    
+    .package-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        background-color: #f8fafc;
+        border-top: 1px solid #edf2f7;
+    }
+    
+    .package-price {
+        font-weight: 600;
+        color: #38b2ac;
+        font-size: 1.2rem;
+    }
+    
+    .package-actions {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .modal-body .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .duration-control {
+        display: flex;
+        align-items: center;
+    }
+    
+    .duration-control .form-control {
+        flex: 1;
+        text-align: center;
+    }
+    
+    .duration-control button {
+        padding: 0.375rem 0.75rem;
+    }
+    
+    .inactive-service {
+        opacity: 0.6;
+    }
+    
+    .help-bubble {
+        position: relative;
+        cursor: pointer;
+    }
+    
+    .help-content {
+        position: absolute;
+        top: calc(100% + 15px);
+        right: 0;
+        width: 300px;
+        padding: 15px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        z-index: 1000;
+        display: none;
+        border: 1px solid #e9ecef;
+    }
+    
+    .help-bubble.active .help-content {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+    
+    .help-content:after {
+        content: '';
+        position: absolute;
+        top: -8px;
+        right: 15px;
+        width: 15px;
+        height: 15px;
+        background: white;
+        transform: rotate(45deg);
+        border-left: 1px solid #e9ecef;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .feature-list {
+        padding-left: 20px;
+        margin-bottom: 0;
+    }
+    
+    .feature-list li {
+        margin-bottom: 5px;
+    }
+    
+    .feature-list li:last-child {
+        margin-bottom: 0;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Calendar sync indicator */
+    .calendly-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.8rem;
+        padding: 3px 8px;
+        border-radius: 15px;
+        margin-left: 10px;
+    }
+    
+    .calendly-synced {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    
+    .calendly-not-synced {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Services & Packages</h1>
+        <div class="header-actions">
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newServiceModal">
+                <i class="fas fa-plus"></i> New Service
+            </button>
+            <button type="button" class="btn btn-success ms-2" data-bs-toggle="modal" data-bs-target="#newPackageModal">
+                <i class="fas fa-box"></i> New Package
+            </button>
+            <div class="view-control ms-3">
+                <button type="button" class="view-toggle-btn active" data-view="grid">
+                    <i class="fas fa-th"></i>
+                </button>
+                <button type="button" class="view-toggle-btn" data-view="list">
+                    <i class="fas fa-list"></i>
+                </button>
+            </div>
+            <span class="help-bubble ms-3" id="service-page-help">
+                <i class="fas fa-question-circle text-info fs-5"></i>
+                <div class="help-content">
+                    <h5><i class="fas fa-lightbulb text-warning me-1"></i> Services Management</h5>
+                    <p>This page allows you to manage all services and packages offered:</p>
+                    <ul class="feature-list">
+                        <li>Create and edit services with prices and durations</li>
+                        <li>Organize services into categories</li>
+                        <li>Create packages by bundling services together</li>
+                        <li>Toggle service availability</li>
+                        <li>Set Calendly synchronization for online booking</li>
+                    </ul>
+                </div>
+            </span>
+        </div>
+    </div>
+    
+    <div class="filter-section">
+        <div class="filter-row">
+            <div class="search-box">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="form-control" id="service-search" placeholder="Search services...">
+            </div>
+            <div class="filter-dropdown">
+                <select class="form-select" id="category-filter">
+                    <option value="all">All Categories</option>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}">{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-dropdown">
+                <select class="form-select" id="status-filter">
+                    <option value="all">All Status</option>
+                    <option value="active">Active Only</option>
+                    <option value="inactive">Inactive Only</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Services Section -->
+    <div class="services-section">
+        <h2 class="section-title">Services <span class="badge bg-primary">{{ services|length }}</span></h2>
+        
+        {% if services %}
+        <div class="services-grid">
+            {% for service in services %}
+            <div class="service-card {% if not service.is_active %}inactive-service{% endif %}" data-category-id="{{ service.category_id }}" data-service-id="{{ service.id }}">
+                <div class="service-header">
+                    <h3 class="service-name">{{ service.name }}</h3>
+                    <div class="d-flex align-items-center">
+                        <span class="service-category-badge">{{ service.category.name }}</span>
+                        {% if service.calendly_synced %}
+                        <span class="calendly-indicator calendly-synced" title="Synced with Calendly"><i class="fas fa-calendar-check"></i></span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="service-content">
+                    <div class="service-description">{{ service.description }}</div>
+                    <div class="service-details">
+                        <span class="service-detail">
+                            <i class="fas fa-clock"></i> {{ service.duration }} min
+                        </span>
+                        <span class="service-detail">
+                            <i class="fas fa-tag"></i> ${{ service.price }}
+                        </span>
+                    </div>
+                </div>
+                <div class="service-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="service-switch">
+                            <input type="checkbox" class="service-status-toggle" data-service-id="{{ service.id }}" {% if service.is_active %}checked{% endif %}>
+                            <span class="service-slider"></span>
+                        </label>
+                        <div class="service-actions">
+                            <button class="btn btn-sm btn-outline-primary edit-service-btn" data-service-id="{{ service.id }}">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger delete-service-btn" data-service-id="{{ service.id }}" data-service-name="{{ service.name }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="services-list">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Duration</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                        <th>Calendly</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in services %}
+                    <tr data-category-id="{{ service.category_id }}" class="{% if not service.is_active %}table-secondary{% endif %}">
+                        <td>{{ service.name }}</td>
+                        <td>{{ service.category.name }}</td>
+                        <td>{{ service.duration }} min</td>
+                        <td>${{ service.price }}</td>
+                        <td>
+                            <label class="service-switch">
+                                <input type="checkbox" class="service-status-toggle" data-service-id="{{ service.id }}" {% if service.is_active %}checked{% endif %}>
+                                <span class="service-slider"></span>
+                            </label>
+                        </td>
+                        <td>
+                            {% if service.calendly_synced %}
+                            <span class="badge bg-success"><i class="fas fa-sync-alt"></i> Synced</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Not synced</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary edit-service-btn" data-service-id="{{ service.id }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-outline-danger delete-service-btn" data-service-id="{{ service.id }}" data-service-name="{{ service.name }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> No services have been created yet. Click the "New Service" button to add one.
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Packages Section -->
+    <div class="packages-section">
+        <h2 class="section-title">Packages <span class="badge bg-primary">{{ packages|length }}</span></h2>
+        
+        {% if packages %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            {% for package in packages %}
+            <div class="col">
+                <div class="package-card {% if not package.is_active %}inactive-service{% endif %}">
+                    <div class="package-header">
+                        <h3 class="package-name">{{ package.name }}</h3>
+                    </div>
+                    <div class="package-content">
+                        <div class="package-description">{{ package.description }}</div>
+                        <div class="package-services">
+                            <h6>Included Services:</h6>
+                            {% for ps in package.package_services %}
+                            <div class="package-service">
+                                <span class="package-service-name">{{ ps.service.name }}</span>
+                                <span class="package-service-quantity">x{{ ps.quantity }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="package-footer">
+                        <div class="package-price">${{ package.price }}</div>
+                        <div class="package-actions">
+                            <button class="btn btn-sm btn-outline-primary edit-package-btn" data-package-id="{{ package.id }}">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger delete-package-btn" data-package-id="{{ package.id }}" data-package-name="{{ package.name }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> No packages have been created yet. Click the "New Package" button to add one.
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- New Service Modal -->
+    <div class="modal fade" id="newServiceModal" tabindex="-1" aria-labelledby="newServiceModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form id="newServiceForm" action="{{ url_for('create_service') }}" method="POST">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="newServiceModalLabel">New Service</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="form-group">
+                                    <label for="serviceName">Service Name</label>
+                                    <input type="text" class="form-control" id="serviceName" name="name" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="serviceCategory">Category</label>
+                                    <select class="form-control" id="serviceCategory" name="category_id" required>
+                                        {% for category in categories %}
+                                        <option value="{{ category.id }}">{{ category.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <label for="serviceDescription">Description</label>
+                            <textarea class="form-control" id="serviceDescription" name="description" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="servicePrice">Price ($)</label>
+                                    <input type="number" class="form-control" id="servicePrice" name="price" min="0" step="0.01" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="serviceDuration">Duration (minutes)</label>
+                                    <div class="duration-control">
+                                        <button type="button" class="btn btn-outline-secondary duration-decrease">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                        <input type="number" class="form-control" id="serviceDuration" name="duration" min="15" step="15" value="60" required>
+                                        <button type="button" class="btn btn-outline-secondary duration-increase">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" value="1" id="serviceActive" name="is_active" checked>
+                            <label class="form-check-label" for="serviceActive">
+                                Active
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Service</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Service Modals (generated dynamically) -->
+    {% for service in services %}
+    <div class="modal fade" id="editServiceModal-{{ service.id }}" tabindex="-1" aria-labelledby="editServiceModalLabel-{{ service.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form id="editServiceForm-{{ service.id }}" action="{{ url_for('update_service', service_id=service.id) }}" method="POST">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="editServiceModalLabel-{{ service.id }}">Edit Service</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="form-group">
+                                    <label for="editServiceName-{{ service.id }}">Service Name</label>
+                                    <input type="text" class="form-control" id="editServiceName-{{ service.id }}" name="name" value="{{ service.name }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="editServiceCategory-{{ service.id }}">Category</label>
+                                    <select class="form-control" id="editServiceCategory-{{ service.id }}" name="category_id" required>
+                                        {% for category in categories %}
+                                        <option value="{{ category.id }}" {% if category.id == service.category_id %}selected{% endif %}>{{ category.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <label for="editServiceDescription-{{ service.id }}">Description</label>
+                            <textarea class="form-control" id="editServiceDescription-{{ service.id }}" name="description" rows="3">{{ service.description }}</textarea>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="editServicePrice-{{ service.id }}">Price ($)</label>
+                                    <input type="number" class="form-control" id="editServicePrice-{{ service.id }}" name="price" min="0" step="0.01" value="{{ service.price }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="editServiceDuration-{{ service.id }}">Duration (minutes)</label>
+                                    <div class="duration-control">
+                                        <button type="button" class="btn btn-outline-secondary duration-decrease">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                        <input type="number" class="form-control" id="editServiceDuration-{{ service.id }}" name="duration" min="15" step="15" value="{{ service.duration }}" required>
+                                        <button type="button" class="btn btn-outline-secondary duration-increase">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" value="1" id="editServiceActive-{{ service.id }}" name="is_active" {% if service.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="editServiceActive-{{ service.id }}">
+                                Active
+                            </label>
+                        </div>
+                        
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" value="1" id="editServiceCalendlySync-{{ service.id }}" name="calendly_sync" {% if service.calendly_synced %}checked{% endif %}>
+                            <label class="form-check-label" for="editServiceCalendlySync-{{ service.id }}">
+                                Sync with Calendly
+                            </label>
+                            <div class="form-text text-muted">
+                                Enabling this will make the service available for online booking through Calendly.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    
+    <!-- New Package Modal -->
+    <div class="modal fade" id="newPackageModal" tabindex="-1" aria-labelledby="newPackageModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form id="newPackageForm" action="{{ url_for('create_package') }}" method="POST">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="newPackageModalLabel">New Package</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="packageName">Package Name</label>
+                            <input type="text" class="form-control" id="packageName" name="name" required>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <label for="packageDescription">Description</label>
+                            <textarea class="form-control" id="packageDescription" name="description" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <label for="packagePrice">Price ($)</label>
+                            <input type="number" class="form-control" id="packagePrice" name="price" min="0" step="0.01" required>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <label>Included Services</label>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Service</th>
+                                            <th width="150">Quantity</th>
+                                            <th width="50"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="packageServicesTable">
+                                        <tr>
+                                            <td>
+                                                <select class="form-select" name="service_ids[]" required>
+                                                    {% for service in services %}
+                                                    <option value="{{ service.id }}">{{ service.name }} ({{ service.duration }} min)</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="number" class="form-control" name="quantities[]" value="1" min="1" required>
+                                            </td>
+                                            <td></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="addServiceToPackage">
+                                <i class="fas fa-plus"></i> Add Service
+                            </button>
+                        </div>
+                        
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" value="1" id="packageActive" name="is_active" checked>
+                            <label class="form-check-label" for="packageActive">
+                                Active
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Package</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Package Modals (generated dynamically) -->
+    {% for package in packages %}
+    <div class="modal fade" id="editPackageModal-{{ package.id }}" tabindex="-1" aria-labelledby="editPackageModalLabel-{{ package.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form id="editPackageForm-{{ package.id }}" action="{{ url_for('update_package', package_id=package.id) }}" method="POST">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="editPackageModalLabel-{{ package.id }}">Edit Package</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="editPackageName-{{ package.id }}">Package Name</label>
+                            <input type="text" class="form-control" id="editPackageName-{{ package.id }}" name="name" value="{{ package.name }}" required>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <label for="editPackageDescription-{{ package.id }}">Description</label>
+                            <textarea class="form-control" id="editPackageDescription-{{ package.id }}" name="description" rows="3">{{ package.description }}</textarea>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <label for="editPackagePrice-{{ package.id }}">Price ($)</label>
+                            <input type="number" class="form-control" id="editPackagePrice-{{ package.id }}" name="price" min="0" step="0.01" value="{{ package.price }}" required>
+                        </div>
+                        
+                        <div class="form-group mt-3">
+                            <label>Included Services</label>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Service</th>
+                                            <th width="150">Quantity</th>
+                                            <th width="50"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="editPackageServicesTable-{{ package.id }}">
+                                        {% for ps in package.package_services %}
+                                        <tr>
+                                            <td>
+                                                <select class="form-select" name="service_ids[]" required>
+                                                    {% for service in services %}
+                                                    <option value="{{ service.id }}" {% if service.id == ps.service_id %}selected{% endif %}>{{ service.name }} ({{ service.duration }} min)</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="number" class="form-control" name="quantities[]" value="{{ ps.quantity }}" min="1" required>
+                                            </td>
+                                            <td>
+                                                {% if loop.index > 1 %}
+                                                <button type="button" class="btn btn-sm btn-outline-danger remove-service">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary add-service-to-package" data-package-id="{{ package.id }}">
+                                <i class="fas fa-plus"></i> Add Service
+                            </button>
+                        </div>
+                        
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" value="1" id="editPackageActive-{{ package.id }}" name="is_active" {% if package.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="editPackageActive-{{ package.id }}">
+                                Active
+                            </label>
+                        </div>
+                        
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" value="1" id="editPackageCalendlySync-{{ package.id }}" name="calendly_sync" {% if package.calendly_synced %}checked{% endif %}>
+                            <label class="form-check-label" for="editPackageCalendlySync-{{ package.id }}">
+                                Sync with Calendly
+                            </label>
+                            <div class="form-text text-muted">
+                                Enabling this will make the package available for online booking through Calendly.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script src="{{ url_for('static', filename='js/services.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize all components
+        initializeServiceForms();
+        initializeServiceList();
+        initializePackageForms();
+        
+        // Edit service buttons
+        document.querySelectorAll('.edit-service-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const serviceId = this.getAttribute('data-service-id');
+                const editModal = document.getElementById(`editServiceModal-${serviceId}`);
+                
+                if (editModal) {
+                    const modal = new bootstrap.Modal(editModal);
+                    modal.show();
+                }
+            });
+        });
+        
+        // Edit package buttons
+        document.querySelectorAll('.edit-package-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const packageId = this.getAttribute('data-package-id');
+                const editModal = document.getElementById(`editPackageModal-${packageId}`);
+                
+                if (editModal) {
+                    const modal = new bootstrap.Modal(editModal);
+                    modal.show();
+                }
+            });
+        });
+        
+        // Toggle view between grid and list
+        document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const viewType = this.getAttribute('data-view');
+                document.querySelector('.services-grid').style.display = viewType === 'grid' ? 'grid' : 'none';
+                document.querySelector('.services-list').style.display = viewType === 'list' ? 'block' : 'none';
+                
+                // Update active state
+                document.querySelectorAll('.view-toggle-btn').forEach(b => {
+                    b.classList.remove('active');
+                });
+                this.classList.add('active');
+            });
+        });
+        
+        // Status filter
+        const statusFilter = document.getElementById('status-filter');
+        if (statusFilter) {
+            statusFilter.addEventListener('change', function() {
+                const status = this.value;
+                filterServicesByStatus(status);
+            });
+        }
+        
+        // Service status toggle
+        document.querySelectorAll('.service-status-toggle').forEach(toggle => {
+            toggle.addEventListener('change', function() {
+                const serviceId = this.getAttribute('data-service-id');
+                const isActive = this.checked;
+                
+                updateServiceStatus(serviceId, isActive);
+            });
+        });
+        
+        // Add service to package in new package modal
+        document.getElementById('addServiceToPackage').addEventListener('click', function() {
+            const table = document.getElementById('packageServicesTable');
+            const newRow = document.createElement('tr');
+            
+            newRow.innerHTML = `
+                <td>
+                    <select class="form-select" name="service_ids[]" required>
+                        {% for service in services %}
+                        <option value="{{ service.id }}">{{ service.name }} ({{ service.duration }} min)</option>
+                        {% endfor %}
+                    </select>
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="quantities[]" value="1" min="1" required>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-service">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </td>
+            `;
+            
+            table.appendChild(newRow);
+            
+            // Add event listener to the new remove button
+            newRow.querySelector('.remove-service').addEventListener('click', function() {
+                table.removeChild(newRow);
+            });
+        });
+        
+        // Add service to package in edit package modals
+        document.querySelectorAll('.add-service-to-package').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const packageId = this.getAttribute('data-package-id');
+                const table = document.getElementById(`editPackageServicesTable-${packageId}`);
+                const newRow = document.createElement('tr');
+                
+                newRow.innerHTML = `
+                    <td>
+                        <select class="form-select" name="service_ids[]" required>
+                            {% for service in services %}
+                            <option value="{{ service.id }}">{{ service.name }} ({{ service.duration }} min)</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" class="form-control" name="quantities[]" value="1" min="1" required>
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-service">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </td>
+                `;
+                
+                table.appendChild(newRow);
+                
+                // Add event listener to the new remove button
+                newRow.querySelector('.remove-service').addEventListener('click', function() {
+                    table.removeChild(newRow);
+                });
+            });
+        });
+        
+        // Initialize existing remove service buttons
+        document.querySelectorAll('.remove-service').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = this.closest('tr');
+                row.parentNode.removeChild(row);
+            });
+        });
+        
+        // Show help bubble on page load and hide after 5 seconds
+        setTimeout(() => {
+            const helpBubble = document.getElementById('service-page-help');
+            if (helpBubble) {
+                helpBubble.classList.add('active');
+                
+                setTimeout(() => {
+                    helpBubble.classList.remove('active');
+                }, 5000);
+            }
+        }, 1000);
+    });
+    
+    // Filter services by status
+    function filterServicesByStatus(status) {
+        const serviceCards = document.querySelectorAll('.service-card');
+        const tableRows = document.querySelectorAll('.services-list tbody tr');
+        
+        if (status === 'all') {
+            serviceCards.forEach(card => card.style.display = '');
+            tableRows.forEach(row => row.style.display = '');
+            return;
+        }
+        
+        serviceCards.forEach(card => {
+            const isActive = !card.classList.contains('inactive-service');
+            
+            if ((status === 'active' && isActive) || (status === 'inactive' && !isActive)) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        tableRows.forEach(row => {
+            const isActive = !row.classList.contains('table-secondary');
+            
+            if ((status === 'active' && isActive) || (status === 'inactive' && !isActive)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+    
+    // Update service status via AJAX
+    function updateServiceStatus(serviceId, isActive) {
+        fetch(`/services/${serviceId}/status`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ is_active: isActive })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update UI to reflect the change
+                const serviceCard = document.querySelector(`.service-card[data-service-id="${serviceId}"]`);
+                const tableRow = document.querySelector(`.services-list tbody tr[data-service-id="${serviceId}"]`);
+                
+                if (serviceCard) {
+                    if (isActive) {
+                        serviceCard.classList.remove('inactive-service');
+                    } else {
+                        serviceCard.classList.add('inactive-service');
+                    }
+                }
+                
+                if (tableRow) {
+                    if (isActive) {
+                        tableRow.classList.remove('table-secondary');
+                    } else {
+                        tableRow.classList.add('table-secondary');
+                    }
+                }
+            } else {
+                alert('Failed to update service status: ' + data.message);
+                // Revert the toggle state
+                document.querySelectorAll(`.service-status-toggle[data-service-id="${serviceId}"]`).forEach(toggle => {
+                    toggle.checked = !isActive;
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error updating service status:', error);
+            alert('An error occurred while updating the service status.');
+            // Revert the toggle state
+            document.querySelectorAll(`.service-status-toggle[data-service-id="${serviceId}"]`).forEach(toggle => {
+                toggle.checked = !isActive;
+            });
+        });
+    }
+    
+    // Delete service
+    function deleteService(serviceId) {
+        fetch(`/services/${serviceId}/delete`, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove the service from the UI
+                const serviceCard = document.querySelector(`.service-card[data-service-id="${serviceId}"]`);
+                const tableRow = document.querySelector(`.services-list tbody tr[data-service-id="${serviceId}"]`);
+                
+                if (serviceCard) serviceCard.remove();
+                if (tableRow) tableRow.remove();
+                
+                // Show success message
+                alert('Service deleted successfully.');
+            } else {
+                alert('Failed to delete service: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting service:', error);
+            alert('An error occurred while deleting the service.');
+        });
+    }
+    
+    // Delete package
+    function deletePackage(packageId) {
+        fetch(`/packages/${packageId}/delete`, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove the package from the UI
+                const packageCard = document.querySelector(`.package-card[data-package-id="${packageId}"]`);
+                if (packageCard) packageCard.closest('.col').remove();
+                
+                // Show success message
+                alert('Package deleted successfully.');
+            } else {
+                alert('Failed to delete package: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting package:', error);
+            alert('An error occurred while deleting the package.');
+        });
+    }
+</script>
+{% endblock %}
