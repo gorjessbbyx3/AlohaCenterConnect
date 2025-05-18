@@ -1893,8 +1893,19 @@ def calendly_webhook():
             invitee = payload.get('invitee', {})
             
             # Extract event details
-            event_start = parser.parse(event.get('start_time'))
-            event_end = parser.parse(event.get('end_time'))
+            try:
+                start_time = event.get('start_time')
+                end_time = event.get('end_time')
+                
+                if not start_time or not end_time:
+                    return jsonify({'success': False, 'error': 'Missing start or end time in event data'}), 400
+                    
+                event_start = parser.parse(start_time)
+                event_end = parser.parse(end_time)
+                
+            except Exception as e:
+                return jsonify({'success': False, 'error': f'Error parsing event dates: {str(e)}'}), 400
+                
             calendly_event_id = event.get('uuid')
             
             # Extract invitee details
@@ -1927,8 +1938,20 @@ def calendly_webhook():
             db.session.add(appointment)
             db.session.commit()
             
-            # Create notification
-            notification_message = f"New appointment booked via Calendly for {client.first_name} {client.last_name} on {event_start.strftime('%Y-%m-%d %H:%M')}"
+            # Create notification safely
+            client_name = "Client"
+            if client and hasattr(client, 'first_name') and hasattr(client, 'last_name'):
+                if client.first_name and client.last_name:
+                    client_name = f"{client.first_name} {client.last_name}"
+            
+            # Format date safely
+            appointment_date = "unknown date"
+            try:
+                appointment_date = event_start.strftime('%Y-%m-%d %H:%M')
+            except:
+                pass
+                
+            notification_message = f"New appointment booked via Calendly for {client_name} on {appointment_date}"
             send_notification("appointment", "New Calendly Booking", notification_message, appointment.id)
             
             return jsonify({'success': True})
@@ -1948,7 +1971,22 @@ def calendly_webhook():
                 
                 # Create notification
                 client = Client.query.get(appointment.client_id)
-                notification_message = f"Appointment canceled via Calendly for {client.first_name} {client.last_name} on {appointment.start_time.strftime('%Y-%m-%d %H:%M')}"
+                
+                # Handle client data safely
+                client_name = "Client"
+                if client and hasattr(client, 'first_name') and hasattr(client, 'last_name'):
+                    if client.first_name and client.last_name:
+                        client_name = f"{client.first_name} {client.last_name}"
+                
+                # Format appointment date safely
+                appointment_date = "unknown date"
+                if appointment.start_time:
+                    try:
+                        appointment_date = appointment.start_time.strftime('%Y-%m-%d %H:%M')
+                    except:
+                        pass
+                
+                notification_message = f"Appointment canceled via Calendly for {client_name} on {appointment_date}"
                 send_notification("appointment", "Calendly Cancellation", notification_message, appointment.id)
             
             return jsonify({'success': True})
