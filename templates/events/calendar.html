@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+
+{% block title %}Event Calendar{% endblock %}
+
+{% block head %}
+<!-- FullCalendar CSS -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.0/main.min.css" rel="stylesheet">
+<style>
+    .fc-event {
+        cursor: pointer;
+    }
+    .fc-event-title {
+        font-weight: 500;
+    }
+    .calendar-container {
+        height: calc(100vh - 240px);
+        min-height: 600px;
+    }
+    .fc-event.event-completed {
+        background-color: #28a745;
+        border-color: #28a745;
+    }
+    .fc-event.event-canceled {
+        background-color: #dc3545;
+        border-color: #dc3545;
+    }
+    .fc-event.event-tentative {
+        background-color: #ffc107;
+        border-color: #ffc107;
+    }
+    .filter-legend {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 10px;
+    }
+    .filter-legend-item {
+        display: flex;
+        align-items: center;
+        font-size: 0.875rem;
+    }
+    .filter-color {
+        width: 14px;
+        height: 14px;
+        margin-right: 5px;
+        border-radius: 2px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <!-- Breadcrumbs -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('events.events_list') }}">Events</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Calendar</li>
+                </ol>
+            </nav>
+            
+            <div class="card">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h1 class="h3 mb-0">Event Calendar</h1>
+                        <div>
+                            <a href="{{ url_for('events.event_new') }}" class="btn btn-primary me-2">
+                                <i class="fas fa-plus"></i> New Event
+                            </a>
+                            <a href="{{ url_for('events.events_list') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-list"></i> List View
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Event Status Legend -->
+                    <div class="filter-legend">
+                        <div class="filter-legend-item">
+                            <div class="filter-color" style="background-color: #3788d8;"></div>
+                            <span>Scheduled</span>
+                        </div>
+                        <div class="filter-legend-item">
+                            <div class="filter-color" style="background-color: #28a745;"></div>
+                            <span>Completed</span>
+                        </div>
+                        <div class="filter-legend-item">
+                            <div class="filter-color" style="background-color: #dc3545;"></div>
+                            <span>Canceled</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Calendar Container -->
+                    <div id="calendar" class="calendar-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Event Quick View Modal -->
+<div class="modal fade" id="eventQuickViewModal" tabindex="-1" aria-labelledby="eventQuickViewModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventQuickViewModalLabel">Event Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="quick-view-status mb-3"></div>
+                
+                <div class="row mb-2">
+                    <div class="col-4 fw-bold">Date:</div>
+                    <div class="col-8 quick-view-date"></div>
+                </div>
+                
+                <div class="row mb-2">
+                    <div class="col-4 fw-bold">Time:</div>
+                    <div class="col-8 quick-view-time"></div>
+                </div>
+                
+                <div class="row mb-2">
+                    <div class="col-4 fw-bold">Location:</div>
+                    <div class="col-8 quick-view-location"></div>
+                </div>
+                
+                <div class="row mb-2">
+                    <div class="col-4 fw-bold">Participants:</div>
+                    <div class="col-8 quick-view-participants"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="#" class="btn btn-primary event-detail-link">View Details</a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- FullCalendar JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.0/main.min.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize FullCalendar
+        var calendarEl = document.getElementById('calendar');
+        
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+            },
+            events: "{{ url_for('events.events_calendar_data') }}",
+            eventTimeFormat: {
+                hour: 'numeric',
+                minute: '2-digit',
+                meridiem: 'short'
+            },
+            eventClick: function(info) {
+                // Prevent default URL navigation
+                info.jsEvent.preventDefault();
+                
+                // Get event data
+                var event = info.event;
+                var extendedProps = event.extendedProps;
+                
+                // Format date and time
+                var startDate = new Date(event.start);
+                var endDate = new Date(event.end);
+                
+                var dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                var timeOptions = { hour: 'numeric', minute: '2-digit', hour12: true };
+                
+                var formattedDate = startDate.toLocaleDateString(undefined, dateOptions);
+                var startTime = startDate.toLocaleTimeString(undefined, timeOptions);
+                var endTime = endDate.toLocaleTimeString(undefined, timeOptions);
+                
+                // Set modal content
+                document.querySelector('#eventQuickViewModal .modal-title').textContent = event.title;
+                document.querySelector('.quick-view-date').textContent = formattedDate;
+                document.querySelector('.quick-view-time').textContent = startTime + ' - ' + endTime;
+                document.querySelector('.quick-view-location').textContent = extendedProps.location || 'No location specified';
+                
+                // Set participants info
+                var participantsText = '';
+                if (extendedProps.maxParticipants) {
+                    participantsText = extendedProps.participants + ' / ' + extendedProps.maxParticipants;
+                } else {
+                    participantsText = extendedProps.participants + ' / Unlimited';
+                }
+                document.querySelector('.quick-view-participants').textContent = participantsText;
+                
+                // Set status badge
+                var statusHtml = '';
+                if (extendedProps.status === 'scheduled') {
+                    statusHtml = '<span class="badge bg-primary">Scheduled</span>';
+                } else if (extendedProps.status === 'canceled') {
+                    statusHtml = '<span class="badge bg-danger">Canceled</span>';
+                } else if (extendedProps.status === 'completed') {
+                    statusHtml = '<span class="badge bg-success">Completed</span>';
+                }
+                document.querySelector('.quick-view-status').innerHTML = statusHtml;
+                
+                // Set view details link
+                document.querySelector('.event-detail-link').href = event.url;
+                
+                // Show modal
+                var quickViewModal = new bootstrap.Modal(document.getElementById('eventQuickViewModal'));
+                quickViewModal.show();
+            },
+            dayMaxEvents: true,
+            eventClassNames: function(arg) {
+                // Add class based on event status
+                if (arg.event.extendedProps.status === 'completed') {
+                    return ['event-completed'];
+                } else if (arg.event.extendedProps.status === 'canceled') {
+                    return ['event-canceled'];
+                } else if (arg.event.extendedProps.status === 'tentative') {
+                    return ['event-tentative'];
+                }
+                return [];
+            }
+        });
+        
+        calendar.render();
+        
+        // Resize the calendar when the window resizes
+        window.addEventListener('resize', function() {
+            calendar.updateSize();
+        });
+    });
+</script>
+{% endblock %}

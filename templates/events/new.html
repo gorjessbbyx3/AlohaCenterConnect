@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+
+{% block title %}Create New Event{% endblock %}
+
+{% block head %}
+<!-- Flatpickr DateTime Picker CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .required-field::after {
+        content: "*";
+        color: red;
+        margin-left: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <!-- Breadcrumbs -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('events.events_list') }}">Events</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Create New Event</li>
+                </ol>
+            </nav>
+            
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h1 class="h3 mb-0">Create New Event</h1>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{{ url_for('events.event_new') }}">
+                        <div class="row">
+                            <!-- Left Column -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Basic Information</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Event Title -->
+                                        <div class="mb-3">
+                                            <label for="title" class="form-label required-field">Event Title</label>
+                                            <input type="text" class="form-control" id="title" name="title" required>
+                                        </div>
+                                        
+                                        <!-- Event Description -->
+                                        <div class="mb-3">
+                                            <label for="description" class="form-label">Description</label>
+                                            <textarea class="form-control" id="description" name="description" rows="5"></textarea>
+                                            <div class="form-text">Provide a detailed description of the event.</div>
+                                        </div>
+                                        
+                                        <!-- Event Type -->
+                                        <div class="mb-3">
+                                            <label for="event_type" class="form-label required-field">Event Type</label>
+                                            <select class="form-select" id="event_type" name="event_type" required>
+                                                <option value="" selected disabled>Select event type...</option>
+                                                {% for event_type in event_types %}
+                                                <option value="{{ event_type }}">{{ event_type|capitalize }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Date & Time</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Start Date/Time -->
+                                        <div class="mb-3">
+                                            <label for="start_datetime" class="form-label required-field">Start Date & Time</label>
+                                            <input type="text" class="form-control flatpickr-datetime" id="start_datetime" name="start_datetime" required>
+                                        </div>
+                                        
+                                        <!-- End Date/Time -->
+                                        <div class="mb-3">
+                                            <label for="end_datetime" class="form-label required-field">End Date & Time</label>
+                                            <input type="text" class="form-control flatpickr-datetime" id="end_datetime" name="end_datetime" required>
+                                        </div>
+                                        
+                                        <!-- Duration Estimate -->
+                                        <div class="form-text mb-3">
+                                            <span id="duration-estimate">Duration: 0 hours 0 minutes</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Location</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Room Selection -->
+                                        <div class="mb-3">
+                                            <label for="room_id" class="form-label">Room</label>
+                                            <select class="form-select" id="room_id" name="room_id">
+                                                <option value="">No specific room</option>
+                                                {% for room in rooms %}
+                                                <option value="{{ room.id }}">{{ room.name }} (Capacity: {{ room.capacity }})</option>
+                                                {% endfor %}
+                                            </select>
+                                            <div class="form-text">Selecting a room will automatically block it in the appointment calendar.</div>
+                                        </div>
+                                        
+                                        <!-- External Location -->
+                                        <div class="mb-3">
+                                            <label for="location" class="form-label">External Location</label>
+                                            <input type="text" class="form-control" id="location" name="location">
+                                            <div class="form-text">For events not held in one of our rooms.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Right Column -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Registration & Capacity</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Registration Required -->
+                                        <div class="mb-3 form-check">
+                                            <input type="checkbox" class="form-check-input" id="registration_required" name="registration_required" checked>
+                                            <label class="form-check-label" for="registration_required">Registration Required</label>
+                                        </div>
+                                        
+                                        <!-- Maximum Participants -->
+                                        <div class="mb-3">
+                                            <label for="max_participants" class="form-label">Maximum Participants</label>
+                                            <input type="number" class="form-control" id="max_participants" name="max_participants" min="1">
+                                            <div class="form-text">Leave blank for unlimited capacity.</div>
+                                        </div>
+                                        
+                                        <!-- Registration Deadline -->
+                                        <div class="mb-3">
+                                            <label for="registration_deadline" class="form-label">Registration Deadline</label>
+                                            <input type="text" class="form-control flatpickr-datetime" id="registration_deadline" name="registration_deadline">
+                                            <div class="form-text">Leave blank to allow registration until the event starts.</div>
+                                        </div>
+                                        
+                                        <!-- Price -->
+                                        <div class="mb-3">
+                                            <label for="price" class="form-label">Price per Person ($)</label>
+                                            <input type="number" class="form-control" id="price" name="price" min="0" step="0.01" value="0">
+                                            <div class="form-text">Enter 0 for free events.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Organizer & Visibility</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Organizer Name -->
+                                        <div class="mb-3">
+                                            <label for="organizer_name" class="form-label">Organizer Name</label>
+                                            <input type="text" class="form-control" id="organizer_name" name="organizer_name">
+                                        </div>
+                                        
+                                        <!-- Organizer Contact -->
+                                        <div class="mb-3">
+                                            <label for="organizer_contact" class="form-label">Organizer Contact</label>
+                                            <input type="text" class="form-control" id="organizer_contact" name="organizer_contact">
+                                            <div class="form-text">Email or phone number for inquiries.</div>
+                                        </div>
+                                        
+                                        <!-- Public Event -->
+                                        <div class="mb-3 form-check">
+                                            <input type="checkbox" class="form-check-input" id="is_public" name="is_public" checked>
+                                            <label class="form-check-label" for="is_public">Public Event</label>
+                                            <div class="form-text">Public events may be displayed on your public calendar and website.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Submit Buttons -->
+                                <div class="d-flex justify-content-between">
+                                    <a href="{{ url_for('events.events_list') }}" class="btn btn-outline-secondary">Cancel</a>
+                                    <button type="submit" class="btn btn-primary">Create Event</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Flatpickr for DateTime Picker -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize datetime pickers
+        const datetimePickers = document.querySelectorAll('.flatpickr-datetime');
+        datetimePickers.forEach(function(picker) {
+            flatpickr(picker, {
+                enableTime: true,
+                dateFormat: "Y-m-d H:i",
+                time_24hr: false,
+                minuteIncrement: 15,
+                defaultHour: 9
+            });
+        });
+        
+        // Calculate and update duration
+        function updateDuration() {
+            const startStr = document.getElementById('start_datetime').value;
+            const endStr = document.getElementById('end_datetime').value;
+            
+            if (startStr && endStr) {
+                const start = new Date(startStr);
+                const end = new Date(endStr);
+                
+                // Calculate duration in milliseconds
+                const durationMs = end - start;
+                
+                if (durationMs > 0) {
+                    // Convert to hours and minutes
+                    const hours = Math.floor(durationMs / (1000 * 60 * 60));
+                    const minutes = Math.floor((durationMs % (1000 * 60 * 60)) / (1000 * 60));
+                    
+                    // Update the duration display
+                    document.getElementById('duration-estimate').textContent = 
+                        `Duration: ${hours} hour${hours !== 1 ? 's' : ''} ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+                } else {
+                    document.getElementById('duration-estimate').textContent = 
+                        'End time must be after start time';
+                }
+            }
+        }
+        
+        // Add event listeners for start and end time changes
+        document.getElementById('start_datetime').addEventListener('change', updateDuration);
+        document.getElementById('end_datetime').addEventListener('change', updateDuration);
+        
+        // Set default times if empty
+        if (!document.getElementById('start_datetime').value) {
+            const now = new Date();
+            // Round to nearest 15 minutes
+            now.setMinutes(Math.ceil(now.getMinutes() / 15) * 15);
+            now.setSeconds(0);
+            now.setMilliseconds(0);
+            
+            const formattedDate = now.toISOString().substring(0, 16).replace('T', ' ');
+            document.getElementById('start_datetime').value = formattedDate;
+            
+            // Set end time to 1 hour later
+            const end = new Date(now);
+            end.setHours(end.getHours() + 1);
+            const formattedEndDate = end.toISOString().substring(0, 16).replace('T', ' ');
+            document.getElementById('end_datetime').value = formattedEndDate;
+            
+            updateDuration();
+        }
+    });
+</script>
+{% endblock %}

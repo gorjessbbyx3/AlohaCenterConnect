@@ -1,0 +1,474 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ event.title }} - Event Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <!-- Breadcrumbs -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('events.events_list') }}">Events</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ event.title }}</li>
+                </ol>
+            </nav>
+            
+            <!-- Status Banner -->
+            {% if event.event_status == 'canceled' %}
+            <div class="alert alert-danger mb-4">
+                <i class="fas fa-exclamation-triangle me-2"></i> This event has been canceled.
+            </div>
+            {% endif %}
+            
+            <!-- Event Header -->
+            <div class="d-flex justify-content-between align-items-start mb-4">
+                <div>
+                    <h1 class="h2">{{ event.title }}</h1>
+                    <div class="d-flex align-items-center">
+                        {% if event.event_status == 'scheduled' %}
+                            <span class="badge bg-primary me-2">Scheduled</span>
+                        {% elif event.event_status == 'canceled' %}
+                            <span class="badge bg-danger me-2">Canceled</span>
+                        {% elif event.event_status == 'completed' %}
+                            <span class="badge bg-success me-2">Completed</span>
+                        {% endif %}
+                        
+                        <span class="badge rounded-pill bg-info text-dark me-2">
+                            {{ event.event_type|capitalize }}
+                        </span>
+                        
+                        {% if event.is_public %}
+                            <span class="badge bg-success me-2">Public</span>
+                        {% else %}
+                            <span class="badge bg-secondary me-2">Private</span>
+                        {% endif %}
+                        
+                        {% if event.registration_required %}
+                            <span class="badge bg-warning text-dark">Registration Required</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <a href="{{ url_for('events.event_edit', event_id=event.id) }}" class="btn btn-outline-primary">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    <a href="{{ url_for('events.event_register', event_id=event.id) }}" class="btn btn-success">
+                        <i class="fas fa-user-plus"></i> Add Registration
+                    </a>
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteEventModal">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </div>
+            </div>
+            
+            <div class="row">
+                <!-- Event Details -->
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">Event Details</h5>
+                            {% if event.featured_image %}
+                                <img src="{{ event.featured_image }}" alt="Event thumbnail" class="img-thumbnail" style="height: 40px;">
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Date & Time:</div>
+                                <div class="col-md-9">
+                                    {{ event.start_datetime.strftime('%A, %B %d, %Y') }}<br>
+                                    {{ event.start_datetime.strftime('%I:%M %p') }} - {{ event.end_datetime.strftime('%I:%M %p') }}
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Location:</div>
+                                <div class="col-md-9">
+                                    {% if event.room %}
+                                        <span class="badge bg-info text-dark me-2">Room</span> {{ event.room.name }}
+                                    {% endif %}
+                                    {% if event.location %}
+                                        {% if event.room %}<br>{% endif %}
+                                        {{ event.location }}
+                                    {% endif %}
+                                    {% if not event.room and not event.location %}
+                                        No location specified
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% if event.max_participants %}
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Capacity:</div>
+                                <div class="col-md-9">
+                                    <div class="d-flex align-items-center">
+                                        <span>{{ event.current_participants }} / {{ event.max_participants }} participants</span>
+                                        {% set percentage = (event.current_participants / event.max_participants) * 100 %}
+                                        <div class="progress ms-3" style="width: 100px; height: 8px;">
+                                            <div class="progress-bar {% if percentage > 90 %}bg-danger{% elif percentage > 70 %}bg-warning{% else %}bg-success{% endif %}" 
+                                                 role="progressbar" 
+                                                 style="width: {{ percentage }}%" 
+                                                 aria-valuenow="{{ percentage }}" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100"></div>
+                                        </div>
+                                        <span class="ms-2 text-muted">{{ percentage|int }}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Participants:</div>
+                                <div class="col-md-9">{{ event.current_participants }} (Unlimited capacity)</div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if event.price > 0 %}
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Price:</div>
+                                <div class="col-md-9">${{ "%.2f"|format(event.price) }} per person</div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if event.registration_deadline %}
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Registration Deadline:</div>
+                                <div class="col-md-9">
+                                    {{ event.registration_deadline.strftime('%A, %B %d, %Y at %I:%M %p') }}
+                                    {% if event.registration_deadline < now %}
+                                        <span class="badge bg-danger ms-2">Closed</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if event.organizer_name %}
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Organizer:</div>
+                                <div class="col-md-9">
+                                    {{ event.organizer_name }}
+                                    {% if event.organizer_contact %}
+                                        <br><small class="text-muted">{{ event.organizer_contact }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Description:</div>
+                                <div class="col-md-9">
+                                    {% if event.description %}
+                                        <div class="description-text">{{ event.description|nl2br }}</div>
+                                    {% else %}
+                                        <em class="text-muted">No description provided</em>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% if appointment %}
+                            <div class="row mb-3">
+                                <div class="col-md-3 fw-bold">Appointment:</div>
+                                <div class="col-md-9">
+                                    <span class="badge bg-primary">Reserved</span>
+                                    Appointment #{{ appointment.id }} created for this event
+                                    <a href="{{ url_for('appointment_detail', appointment_id=appointment.id) }}" class="btn btn-sm btn-outline-secondary ms-2">
+                                        <i class="fas fa-external-link-alt"></i> View
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Event Registration List -->
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="card-title mb-0">Registrations ({{ registrations|length }})</h5>
+                                <a href="{{ url_for('events.event_register', event_id=event.id) }}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-plus"></i> Add Registration
+                                </a>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Contact</th>
+                                            <th>Guests</th>
+                                            <th>Registration Date</th>
+                                            <th>Payment</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for registration in registrations %}
+                                        <tr class="{% if registration.status == 'canceled' %}table-danger{% endif %}">
+                                            <td>
+                                                {{ registration.attendee_name }}
+                                                {% if registration.client %}
+                                                    <a href="{{ url_for('client_detail', client_id=registration.client.id) }}" class="ms-1 text-muted small">
+                                                        <i class="fas fa-link"></i>
+                                                    </a>
+                                                {% elif registration.business %}
+                                                    <a href="{{ url_for('business_detail', business_id=registration.business.id) }}" class="ms-1 text-muted small">
+                                                        <i class="fas fa-building"></i>
+                                                    </a>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if registration.attendee_email %}
+                                                    <a href="mailto:{{ registration.attendee_email }}" class="text-decoration-none">
+                                                        {{ registration.attendee_email }}
+                                                    </a>
+                                                    <br>
+                                                {% endif %}
+                                                {% if registration.attendee_phone %}
+                                                    <small>{{ registration.attendee_phone }}</small>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ registration.number_of_guests }}</td>
+                                            <td>{{ registration.registration_date.strftime('%b %d, %Y') }}</td>
+                                            <td>
+                                                {% if event.price > 0 %}
+                                                    {% if registration.payment_status == 'paid' %}
+                                                        <span class="badge bg-success">Paid</span>
+                                                        <span class="ms-1">${{ "%.2f"|format(registration.payment_amount) }}</span>
+                                                    {% elif registration.payment_status == 'pending' %}
+                                                        <span class="badge bg-warning text-dark">Pending</span>
+                                                        <a href="{{ url_for('events.registration_payment', registration_id=registration.id) }}" class="btn btn-sm btn-outline-success ms-1">
+                                                            <i class="fas fa-dollar-sign"></i> Process
+                                                        </a>
+                                                    {% elif registration.payment_status == 'refunded' %}
+                                                        <span class="badge bg-info text-dark">Refunded</span>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <span class="text-muted">N/A</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if registration.status == 'registered' %}
+                                                    <span class="badge bg-primary">Registered</span>
+                                                {% elif registration.status == 'canceled' %}
+                                                    <span class="badge bg-danger">Canceled</span>
+                                                {% elif registration.status == 'attended' %}
+                                                    <span class="badge bg-success">Attended</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" 
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#registrationDetailsModal{{ registration.id }}">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    
+                                                    {% if registration.status != 'canceled' %}
+                                                        <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                                data-bs-toggle="modal" 
+                                                                data-bs-target="#cancelRegistrationModal{{ registration.id }}">
+                                                            <i class="fas fa-times"></i>
+                                                        </button>
+                                                    {% endif %}
+                                                </div>
+                                                
+                                                <!-- Registration Details Modal -->
+                                                <div class="modal fade" id="registrationDetailsModal{{ registration.id }}" tabindex="-1" aria-labelledby="registrationDetailsModalLabel{{ registration.id }}" aria-hidden="true">
+                                                    <div class="modal-dialog">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title" id="registrationDetailsModalLabel{{ registration.id }}">Registration Details</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <div class="mb-3">
+                                                                    <strong>Attendee:</strong> {{ registration.attendee_name }}
+                                                                </div>
+                                                                <div class="mb-3">
+                                                                    <strong>Number of Guests:</strong> {{ registration.number_of_guests }}
+                                                                </div>
+                                                                {% if registration.special_requests %}
+                                                                <div class="mb-3">
+                                                                    <strong>Special Requests:</strong>
+                                                                    <p>{{ registration.special_requests }}</p>
+                                                                </div>
+                                                                {% endif %}
+                                                                {% if registration.notes %}
+                                                                <div class="mb-3">
+                                                                    <strong>Notes:</strong>
+                                                                    <p>{{ registration.notes }}</p>
+                                                                </div>
+                                                                {% endif %}
+                                                                <div class="mb-3">
+                                                                    <strong>Registration Date:</strong> {{ registration.registration_date.strftime('%b %d, %Y at %I:%M %p') }}
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Cancel Registration Modal -->
+                                                {% if registration.status != 'canceled' %}
+                                                <div class="modal fade" id="cancelRegistrationModal{{ registration.id }}" tabindex="-1" aria-labelledby="cancelRegistrationModalLabel{{ registration.id }}" aria-hidden="true">
+                                                    <div class="modal-dialog">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title" id="cancelRegistrationModalLabel{{ registration.id }}">Cancel Registration</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <p>Are you sure you want to cancel the registration for <strong>{{ registration.attendee_name }}</strong>?</p>
+                                                                <p>This will reduce the participant count for this event.</p>
+                                                                {% if registration.payment_status == 'paid' and event.price > 0 %}
+                                                                <div class="alert alert-warning">
+                                                                    <strong>Note:</strong> This registration has already been paid. Canceling will not automatically process a refund.
+                                                                </div>
+                                                                {% endif %}
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Keep Registration</button>
+                                                                <form action="{{ url_for('events.registration_cancel', registration_id=registration.id) }}" method="post">
+                                                                    <button type="submit" class="btn btn-danger">Yes, Cancel Registration</button>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="7" class="text-center py-4">
+                                                <div class="text-muted">
+                                                    <i class="fas fa-users fa-3x mb-3"></i>
+                                                    <p>No registrations yet for this event.</p>
+                                                    <a href="{{ url_for('events.event_register', event_id=event.id) }}" class="btn btn-primary btn-sm">
+                                                        <i class="fas fa-plus"></i> Add Registration
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sidebar -->
+                <div class="col-md-4">
+                    <!-- Action Card -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <h5 class="card-title mb-0">Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <a href="{{ url_for('events.event_register', event_id=event.id) }}" class="btn btn-success">
+                                    <i class="fas fa-user-plus"></i> Add Registration
+                                </a>
+                                
+                                {% if event.event_status == 'scheduled' %}
+                                <form action="{{ url_for('events.event_edit', event_id=event.id) }}" method="post" class="mb-0">
+                                    <input type="hidden" name="event_status" value="completed">
+                                    <input type="hidden" name="title" value="{{ event.title }}">
+                                    <button type="submit" class="btn btn-outline-success w-100">
+                                        <i class="fas fa-check-circle"></i> Mark as Completed
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                <a href="{{ url_for('events.events_calendar') }}" class="btn btn-outline-info">
+                                    <i class="fas fa-calendar"></i> View in Calendar
+                                </a>
+                                
+                                <a href="#" class="btn btn-outline-secondary" onclick="window.print();">
+                                    <i class="fas fa-print"></i> Print Event Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Room Card (if applicable) -->
+                    {% if event.room %}
+                    <div class="card mb-4">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">Room Information</h5>
+                            <span class="badge bg-info text-dark">{{ event.room.name }}</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <strong>Capacity:</strong> {{ event.room.capacity }} people
+                            </div>
+                            {% if event.room.description %}
+                            <div class="mb-3">
+                                <strong>Description:</strong>
+                                <p class="mb-0">{{ event.room.description }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="d-grid">
+                                <a href="{{ url_for('room_schedule', room_id=event.room.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-calendar-alt"></i> View Room Schedule
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Event Modal -->
+<div class="modal fade" id="deleteEventModal" tabindex="-1" aria-labelledby="deleteEventModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteEventModalLabel">Delete Event</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the event <strong>{{ event.title }}</strong>?</p>
+                <p>This will permanently remove the event and all associated registrations. This action cannot be undone.</p>
+                
+                {% if registrations|length > 0 %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i> This event has {{ registrations|length }} registration(s). Deleting the event will also delete these registrations.
+                </div>
+                {% endif %}
+                
+                {% if appointment %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i> This event has an appointment scheduled. Deleting the event will also delete this appointment.
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{{ url_for('events.event_delete', event_id=event.id) }}" method="post">
+                    <button type="submit" class="btn btn-danger">Delete Event</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Any additional JavaScript needed for the event detail page
+    });
+</script>
+{% endblock %}
