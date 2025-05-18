@@ -1928,6 +1928,11 @@ def create_user():
         password = request.form.get('password')
         role = request.form.get('role')
         
+        # Validate input
+        if not username or not email or not password:
+            flash('Username, email, and password are required', 'error')
+            return redirect(url_for('settings'))
+            
         # Check if user already exists
         existing_user = User.query.filter((User.username == username) | (User.email == email)).first()
         if existing_user:
@@ -1946,6 +1951,58 @@ def create_user():
         db.session.rollback()
         flash(f'Error creating user: {str(e)}', 'error')
         return redirect(url_for('settings'))
+        
+@app.route('/admin/update-user/<int:user_id>', methods=['POST'])
+@login_required
+def admin_update_user(user_id):
+    try:
+        # Verify admin permissions
+        if current_user.role != 'admin':
+            flash('You do not have permission to update users', 'error')
+            return redirect(url_for('settings'))
+            
+        # Get the user to update
+        user = User.query.get_or_404(user_id)
+        
+        # Get form data
+        username = request.form.get('username')
+        email = request.form.get('email')
+        role = request.form.get('role')
+        password = request.form.get('password')
+        
+        # Validate required fields
+        if not username or not email:
+            flash('Username and email are required', 'error')
+            return redirect(url_for('settings'))
+            
+        # Check if username or email already exists for different user
+        existing_user = User.query.filter(
+            ((User.username == username) | (User.email == email)) & 
+            (User.id != user_id)
+        ).first()
+        
+        if existing_user:
+            flash('Another user with this username or email already exists', 'error')
+            return redirect(url_for('settings'))
+        
+        # Update user details
+        user.username = username
+        user.email = email
+        if role:
+            user.role = role
+            
+        # Only update password if provided
+        if password and password.strip():
+            user.set_password(password)
+            
+        db.session.commit()
+        flash(f'User {username} updated successfully', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error updating user: {str(e)}', 'error')
+        
+    return redirect(url_for('settings'))
 
 # Calendly webhooks
 @app.route('/webhooks/calendly', methods=['POST'])
