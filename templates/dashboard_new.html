@@ -377,7 +377,7 @@
     <div class="dashboard-header">
         <div>
             <h1 class="welcome-header">Welcome back, {{ current_user.username }}</h1>
-            <p class="welcome-subtext">{{ current_date | date }}</p>
+            <p class="welcome-subtext">{{ current_date.strftime('%B %d, %Y') }}</p>
         </div>
         <div class="dashboard-metrics">
             <div class="metric-item">
