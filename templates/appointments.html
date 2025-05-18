@@ -448,7 +448,7 @@
                                         
                                         {% for appointment in appointments %}
                                             {% if appointment.room_id == room.id and 
-                                                  appointment.start_time.date() == start_date_obj.date() and 
+                                                  appointment.start_time.date() == start_date_obj and 
                                                   appointment.start_time.hour == hour and 
                                                   appointment.start_time.minute <= minute and 
                                                   appointment.end_time.hour * 60 + appointment.end_time.minute > hour * 60 + minute %}
