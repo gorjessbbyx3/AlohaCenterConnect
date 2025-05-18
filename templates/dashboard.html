@@ -580,74 +580,65 @@
             </div>
         </div>
         
-        <!-- Second row: Today's Schedule next to Grants widget and under Quick Notes -->
+        <!-- Next Appointment in medium widget replacing Today's Schedule -->
         <div class="widget-medium widget-medium-height">
-            <div class="dashboard-tile">
-                <div class="dashboard-tile-header">
-                    <h3 class="dashboard-tile-title">Today's Schedule</h3>
-                    <i class="fas fa-clock dashboard-tile-icon"></i>
-                </div>
-                <div class="dashboard-tile-content">
-                    {% if today_appointments %}
-                        {% for appointment in today_appointments %}
-                        <div class="appointment-item">
-                            <div class="appointment-time">{{ appointment.start_time.strftime('%H:%M') }} - {{ appointment.end_time.strftime('%H:%M') }}</div>
-                            <div class="appointment-client">{{ appointment.client.first_name }} {{ appointment.client.last_name }}</div>
-                            <div class="appointment-services">
-                                {% for service in appointment.appointment_services %}
-                                    {{ service.service.name }}{% if not loop.last %}, {% endif %}
-                                {% endfor %}
-                            </div>
-                            <div class="appointment-status">
-                                <span class="badge {% if appointment.status == 'completed' %}bg-success{% elif appointment.status == 'cancelled' %}bg-danger{% elif appointment.status == 'checked-in' %}bg-info{% else %}bg-warning{% endif %}">
-                                    {% if appointment.status == 'completed' %}Complete
-                                    {% elif appointment.status == 'cancelled' %}Cancelled
-                                    {% elif appointment.status == 'checked-in' %}In Progress
-                                    {% else %}Scheduled
-                                    {% endif %}
-                                </span>
-                            </div>
-                        </div>
-                        {% endfor %}
-                    {% else %}
-                        <p class="text-muted text-center" style="font-size: 0.8rem;">No appointments today</p>
-                    {% endif %}
-                </div>
-                <div class="dashboard-tile-footer">
-                    <a href="{{ url_for('appointments') }}" class="dashboard-tile-link">View Calendar &rarr;</a>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Next Appointment - Small -->
-        <div class="widget-small widget-medium-height">
             <div class="dashboard-tile">
                 <div class="dashboard-tile-header">
                     <h3 class="dashboard-tile-title">Next Appointment</h3>
                     <i class="fas fa-calendar-alt dashboard-tile-icon"></i>
                 </div>
-                <div class="dashboard-tile-content">
+                <div class="dashboard-tile-content text-center">
                     {% if upcoming_appointments and upcoming_appointments|length > 0 %}
                         {% set next = upcoming_appointments[0] %}
-                        <div class="p-2 text-center">
-                            <div style="font-size: 1rem; font-weight: 600; color: #4f46e5;">
+                        <div class="p-3">
+                            <div style="font-size: 1.4rem; font-weight: 600; color: #4f46e5; margin-bottom: 15px;">
                                 {{ next.start_time.strftime('%I:%M %p') }}
                             </div>
-                            <div style="font-size: 0.8rem; margin: 5px 0;">
+                            <div style="font-size: 1.1rem; margin-bottom: 10px;">
                                 {{ next.client.first_name }} {{ next.client.last_name }}
                             </div>
-                            <div style="font-size: 0.75rem; color: #6c757d;">
+                            <div style="font-size: 0.9rem; color: #6c757d; margin-bottom: 15px;">
                                 {% for service in next.appointment_services %}
                                     {{ service.service.name }}{% if not loop.last %}, {% endif %}
                                 {% endfor %}
                             </div>
-                            <div class="mt-2">
-                                <a href="{{ url_for('appointment_details', appointment_id=next.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.7rem;">Details</a>
+                            <div class="mt-3">
+                                <a href="{{ url_for('appointment_details', appointment_id=next.id) }}" class="btn btn-primary">
+                                    View Details
+                                </a>
                             </div>
                         </div>
                     {% else %}
-                        <p class="text-muted text-center" style="font-size: 0.8rem;">No upcoming appointments</p>
+                        <div class="d-flex flex-column justify-content-center align-items-center" style="height: 100%;">
+                            <i class="fas fa-calendar-check text-muted mb-3" style="font-size: 2.5rem;"></i>
+                            <p style="font-size: 1.1rem;">No upcoming appointments</p>
+                            <a href="{{ url_for('new_appointment') }}" class="btn btn-outline-primary mt-2">
+                                <i class="fas fa-plus me-1"></i> Schedule New
+                            </a>
+                        </div>
                     {% endif %}
+                </div>
+                <div class="dashboard-tile-footer">
+                    <a href="{{ url_for('appointments') }}" class="dashboard-tile-link">View All Appointments &rarr;</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Empty widget space for layout balance -->
+        <div class="widget-small widget-medium-height">
+            <div class="dashboard-tile">
+                <div class="dashboard-tile-header">
+                    <h3 class="dashboard-tile-title">Pet Insights</h3>
+                    <i class="fas fa-paw dashboard-tile-icon"></i>
+                </div>
+                <div class="dashboard-tile-content text-center">
+                    <div class="d-flex flex-column justify-content-center align-items-center" style="height: 100%;">
+                        <i class="fas fa-chart-line text-muted mb-2" style="font-size: 1.5rem;"></i>
+                        <p style="font-size: 0.9rem;">Track health trends and wellness</p>
+                        <a href="{{ url_for('pets.list_pets') }}" class="btn btn-sm btn-outline-info mt-2">
+                            <i class="fas fa-paw me-1"></i> Pet Records
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
