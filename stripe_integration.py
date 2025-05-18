@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 # Stripe API configuration
 STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY')
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET')
+STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY')
 
 # TODO: Add separate keys for different organization types if needed
 # STRIPE_NONPROFIT_KEY = os.environ.get('STRIPE_NONPROFIT_KEY') or STRIPE_SECRET_KEY
@@ -35,6 +36,20 @@ def get_api_key(org_type='nonprofit'):
     # Currently using the same key for all org types
     # This can be expanded in the future if different accounts are needed
     return STRIPE_SECRET_KEY
+
+def get_publishable_key(org_type='nonprofit'):
+    """
+    Get the appropriate Stripe publishable key based on organization type.
+    
+    Args:
+        org_type (str): Organization type ('nonprofit', 'forprofit', etc.)
+        
+    Returns:
+        str: Stripe publishable key
+    """
+    # Currently using the same key for all org types
+    # This can be expanded in the future if different accounts are needed
+    return STRIPE_PUBLISHABLE_KEY
 
 def format_amount_for_stripe(amount):
     """

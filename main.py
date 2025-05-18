@@ -4,10 +4,14 @@ import routes_pos  # Import POS routes
 import routes_pos_enhanced  # Import enhanced POS features
 import routes_calendly_sync  # Import Calendly sync routes
 import routes_export  # Import export routes
+import routes_stripe_checkout  # Import Stripe checkout routes
 import calendly_service_sync  # Import Calendly service sync module
 
 # Register the Calendly sync blueprint
 app.register_blueprint(routes_calendly_sync.calendly_sync_bp)
+
+# Register the Stripe checkout blueprint
+# Blueprint is already registered in routes_stripe_checkout.py
 
 # Initialize the Calendly service sync module with app context
 with app.app_context():
