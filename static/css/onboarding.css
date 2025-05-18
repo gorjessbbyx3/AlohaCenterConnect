@@ -1,0 +1,349 @@
+/**
+ * Onboarding Tutorial Styles for Aloha Light Center
+ * 
+ * This stylesheet provides styles for the interactive onboarding tooltip system.
+ */
+
+/* Backdrop */
+.onboarding-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 9998;
+    transition: all 0.3s ease;
+    opacity: 0.7;
+}
+
+/* Create a cut-out effect for highlighted elements */
+.onboarding-backdrop.with-highlight {
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    -webkit-mask: linear-gradient(#000 0 0) 
+                  calc(var(--highlight-left, 0) + var(--highlight-width, 0) / 2) 
+                  calc(var(--highlight-top, 0) + var(--highlight-height, 0) / 2) / 
+                  var(--highlight-width, 0) var(--highlight-height, 0) no-repeat,
+                  linear-gradient(#000 0 0);
+    -webkit-mask-composite: exclude;
+    mask-composite: exclude;
+    pointer-events: none;
+}
+
+/* Tooltip */
+.onboarding-tooltip {
+    position: fixed;
+    z-index: 9999;
+    width: 320px;
+    background-color: white;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    padding: 0;
+    color: #333;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    overflow: hidden;
+}
+
+.onboarding-tooltip.active {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* Tooltip positioning arrows */
+.onboarding-tooltip.position-top:after,
+.onboarding-tooltip.position-right:after,
+.onboarding-tooltip.position-bottom:after,
+.onboarding-tooltip.position-left:after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 0;
+    border: 10px solid transparent;
+}
+
+.onboarding-tooltip.position-top:after {
+    border-top-color: white;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.onboarding-tooltip.position-right:after {
+    border-right-color: white;
+    left: -20px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.onboarding-tooltip.position-bottom:after {
+    border-bottom-color: white;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.onboarding-tooltip.position-left:after {
+    border-left-color: white;
+    right: -20px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+/* Tooltip header */
+.onboarding-tooltip-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px 5px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.onboarding-step-counter {
+    font-size: 14px;
+    color: #888;
+}
+
+.onboarding-close-btn {
+    background: none;
+    border: none;
+    padding: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #999;
+    transition: color 0.2s ease;
+}
+
+.onboarding-close-btn:hover {
+    color: #333;
+}
+
+/* Tooltip content */
+.onboarding-tooltip-content {
+    padding: 15px 20px;
+}
+
+.onboarding-tooltip-content h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    color: #4a6741;
+}
+
+.onboarding-tooltip-content p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #555;
+}
+
+/* Tooltip footer */
+.onboarding-tooltip-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 20px;
+    border-top: 1px solid #f0f0f0;
+}
+
+/* Buttons */
+.onboarding-button {
+    background-color: #4a6741;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.onboarding-button:hover {
+    background-color: #5a7751;
+}
+
+.onboarding-button:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(74, 103, 65, 0.3);
+}
+
+.onboarding-skip-btn {
+    background-color: transparent;
+    color: #888;
+    border: 1px solid #ddd;
+}
+
+.onboarding-skip-btn:hover {
+    background-color: #f5f5f5;
+    color: #666;
+}
+
+/* Welcome modal */
+.onboarding-welcome-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.onboarding-welcome-modal.active {
+    opacity: 1;
+}
+
+.onboarding-welcome-content {
+    background-color: white;
+    border-radius: 12px;
+    padding: 30px;
+    width: 90%;
+    max-width: 500px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    transform: translateY(20px);
+    transition: transform 0.3s ease;
+}
+
+.onboarding-welcome-modal.active .onboarding-welcome-content {
+    transform: translateY(0);
+}
+
+.onboarding-welcome-content h2 {
+    margin: 0 0 20px;
+    color: #4a6741;
+    font-size: 24px;
+}
+
+.onboarding-welcome-content p {
+    margin: 0 0 30px;
+    font-size: 18px;
+    line-height: 1.5;
+    color: #555;
+}
+
+.onboarding-welcome-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+
+/* Completion modal */
+.onboarding-completion-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.onboarding-completion-modal.active {
+    opacity: 1;
+}
+
+.onboarding-completion-content {
+    background-color: white;
+    border-radius: 12px;
+    padding: 30px;
+    width: 90%;
+    max-width: 500px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    transform: translateY(20px);
+    transition: transform 0.3s ease;
+}
+
+.onboarding-completion-modal.active .onboarding-completion-content {
+    transform: translateY(0);
+}
+
+.onboarding-completion-icon {
+    font-size: 60px;
+    color: #4CAF50;
+    margin-bottom: 20px;
+    animation: pulse 2s infinite;
+}
+
+.onboarding-completion-content h2 {
+    margin: 0 0 20px;
+    color: #4a6741;
+    font-size: 24px;
+}
+
+.onboarding-completion-content p {
+    margin: 0 0 10px;
+    font-size: 18px;
+    line-height: 1.5;
+    color: #555;
+}
+
+.onboarding-completion-btn {
+    margin-top: 30px;
+    padding: 10px 24px;
+    font-size: 16px;
+}
+
+/* Highlighted element */
+.onboarding-highlight {
+    position: relative;
+    z-index: 9999;
+    box-shadow: 0 0 0 4px rgba(74, 103, 65, 0.7);
+    animation: pulse 2s infinite;
+}
+
+/* Animations */
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+    .onboarding-tooltip {
+        width: 90%;
+        max-width: 320px;
+    }
+    
+    .onboarding-welcome-content,
+    .onboarding-completion-content {
+        width: 90%;
+        padding: 20px;
+    }
+    
+    .onboarding-welcome-buttons {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .onboarding-welcome-content h2,
+    .onboarding-completion-content h2 {
+        font-size: 20px;
+    }
+    
+    .onboarding-welcome-content p,
+    .onboarding-completion-content p {
+        font-size: 16px;
+    }
+}
