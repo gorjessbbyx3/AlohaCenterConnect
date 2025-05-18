@@ -13,6 +13,37 @@
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
     }
     
+    /* Dashboard Mini Metrics */
+    .dashboard-mini-metric {
+        text-align: center;
+        background-color: white;
+        border-radius: 6px;
+        padding: 8px 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        min-width: 90px;
+    }
+    
+    .metric-value {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 2px;
+    }
+    
+    .metric-value.teal {
+        color: #17a2b8;
+    }
+    
+    .metric-value.purple-light {
+        color: #6f42c1;
+    }
+    
+    .metric-label {
+        font-size: 0.7rem;
+        color: #666;
+        font-weight: 500;
+    }
+    
     /* Fundraising Widget Styles */
     .fundraising-overview {
         padding: 1rem 1.5rem; /* Increased horizontal padding */
@@ -433,7 +464,7 @@
 {% block content %}
 <div class="dashboard-container">
     <div class="dashboard-welcome" style="grid-column: 1 / span 4;">
-        <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex justify-content-between align-items-start">
             <div>
                 <h1 class="welcome-header">Aloha Light Center</h1>
                 <p class="welcome-subtext">{{ current_date }}</p>
@@ -442,60 +473,165 @@
                     <span class="entity-badge foundation">Frequency Foundation</span>
                 </div>
             </div>
-        
-            <!-- Quick Actions Toolbar -->
-            <div class="quick-actions">
-                <div class="btn-group d-flex flex-wrap">
-                    <div class="dropdown d-inline-block">
-                        <button class="btn btn-sm btn-outline-primary m-1 dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                            <i class="fas fa-calendar-plus me-1"></i> New Booking
-                        </button>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{{ url_for('view_private_bookings') }}#newPrivateBookingModal" data-bs-toggle="modal" data-bs-target="#newPrivateBookingModal">
-                                <i class="fas fa-user-friends me-2 text-purple"></i> Private Room
-                            </a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('view_group_bookings') }}">
-                                <i class="fas fa-users me-2 text-info"></i> Group Room
-                            </a></li>
-                        </ul>
-                    </div>
-                    <a href="{{ url_for('new_client') }}" class="btn btn-sm btn-outline-success m-1">
-                        <i class="fas fa-user-plus mr-1"></i> Client
-                    </a>
-                    <a href="{{ url_for('pos') }}" class="btn btn-sm btn-outline-info m-1">
-                        <i class="fas fa-cash-register mr-1"></i> POS
-                    </a>
-                    <a href="{{ url_for('reports') }}" class="btn btn-sm btn-outline-secondary m-1">
-                        <i class="fas fa-chart-bar mr-1"></i> Reports
-                    </a>
+            
+            <div class="d-flex justify-content-end align-items-center mt-2">
+                <div class="dashboard-mini-metric me-3">
+                    <div class="metric-value">{{ appointments_today }}</div>
+                    <div class="metric-label">Today's Appts</div>
                 </div>
+                <div class="dashboard-mini-metric me-3">
+                    <div class="metric-value teal">{{ revenue_percentage }}%</div>
+                    <div class="metric-label">Monthly Goal</div>
+                </div>
+                <div class="dashboard-mini-metric me-3">
+                    <div class="metric-value purple-light">${{ daily_revenue }}</div>
+                    <div class="metric-label">Today's Revenue</div>
+                </div>
+                <div class="dashboard-mini-metric">
+                    <div class="metric-value">{{ new_clients }}</div>
+                    <div class="metric-label">New Clients</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions Toolbar -->
+        <div class="quick-actions mt-2">
+            <div class="btn-group d-flex flex-wrap">
+                <div class="dropdown d-inline-block">
+                    <button class="btn btn-sm btn-outline-primary m-1 dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-calendar-plus me-1"></i> New Booking
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ url_for('view_private_bookings') }}#newPrivateBookingModal" data-bs-toggle="modal" data-bs-target="#newPrivateBookingModal">
+                            <i class="fas fa-user-friends me-2 text-purple"></i> Private Room
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('view_group_bookings') }}">
+                            <i class="fas fa-users me-2 text-info"></i> Group Room
+                        </a></li>
+                    </ul>
+                </div>
+                <a href="{{ url_for('new_client') }}" class="btn btn-sm btn-outline-success m-1">
+                    <i class="fas fa-user-plus mr-1"></i> Client
+                </a>
+                <a href="{{ url_for('pos') }}" class="btn btn-sm btn-outline-info m-1">
+                    <i class="fas fa-cash-register mr-1"></i> POS
+                </a>
+                <a href="{{ url_for('reports') }}" class="btn btn-sm btn-outline-secondary m-1">
+                    <i class="fas fa-chart-bar mr-1"></i> Reports
+                </a>
             </div>
         </div>
     </div>
 
-    <div class="dashboard-metrics" style="grid-column: 1 / span 4; display: flex; justify-content: space-between;">
-        <div class="dashboard-tile" style="flex: 1; margin-right: 8px;">
-            <div class="dashboard-tile-value">{{ appointments_today }}</div>
-            <div class="dashboard-tile-label">Today's Appts</div>
-        </div>
-
-        <div class="dashboard-tile teal" style="flex: 1; margin-right: 8px;">
-            <div class="dashboard-tile-value">{{ revenue_percentage }}%</div>
-            <div class="dashboard-tile-label">Monthly Goal</div>
-        </div>
-
-        <div class="dashboard-tile purple-light" style="flex: 1; margin-right: 8px;">
-            <div class="dashboard-tile-value">${{ daily_revenue }}</div>
-            <div class="dashboard-tile-label">Today's Revenue</div>
-        </div>
-        
-        <div class="dashboard-tile" style="flex: 1;">
-            <div class="dashboard-tile-value">{{ new_clients }}</div>
-            <div class="dashboard-tile-label">New Clients</div>
+    <!-- Room Status Widget - Full Width -->
+    <div style="grid-column: 1 / span 4; margin-bottom: 15px;">
+        <div class="dashboard-tile">
+            <div class="dashboard-tile-header">
+                <h3 class="dashboard-tile-title">Room Status</h3>
+                <i class="fas fa-door-open dashboard-tile-icon"></i>
+            </div>
+            <div class="dashboard-tile-content p-0">
+                {% if room_status %}
+                    <div class="room-status-grid">
+                        {% for room_info in room_status %}
+                        <div class="room-card {% if room_info.current_appointment %}occupied{% else %}available{% endif %}">
+                            <div class="room-card-header">
+                                <div class="room-type-badge">
+                                    {% if room_info.room.capacity == 2 %}
+                                        <span class="badge bg-purple"><i class="fas fa-user-friends"></i> Private</span>
+                                    {% elif room_info.room.capacity == 6 %}
+                                        <span class="badge bg-info"><i class="fas fa-users"></i> Group</span>
+                                    {% elif room_info.room.capacity == 10 %}
+                                        <span class="badge bg-success"><i class="fas fa-chalkboard-teacher"></i> Studio</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary"><i class="fas fa-door-open"></i> Room</span>
+                                    {% endif %}
+                                </div>
+                                <div class="room-status-indicator">
+                                    {% if room_info.current_appointment %}
+                                        <span class="status-dot busy"></span>
+                                    {% else %}
+                                        <span class="status-dot free"></span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="room-card-body">
+                                <h4 class="room-name">{{ room_info.room.name }}</h4>
+                                <div class="room-capacity">
+                                    <i class="fas fa-users"></i> Capacity: {{ room_info.room.capacity }}
+                                </div>
+                                
+                                {% if room_info.room.capacity == 6 %}
+                                <div class="chair-indicators">
+                                    {% if room_info.current_appointment and room_info.current_appointment.is_group_booking %}
+                                        {% set seats_booked = room_info.current_appointment.seats_booked|int %}
+                                        {% for i in range(6) %}
+                                            {% if i < seats_booked %}
+                                                <div class="chair-indicator occupied"></div>
+                                            {% else %}
+                                                <div class="chair-indicator"></div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        {% for i in range(6) %}
+                                            <div class="chair-indicator"></div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                                
+                                {% if room_info.current_appointment %}
+                                    <div class="current-booking">
+                                        <div class="client-info">
+                                            <i class="fas fa-user-circle"></i> 
+                                            <strong>{{ room_info.current_appointment.client.first_name }} 
+                                            {{ room_info.current_appointment.client.last_name }}</strong>
+                                        </div>
+                                        <div class="booking-time">
+                                            <i class="far fa-clock"></i> Until {{ room_info.current_appointment.end_time.strftime('%I:%M %p') }}
+                                        </div>
+                                        {% if room_info.current_appointment.is_group_booking %}
+                                            <div class="booking-seats">
+                                                <i class="fas fa-chair"></i> Seats booked: {{ room_info.current_appointment.seats_booked }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <div class="availability-message">
+                                        <i class="fas fa-check-circle"></i> Available for booking
+                                    </div>
+                                    <div class="next-available">
+                                        {% if room_info.next_appointment %}
+                                            <small>Next booking: {{ room_info.next_appointment.start_time.strftime('%I:%M %p') }}</small>
+                                        {% else %}
+                                            <small>Available all day</small>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center p-4">
+                        <div class="empty-state">
+                            <i class="fas fa-door-closed fa-3x text-muted mb-3"></i>
+                            <p>No rooms have been configured</p>
+                            <a href="{{ url_for('settings') }}" class="btn btn-sm btn-primary">Add Rooms</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="dashboard-tile-footer d-flex justify-content-between">
+                <span class="room-legend">
+                    <span class="status-dot free"></span> Available
+                    <span class="status-dot busy ml-2"></span> Occupied
+                </span>
+                <a href="{{ url_for('settings') }}" class="dashboard-tile-link">Manage Rooms &rarr;</a>
+            </div>
         </div>
     </div>
-
-    <!-- Removing Financial Summary Section as requested -->
 
     <div class="dashboard-tiles">
         <!-- Enhanced Grants Widget -->
@@ -658,7 +794,7 @@
         <style>
             .room-status-grid {
                 display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
                 gap: 8px;
                 padding: 10px;
             }
