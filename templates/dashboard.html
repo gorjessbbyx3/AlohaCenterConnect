@@ -146,13 +146,12 @@
 
     .dashboard-container {
         padding: 10px;
+        width: 100%;
         max-width: 1400px;
         margin: 0 auto;
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        grid-template-rows: auto auto 1fr;
-        gap: 10px;
-        height: 95vh;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
     }
 
     .dashboard-welcome {
@@ -465,7 +464,7 @@
 
 {% block content %}
 <div class="dashboard-container">
-    <div class="dashboard-welcome" style="grid-column: 1 / span 4;">
+    <div class="dashboard-welcome" style="width: 100%;">
         <div class="d-flex justify-content-between align-items-start">
             <div>
                 <h1 class="welcome-header">Aloha Light Center</h1>
@@ -526,7 +525,7 @@
     </div>
 
     <!-- Room Status Widget - Compact Version -->
-    <div style="grid-column: 1 / span 4; margin-bottom: 15px;">
+    <div style="width: 100%; margin-bottom: 15px;">
         <div class="dashboard-tile" style="padding: 0;">
             <div class="room-status-container">
                 <div class="room-status-sidebar">
