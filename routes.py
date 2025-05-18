@@ -11,6 +11,7 @@ from flask import render_template, request, redirect, url_for, flash, jsonify, s
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash
 from dateutil import parser
+from sqlalchemy import func
 from pdf_generator import generate_invoice_pdf, generate_appointment_receipt
 
 from app import app, db
