@@ -599,3 +599,42 @@ class FundraisingDonation(db.Model):
     is_anonymous = db.Column(db.Boolean, default=False)
     message = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+# Document Management models
+class DocumentFolder(db.Model):
+    """Folder for organizing documents"""
+    __tablename__ = 'document_folder'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text)
+    parent_id = db.Column(db.Integer, db.ForeignKey('document_folder.id'))
+    created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+    
+    # Relationships
+    parent = db.relationship('DocumentFolder', remote_side=[id], backref='subfolders')
+    documents = db.relationship('Document', back_populates='folder')
+    created_by = db.relationship('User')
+    
+class Document(db.Model):
+    """Document file model"""
+    __tablename__ = 'document'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    file_path = db.Column(db.String(255), nullable=False)
+    file_extension = db.Column(db.String(10))
+    file_size = db.Column(db.Integer)  # size in bytes
+    folder_id = db.Column(db.Integer, db.ForeignKey('document_folder.id'))
+    folder_type = db.Column(db.String(50))  # For system folders like 'intake_forms'
+    description = db.Column(db.Text)
+    created_by_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+    
+    # Relationships
+    folder = db.relationship('DocumentFolder', back_populates='documents')
+    created_by = db.relationship('User')

@@ -45,7 +45,7 @@ def get_file_size_display(size_in_bytes):
     else:
         return f"{size_in_bytes / (1024 * 1024 * 1024):.1f} GB"
 
-@documents_bp.route('/documents')
+@documents_bp.route('/documents', endpoint='document_list')
 @login_required
 def document_list():
     """Display document management page with folders and files"""

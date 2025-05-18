@@ -30,6 +30,10 @@ app.register_blueprint(onboarding_bp)
 from routes_pets_blueprint import pets_bp
 app.register_blueprint(pets_bp)
 
+# Import and register the Document Management blueprint
+from routes_documents import documents_bp, register_documents_routes
+register_documents_routes(app)
+
 # Initialize the Calendly service sync module with app context
 with app.app_context():
     calendly_service_sync.init_calendly_service_sync()
