@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Vaccination Record - {{ pet.name }}{% endblock %}
+
+{% block head %}
+<!-- Flatpickr Date Picker CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .required-field::after {
+        content: "*";
+        color: red;
+        margin-left: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('pets.pets_list') }}">Pets</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}">{{ pet.name }}</a></li>
+                    <li class="breadcrumb-item active">Edit Vaccination</li>
+                </ol>
+            </nav>
+            
+            <div class="card">
+                <div class="card-header bg-white">
+                    <div class="d-flex align-items-center">
+                        {% if pet.photo_url %}
+                            <img src="{{ pet.photo_url }}" class="rounded-circle me-3" width="50" height="50" style="object-fit: cover;" alt="{{ pet.name }}">
+                        {% else %}
+                            <div class="avatar rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                                <i class="fas fa-paw"></i>
+                            </div>
+                        {% endif %}
+                        <h1 class="h3 mb-0">Edit Vaccination Record for {{ pet.name }}</h1>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{{ url_for('pets.vaccination_edit', vaccination_id=vaccination.id) }}">
+                        <div class="row">
+                            <!-- Vaccination Type -->
+                            <div class="col-md-6 mb-3">
+                                <label for="type" class="form-label required-field">Vaccination Type</label>
+                                <div class="input-group">
+                                    <select class="form-select" id="type-select" onchange="handleTypeSelect()">
+                                        <option value="" disabled>Select type...</option>
+                                        {% for type in vaccination_types %}
+                                        <option value="{{ type }}" {% if vaccination.type == type %}selected{% endif %}>{{ type }}</option>
+                                        {% endfor %}
+                                        {% if vaccination.type and vaccination.type not in vaccination_types %}
+                                        <option value="{{ vaccination.type }}" selected>{{ vaccination.type }}</option>
+                                        {% endif %}
+                                    </select>
+                                    <input type="text" class="form-control" id="type" name="type" value="{{ vaccination.type }}" required style="display: none;">
+                                    <button class="btn btn-outline-secondary" type="button" id="toggle-type-btn" onclick="toggleTypeInput()">Custom</button>
+                                </div>
+                            </div>
+                            
+                            <!-- Administered By -->
+                            <div class="col-md-6 mb-3">
+                                <label for="administered_by" class="form-label">Administered By</label>
+                                <input type="text" class="form-control" id="administered_by" name="administered_by" value="{{ vaccination.administered_by or '' }}" placeholder="Veterinarian or clinic name">
+                            </div>
+                            
+                            <!-- Date Administered -->
+                            <div class="col-md-6 mb-3">
+                                <label for="date_administered" class="form-label required-field">Date Administered</label>
+                                <input type="text" class="form-control flatpickr-date" id="date_administered" name="date_administered" value="{{ vaccination.date_administered.strftime('%Y-%m-%d') }}" placeholder="Select date" required>
+                            </div>
+                            
+                            <!-- Expiry Date -->
+                            <div class="col-md-6 mb-3">
+                                <label for="expiry_date" class="form-label required-field">Expiry Date</label>
+                                <input type="text" class="form-control flatpickr-date" id="expiry_date" name="expiry_date" value="{{ vaccination.expiry_date.strftime('%Y-%m-%d') }}" placeholder="Select date" required>
+                            </div>
+                            
+                            <!-- Certificate Number -->
+                            <div class="col-md-6 mb-3">
+                                <label for="certificate_number" class="form-label">Certificate Number</label>
+                                <input type="text" class="form-control" id="certificate_number" name="certificate_number" value="{{ vaccination.certificate_number or '' }}" placeholder="Optional certificate number">
+                            </div>
+                            
+                            <!-- Duration -->
+                            <div class="col-md-6 mb-3">
+                                <label for="duration" class="form-label">Set Duration</label>
+                                <select class="form-select" id="duration" onchange="calculateExpiry()">
+                                    <option value="" selected disabled>Select duration...</option>
+                                    <option value="90">3 months</option>
+                                    <option value="180">6 months</option>
+                                    <option value="365">1 year</option>
+                                    <option value="730">2 years</option>
+                                    <option value="1095">3 years</option>
+                                    <option value="custom">Custom</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Notes -->
+                            <div class="col-12 mb-3">
+                                <label for="notes" class="form-label">Notes</label>
+                                <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Additional information about the vaccination">{{ vaccination.notes or '' }}</textarea>
+                            </div>
+                            
+                            <!-- Submit/Cancel Buttons -->
+                            <div class="col-12 d-flex justify-content-between">
+                                <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left"></i> Back to Pet
+                                </a>
+                                <div>
+                                    <button type="button" class="btn btn-danger me-2" data-bs-toggle="modal" data-bs-target="#deleteVaccinationModal">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-save"></i> Save Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Vaccination Modal -->
+<div class="modal fade" id="deleteVaccinationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Delete Vaccination Record</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this vaccination record for {{ pet.name }}?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i> This action cannot be undone.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{{ url_for('pets.vaccination_delete', vaccination_id=vaccination.id) }}" method="post">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Flatpickr Date Picker JS -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script>
+    let isCustomType = false;
+    let dateAdministeredPicker;
+    let expiryDatePicker;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize date pickers
+        dateAdministeredPicker = flatpickr('#date_administered', {
+            dateFormat: 'Y-m-d'
+        });
+        
+        expiryDatePicker = flatpickr('#expiry_date', {
+            dateFormat: 'Y-m-d'
+        });
+        
+        // Check if type is in the predefined list
+        const typeSelect = document.getElementById('type-select');
+        const vaccType = "{{ vaccination.type }}";
+        let typeInList = false;
+        
+        for (let i = 0; i < typeSelect.options.length; i++) {
+            if (typeSelect.options[i].value === vaccType) {
+                typeInList = true;
+                break;
+            }
+        }
+        
+        if (!typeInList && vaccType) {
+            toggleTypeInput(); // Switch to custom type input if needed
+        }
+    });
+    
+    function toggleTypeInput() {
+        const typeSelect = document.getElementById('type-select');
+        const typeInput = document.getElementById('type');
+        const toggleBtn = document.getElementById('toggle-type-btn');
+        
+        isCustomType = !isCustomType;
+        
+        if (isCustomType) {
+            typeSelect.style.display = 'none';
+            typeInput.style.display = 'block';
+            toggleBtn.textContent = 'Select';
+            typeInput.value = typeSelect.value;
+            typeInput.focus();
+        } else {
+            typeSelect.style.display = 'block';
+            typeInput.style.display = 'none';
+            toggleBtn.textContent = 'Custom';
+            typeInput.value = typeSelect.value;
+        }
+    }
+    
+    function handleTypeSelect() {
+        const typeSelect = document.getElementById('type-select');
+        const typeInput = document.getElementById('type');
+        
+        if (!isCustomType) {
+            typeInput.value = typeSelect.value;
+        }
+    }
+    
+    function calculateExpiry() {
+        const duration = document.getElementById('duration').value;
+        const dateAdministered = document.getElementById('date_administered').value;
+        
+        if (!dateAdministered || !duration || duration === 'custom') {
+            return;
+        }
+        
+        const adminDate = new Date(dateAdministered);
+        const expiryDate = new Date(adminDate);
+        expiryDate.setDate(adminDate.getDate() + parseInt(duration));
+        
+        document.getElementById('expiry_date').value = formatDate(expiryDate);
+        expiryDatePicker.setDate(expiryDate);
+    }
+    
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+</script>
+{% endblock %}

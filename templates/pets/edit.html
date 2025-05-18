@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit {{ pet.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('pets.pets_list') }}">Pets</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}">{{ pet.name }}</a></li>
+                    <li class="breadcrumb-item active">Edit</li>
+                </ol>
+            </nav>
+            
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h1 class="h3 mb-0">Edit {{ pet.name }}</h1>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{{ url_for('pets.pet_edit', pet_id=pet.id) }}" enctype="multipart/form-data">
+                        <div class="row">
+                            <!-- Left Column -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Basic Information</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Pet Name -->
+                                        <div class="mb-3">
+                                            <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="name" name="name" value="{{ pet.name }}" required>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <!-- Species -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="species" class="form-label">Species <span class="text-danger">*</span></label>
+                                                <select class="form-select" id="species" name="species" required>
+                                                    <option value="" disabled>Select species...</option>
+                                                    <option value="Dog" {% if pet.species == 'Dog' %}selected{% endif %}>Dog</option>
+                                                    <option value="Cat" {% if pet.species == 'Cat' %}selected{% endif %}>Cat</option>
+                                                    <option value="Bird" {% if pet.species == 'Bird' %}selected{% endif %}>Bird</option>
+                                                    <option value="Rabbit" {% if pet.species == 'Rabbit' %}selected{% endif %}>Rabbit</option>
+                                                    <option value="Hamster" {% if pet.species == 'Hamster' %}selected{% endif %}>Hamster</option>
+                                                    <option value="Guinea Pig" {% if pet.species == 'Guinea Pig' %}selected{% endif %}>Guinea Pig</option>
+                                                    <option value="Fish" {% if pet.species == 'Fish' %}selected{% endif %}>Fish</option>
+                                                    <option value="Reptile" {% if pet.species == 'Reptile' %}selected{% endif %}>Reptile</option>
+                                                    <option value="Horse" {% if pet.species == 'Horse' %}selected{% endif %}>Horse</option>
+                                                    <option value="Other" {% if pet.species and pet.species not in ['Dog', 'Cat', 'Bird', 'Rabbit', 'Hamster', 'Guinea Pig', 'Fish', 'Reptile', 'Horse'] %}selected{% endif %}>Other</option>
+                                                </select>
+                                            </div>
+                                            
+                                            <!-- Breed -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="breed" class="form-label">Breed</label>
+                                                <input type="text" class="form-control" id="breed" name="breed" value="{{ pet.breed or '' }}">
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <!-- Age -->
+                                            <div class="col-md-4 mb-3">
+                                                <label for="age" class="form-label">Age (years)</label>
+                                                <input type="number" class="form-control" id="age" name="age" min="0" max="100" value="{{ pet.age or '' }}">
+                                            </div>
+                                            
+                                            <!-- Weight -->
+                                            <div class="col-md-4 mb-3">
+                                                <label for="weight" class="form-label">Weight (kg)</label>
+                                                <input type="number" class="form-control" id="weight" name="weight" min="0" step="0.1" value="{{ pet.weight or '' }}">
+                                            </div>
+                                            
+                                            <!-- Color -->
+                                            <div class="col-md-4 mb-3">
+                                                <label for="color" class="form-label">Color</label>
+                                                <input type="text" class="form-control" id="color" name="color" value="{{ pet.color or '' }}">
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Spayed/Neutered -->
+                                        <div class="mb-3 form-check">
+                                            <input type="checkbox" class="form-check-input" id="is_spayed_neutered" name="is_spayed_neutered" {% if pet.is_spayed_neutered %}checked{% endif %}>
+                                            <label class="form-check-label" for="is_spayed_neutered">Spayed/Neutered</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Additional Information</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Microchip ID -->
+                                        <div class="mb-3">
+                                            <label for="microchip_id" class="form-label">Microchip ID</label>
+                                            <input type="text" class="form-control" id="microchip_id" name="microchip_id" value="{{ pet.microchip_id or '' }}">
+                                        </div>
+                                        
+                                        <!-- Special Needs -->
+                                        <div class="mb-3">
+                                            <label for="special_needs" class="form-label">Special Needs</label>
+                                            <textarea class="form-control" id="special_needs" name="special_needs" rows="2">{{ pet.special_needs or '' }}</textarea>
+                                            <div class="form-text">Any special medical conditions, dietary needs, or behavioral considerations.</div>
+                                        </div>
+                                        
+                                        <!-- Emergency Contact -->
+                                        <div class="mb-3">
+                                            <label for="emergency_contact" class="form-label">Emergency Contact</label>
+                                            <input type="text" class="form-control" id="emergency_contact" name="emergency_contact" value="{{ pet.emergency_contact or '' }}">
+                                            <div class="form-text">Name and phone number for emergency situations.</div>
+                                        </div>
+                                        
+                                        <!-- Notes -->
+                                        <div class="mb-3">
+                                            <label for="notes" class="form-label">Notes</label>
+                                            <textarea class="form-control" id="notes" name="notes" rows="3">{{ pet.notes or '' }}</textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Right Column -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Owner Information</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Owner Type -->
+                                        <div class="mb-3">
+                                            <label class="form-label">Owner Type</label>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="owner_type" id="ownerClient" value="client" {% if owner_type == 'client' %}checked{% endif %}>
+                                                <label class="form-check-label" for="ownerClient">
+                                                    Client
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="owner_type" id="ownerBusiness" value="business" {% if owner_type == 'business' %}checked{% endif %}>
+                                                <label class="form-check-label" for="ownerBusiness">
+                                                    Business
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="owner_type" id="ownerNone" value="none" {% if owner_type == 'none' %}checked{% endif %}>
+                                                <label class="form-check-label" for="ownerNone">
+                                                    No Owner (Unassigned)
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Client Selection -->
+                                        <div class="mb-3" id="clientSelection" {% if owner_type != 'client' %}style="display: none;"{% endif %}>
+                                            <label for="client_id" class="form-label">Client</label>
+                                            <select class="form-select" id="client_id" name="client_id">
+                                                <option value="">Select client...</option>
+                                                {% for client in clients %}
+                                                <option value="{{ client.id }}" {% if pet.client_id == client.id %}selected{% endif %}>
+                                                    {{ client.last_name }}, {{ client.first_name }}
+                                                </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Business Selection -->
+                                        <div class="mb-3" id="businessSelection" {% if owner_type != 'business' %}style="display: none;"{% endif %}>
+                                            <label for="business_id" class="form-label">Business</label>
+                                            <select class="form-select" id="business_id" name="business_id">
+                                                <option value="">Select business...</option>
+                                                {% for business in businesses %}
+                                                <option value="{{ business.id }}" {% if pet.business_id == business.id %}selected{% endif %}>
+                                                    {{ business.name }}
+                                                </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Photo</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label for="photo" class="form-label">Update Photo</label>
+                                            <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+                                            <div class="form-text">Leave empty to keep current photo. Recommended: Square image for best results.</div>
+                                        </div>
+                                        
+                                        <div class="text-center mt-4">
+                                            {% if pet.photo_url %}
+                                            <div id="currentPhoto" class="rounded-circle mx-auto d-flex align-items-center justify-content-center" style="width: 150px; height: 150px; overflow: hidden;">
+                                                <img src="{{ pet.photo_url }}" alt="{{ pet.name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                            </div>
+                                            <div class="text-muted mt-2">Current photo</div>
+                                            {% else %}
+                                            <div id="photoPlaceholder" class="rounded-circle mx-auto d-flex align-items-center justify-content-center bg-light" style="width: 150px; height: 150px;">
+                                                <i class="fas fa-paw fa-3x text-muted"></i>
+                                            </div>
+                                            <div class="text-muted mt-2">No current photo</div>
+                                            {% endif %}
+                                            
+                                            <div id="photoPreview" class="rounded-circle mx-auto d-flex align-items-center justify-content-center bg-light mt-4" style="width: 150px; height: 150px; overflow: hidden; display: none;">
+                                                <img id="previewImage" src="#" alt="Preview" style="width: 100%; height: 100%; object-fit: cover;">
+                                            </div>
+                                            <div id="previewLabel" class="text-muted mt-2" style="display: none;">New photo preview</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h5 class="card-title mb-0">Light System Treatment</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label for="light_system_notes" class="form-label">Add Treatment Notes</label>
+                                            <textarea class="form-control" id="light_system_notes" name="light_system_notes" rows="3" placeholder="Enter notes about today's light system treatment..."></textarea>
+                                            <div class="form-text">These notes will be added to the treatment history with a timestamp.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Submit Buttons -->
+                                <div class="d-flex justify-content-between">
+                                    <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Handle owner type selection
+        const ownerClientRadio = document.getElementById('ownerClient');
+        const ownerBusinessRadio = document.getElementById('ownerBusiness');
+        const ownerNoneRadio = document.getElementById('ownerNone');
+        const clientSelection = document.getElementById('clientSelection');
+        const businessSelection = document.getElementById('businessSelection');
+        
+        function updateOwnerSelections() {
+            if (ownerClientRadio.checked) {
+                clientSelection.style.display = 'block';
+                businessSelection.style.display = 'none';
+            } else if (ownerBusinessRadio.checked) {
+                clientSelection.style.display = 'none';
+                businessSelection.style.display = 'block';
+            } else {
+                clientSelection.style.display = 'none';
+                businessSelection.style.display = 'none';
+            }
+        }
+        
+        ownerClientRadio.addEventListener('change', updateOwnerSelections);
+        ownerBusinessRadio.addEventListener('change', updateOwnerSelections);
+        ownerNoneRadio.addEventListener('change', updateOwnerSelections);
+        
+        // Initial state
+        updateOwnerSelections();
+        
+        // Photo preview
+        const photoInput = document.getElementById('photo');
+        const photoPreview = document.getElementById('photoPreview');
+        const previewImage = document.getElementById('previewImage');
+        const previewLabel = document.getElementById('previewLabel');
+        
+        photoInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                var reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    photoPreview.style.display = 'block';
+                    previewLabel.style.display = 'block';
+                }
+                
+                reader.readAsDataURL(this.files[0]);
+            } else {
+                photoPreview.style.display = 'none';
+                previewLabel.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}

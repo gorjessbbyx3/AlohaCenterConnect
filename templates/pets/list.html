@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}Pets & Animals{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h2">Pets & Animals</h1>
+                <a href="{{ url_for('pets.pet_new') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> New Pet
+                </a>
+            </div>
+            
+            <!-- Statistics Cards -->
+            <div class="row mb-4">
+                <div class="col-md-2">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center">
+                            <h2 class="display-4">{{ stats.total }}</h2>
+                            <p class="mb-0">Total Pets</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center">
+                            <h2 class="display-4">{{ stats.client }}</h2>
+                            <p class="mb-0">Client Pets</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center">
+                            <h2 class="display-4">{{ stats.business }}</h2>
+                            <p class="mb-0">Business Pets</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card text-white bg-success h-100">
+                        <div class="card-body text-center">
+                            <h2 class="display-4">{{ stats.up_to_date }}</h2>
+                            <p class="mb-0">Up-to-Date</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card text-white bg-danger h-100">
+                        <div class="card-body text-center">
+                            <h2 class="display-4">{{ stats.expired }}</h2>
+                            <p class="mb-0">Expired</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card text-white bg-secondary h-100">
+                        <div class="card-body text-center">
+                            <h2 class="display-4">{{ stats.unknown }}</h2>
+                            <p class="mb-0">Unknown</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Filters -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0">Filters</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" action="{{ url_for('pets.pets_list') }}" class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="search">Search</label>
+                                <input type="text" class="form-control" id="search" name="search" value="{{ search }}" placeholder="Search by name, species, breed...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="owner_type">Owner Type</label>
+                                <select name="owner_type" id="owner_type" class="form-select">
+                                    <option value="all" {% if owner_type == 'all' %}selected{% endif %}>All</option>
+                                    <option value="client" {% if owner_type == 'client' %}selected{% endif %}>Client</option>
+                                    <option value="business" {% if owner_type == 'business' %}selected{% endif %}>Business</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="vaccination_status">Vaccination Status</label>
+                                <select name="vaccination_status" id="vaccination_status" class="form-select">
+                                    <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+                                    <option value="up-to-date" {% if status == 'up-to-date' %}selected{% endif %}>Up-to-Date</option>
+                                    <option value="expired" {% if status == 'expired' %}selected{% endif %}>Expired</option>
+                                    <option value="unknown" {% if status == 'unknown' %}selected{% endif %}>Unknown</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary">Apply Filters</button>
+                            <a href="{{ url_for('pets.pets_list') }}" class="btn btn-outline-secondary ms-2">Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Pets List -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">{{ pets|length }} Pets</h5>
+                </div>
+                {% if pets %}
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 60px;"></th>
+                                    <th>Name</th>
+                                    <th>Species / Breed</th>
+                                    <th>Owner</th>
+                                    <th>Vaccination Status</th>
+                                    <th>Light System</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pet in pets %}
+                                <tr>
+                                    <td>
+                                        {% if pet.photo_url %}
+                                            <img src="{{ pet.photo_url }}" class="rounded-circle" width="50" height="50" style="object-fit: cover;">
+                                        {% else %}
+                                            <span class="avatar rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                                <i class="fas fa-paw"></i>
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="fw-bold text-decoration-none">
+                                            {{ pet.name }}
+                                        </a>
+                                        <br>
+                                        <small class="text-muted">
+                                            {% if pet.age %}{{ pet.age }} years{% endif %}
+                                            {% if pet.color %}
+                                                {% if pet.age %}&bullet;{% endif %} {{ pet.color }}
+                                            {% endif %}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        {{ pet.species }}
+                                        {% if pet.breed %}<br><small>{{ pet.breed }}</small>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if pet.client %}
+                                            <span class="badge bg-info">Client</span>
+                                            <a href="{{ url_for('client_detail', client_id=pet.client.id) }}" class="text-decoration-none">
+                                                {{ pet.client.first_name }} {{ pet.client.last_name }}
+                                            </a>
+                                        {% elif pet.business %}
+                                            <span class="badge bg-purple">Business</span>
+                                            <a href="{{ url_for('business_detail', business_id=pet.business.id) }}" class="text-decoration-none">
+                                                {{ pet.business.name }}
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted">No owner assigned</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if pet.vaccination_status == 'up-to-date' %}
+                                            <span class="badge bg-success">Up-to-Date</span>
+                                            <br>
+                                            <small>Until {{ pet.vaccination_expiry.strftime('%b %d, %Y') }}</small>
+                                        {% elif pet.vaccination_status == 'expired' %}
+                                            <span class="badge bg-danger">Expired</span>
+                                            <br>
+                                            <small>Since {{ pet.vaccination_expiry.strftime('%b %d, %Y') }}</small>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Unknown</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if pet.last_treatment_date %}
+                                            <span class="badge bg-info">Light System</span>
+                                            <br>
+                                            <small>Last: {{ pet.last_treatment_date.strftime('%b %d, %Y') }}</small>
+                                        {% else %}
+                                            <span class="text-muted">No treatments</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{{ url_for('pets.pet_edit', pet_id=pet.id) }}" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{{ url_for('pets.vaccination_new', pet_id=pet.id) }}" class="btn btn-sm btn-outline-success">
+                                                <i class="fas fa-syringe"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <div class="card-body text-center py-5">
+                    <div class="text-muted">
+                        <i class="fas fa-paw fa-4x mb-3"></i>
+                        <h5>No pets found matching your filters</h5>
+                        <p>Try changing your search criteria or add a new pet.</p>
+                        <a href="{{ url_for('pets.pet_new') }}" class="btn btn-primary mt-3">
+                            <i class="fas fa-plus"></i> Add New Pet
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Auto-submit form when select values change
+        document.getElementById('owner_type').addEventListener('change', function() {
+            this.form.submit();
+        });
+        
+        document.getElementById('vaccination_status').addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+</script>
+{% endblock %}
