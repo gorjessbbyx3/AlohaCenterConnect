@@ -1,0 +1,900 @@
+{% extends "base.html" %}
+
+{% block title %}Calendly Service Sync - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .sync-card {
+        border-radius: 10px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+        margin-bottom: 25px;
+        border: 1px solid #e9ecef;
+        overflow: hidden;
+    }
+    
+    .sync-header {
+        padding: 15px 20px;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    
+    .sync-title {
+        margin: 0;
+        font-size: 1.2rem;
+        color: #4a5568;
+        font-weight: 600;
+    }
+    
+    .sync-content {
+        padding: 20px;
+        background-color: white;
+    }
+    
+    .sync-footer {
+        padding: 15px 20px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+        text-align: right;
+    }
+    
+    .service-sync-list {
+        margin-top: 20px;
+    }
+    
+    .event-type-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+        background-color: white;
+    }
+    
+    .event-type-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+    
+    .event-type-header {
+        padding: 12px 15px;
+        background-color: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .event-type-name {
+        font-weight: 600;
+        color: #2d3748;
+        margin: 0;
+        font-size: 1rem;
+    }
+    
+    .event-type-body {
+        padding: 15px;
+    }
+    
+    .event-type-details {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .event-detail {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: #4a5568;
+    }
+    
+    .event-type-footer {
+        padding: 12px 15px;
+        border-top: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .service-match {
+        background-color: #9ae6b4;
+        color: #22543d;
+        padding: 3px 10px;
+        border-radius: 15px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    
+    .no-service-match {
+        background-color: #fed7d7;
+        color: #822727;
+        padding: 3px 10px;
+        border-radius: 15px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    
+    .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.85rem;
+        padding: 3px 10px;
+        border-radius: 15px;
+    }
+    
+    .status-synced {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    
+    .status-pending {
+        background-color: #fff3cd;
+        color: #856404;
+    }
+    
+    .status-error {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    
+    .sync-log {
+        height: 300px;
+        overflow-y: auto;
+        background-color: #2d3748;
+        color: #e2e8f0;
+        font-family: monospace;
+        padding: 15px;
+        border-radius: 5px;
+        margin-top: 15px;
+    }
+    
+    .log-entry {
+        margin-bottom: 5px;
+        line-height: 1.4;
+    }
+    
+    .log-time {
+        color: #a0aec0;
+        margin-right: 8px;
+    }
+    
+    .log-info {
+        color: #90cdf4;
+    }
+    
+    .log-success {
+        color: #9ae6b4;
+    }
+    
+    .log-error {
+        color: #feb2b2;
+    }
+    
+    .sync-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .stat-card {
+        background-color: white;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #4a5568;
+        margin-bottom: 5px;
+    }
+    
+    .stat-label {
+        font-size: 0.85rem;
+        color: #718096;
+    }
+    
+    .progress-container {
+        width: 100%;
+        height: 10px;
+        background-color: #e2e8f0;
+        border-radius: 5px;
+        margin-top: 15px;
+        overflow: hidden;
+    }
+    
+    .progress-bar {
+        height: 100%;
+        background-color: #4299e1;
+        width: 0;
+        transition: width 0.5s ease;
+    }
+    
+    .sync-direction-selector {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    
+    .direction-option {
+        flex: 1;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .direction-option:hover {
+        background-color: #f7fafc;
+    }
+    
+    .direction-option.selected {
+        border-color: #4299e1;
+        background-color: #ebf8ff;
+    }
+    
+    .direction-option i {
+        font-size: 1.5rem;
+        margin-bottom: 10px;
+        color: #4a5568;
+    }
+    
+    .direction-option.selected i {
+        color: #3182ce;
+    }
+    
+    .direction-label {
+        font-weight: 600;
+    }
+    
+    .direction-description {
+        font-size: 0.85rem;
+        color: #718096;
+        margin-top: 5px;
+    }
+    
+    .help-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background-color: #ebf8ff;
+        color: #3182ce;
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .help-badge:hover {
+        background-color: #bee3f8;
+    }
+    
+    .help-tooltip {
+        position: relative;
+        display: inline-block;
+    }
+    
+    .help-tooltip .tooltip-text {
+        visibility: hidden;
+        width: 300px;
+        background-color: #2d3748;
+        color: white;
+        text-align: left;
+        border-radius: 5px;
+        padding: 10px;
+        position: absolute;
+        z-index: 1;
+        bottom: 125%;
+        left: 50%;
+        transform: translateX(-50%);
+        opacity: 0;
+        transition: opacity 0.3s;
+        font-size: 0.85rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .help-tooltip .tooltip-text::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        margin-left: -5px;
+        border-width: 5px;
+        border-style: solid;
+        border-color: #2d3748 transparent transparent transparent;
+    }
+    
+    .help-tooltip:hover .tooltip-text {
+        visibility: visible;
+        opacity: 1;
+    }
+    
+    .sync-info-alert {
+        border: 1px solid #bee3f8;
+        border-radius: 8px;
+        padding: 15px;
+        background-color: #ebf8ff;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .alert-icon {
+        font-size: 1.5rem;
+        color: #3182ce;
+    }
+    
+    .alert-content h5 {
+        color: #2b6cb0;
+        margin: 0 0 5px 0;
+        font-weight: 600;
+    }
+    
+    .alert-content p {
+        color: #4a5568;
+        margin: 0;
+    }
+    
+    /* Add to existing styles */
+    .create-mapping-section {
+        margin-top: 20px;
+    }
+
+    .mapping-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+    .mapping-table th, .mapping-table td {
+        padding: 12px 15px;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .mapping-table th {
+        background-color: #f8fafc;
+        color: #4a5568;
+        font-weight: 600;
+    }
+
+    .mapping-table tr:hover {
+        background-color: #f7fafc;
+    }
+
+    .mapping-table .form-select, .mapping-table .form-control {
+        min-width: 180px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Calendly Service Sync</h1>
+        <div class="d-flex align-items-center gap-2">
+            <span class="help-tooltip">
+                <div class="help-badge">
+                    <i class="fas fa-lightbulb"></i> <span>How it works</span>
+                </div>
+                <span class="tooltip-text">
+                    This page allows you to sync services between Aloha Light Center and Calendly. 
+                    You can push services to Calendly, pull event types from Calendly, or perform a two-way sync.
+                    The system will match services based on name and duration.
+                </span>
+            </span>
+            <a href="{{ url_for('services') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-1"></i> Back to Services
+            </a>
+        </div>
+    </div>
+    
+    <div class="sync-info-alert">
+        <div class="alert-icon">
+            <i class="fas fa-info-circle"></i>
+        </div>
+        <div class="alert-content">
+            <h5>Calendly Connection Status</h5>
+            {% if calendly_connected %}
+            <p>Connected to Calendly account: <strong>{{ calendly_user_info.name }}</strong></p>
+            {% else %}
+            <p>Not connected to Calendly. Please check your API token and user URI in the environment variables.</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% if calendly_connected %}
+    <div class="sync-card">
+        <div class="sync-header">
+            <h2 class="sync-title">Service Synchronization</h2>
+            <span class="status-indicator {% if last_sync %}status-synced{% else %}status-pending{% endif %}">
+                {% if last_sync %}
+                <i class="fas fa-sync-alt"></i> Last Synced: {{ last_sync.strftime('%b %d, %Y %I:%M %p') }}
+                {% else %}
+                <i class="fas fa-clock"></i> Never Synced
+                {% endif %}
+            </span>
+        </div>
+        <div class="sync-content">
+            <div class="sync-stats">
+                <div class="stat-card">
+                    <div class="stat-value">{{ local_services_count }}</div>
+                    <div class="stat-label">Local Services</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ calendly_event_types_count }}</div>
+                    <div class="stat-label">Calendly Event Types</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ synced_services_count }}</div>
+                    <div class="stat-label">Synced Services</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ sync_pending_count }}</div>
+                    <div class="stat-label">Pending Sync</div>
+                </div>
+            </div>
+            
+            <form id="sync-form" action="{{ url_for('perform_calendly_sync') }}" method="POST">
+                <h4>Sync Direction</h4>
+                <div class="sync-direction-selector">
+                    <div class="direction-option selected" data-direction="two_way">
+                        <i class="fas fa-exchange-alt"></i>
+                        <div class="direction-label">Two-Way Sync</div>
+                        <div class="direction-description">Sync services in both directions</div>
+                    </div>
+                    <div class="direction-option" data-direction="to_calendly">
+                        <i class="fas fa-arrow-right"></i>
+                        <div class="direction-label">Push to Calendly</div>
+                        <div class="direction-description">Send services to Calendly</div>
+                    </div>
+                    <div class="direction-option" data-direction="from_calendly">
+                        <i class="fas fa-arrow-left"></i>
+                        <div class="direction-label">Pull from Calendly</div>
+                        <div class="direction-description">Import from Calendly</div>
+                    </div>
+                </div>
+                <input type="hidden" name="sync_direction" id="sync-direction-input" value="two_way">
+                
+                <h4>Services to Sync</h4>
+                <p class="text-muted">Select which services you want to synchronize with Calendly.</p>
+                
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th width="40">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="select-all-services">
+                                    </div>
+                                </th>
+                                <th>Service Name</th>
+                                <th>Duration</th>
+                                <th>Price</th>
+                                <th>Calendly Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for service in services %}
+                            <tr>
+                                <td>
+                                    <div class="form-check">
+                                        <input class="form-check-input service-checkbox" type="checkbox" name="service_ids[]" value="{{ service.id }}" {% if service.calendly_synced %}checked{% endif %}>
+                                    </div>
+                                </td>
+                                <td>{{ service.name }}</td>
+                                <td>{{ service.duration }} min</td>
+                                <td>${{ service.price }}</td>
+                                <td>
+                                    {% if service.calendly_synced %}
+                                    <span class="badge bg-success"><i class="fas fa-sync-alt"></i> Synced</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Not synced</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="d-flex gap-2 mt-4 justify-content-end">
+                    <button type="submit" name="action" value="verify" class="btn btn-outline-primary">
+                        <i class="fas fa-check-circle me-1"></i> Verify Connection
+                    </button>
+                    <button type="submit" name="action" value="sync" class="btn btn-primary">
+                        <i class="fas fa-sync-alt me-1"></i> Start Sync
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="sync-card">
+        <div class="sync-header">
+            <h2 class="sync-title">Calendly Event Types</h2>
+            <button id="refresh-event-types" class="btn btn-sm btn-outline-primary">
+                <i class="fas fa-refresh me-1"></i> Refresh
+            </button>
+        </div>
+        <div class="sync-content">
+            {% if calendly_event_types %}
+            <div class="row">
+                {% for event_type in calendly_event_types %}
+                <div class="col-md-6 mb-3">
+                    <div class="event-type-card">
+                        <div class="event-type-header">
+                            <h4 class="event-type-name">{{ event_type.name }}</h4>
+                            {% if event_type.matched_service %}
+                            <span class="service-match">
+                                <i class="fas fa-link"></i> Matched
+                            </span>
+                            {% else %}
+                            <span class="no-service-match">
+                                <i class="fas fa-unlink"></i> No Match
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div class="event-type-body">
+                            <div class="event-type-details">
+                                <div class="event-detail">
+                                    <i class="fas fa-clock"></i> {{ event_type.duration }} min
+                                </div>
+                                <div class="event-detail">
+                                    <i class="fas fa-calendar-check"></i> Active
+                                </div>
+                                <div class="event-detail">
+                                    <i class="fas fa-link"></i> {{ event_type.scheduling_url }}
+                                </div>
+                            </div>
+                            {% if event_type.matched_service %}
+                            <div class="alert alert-success py-2">
+                                <small>Matched with: <strong>{{ event_type.matched_service.name }}</strong></small>
+                            </div>
+                            {% else %}
+                            <div class="alert alert-warning py-2">
+                                <small>No matching service found. You can create a manual mapping below.</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="event-type-footer">
+                            <div>
+                                <a href="{{ event_type.scheduling_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-external-link-alt me-1"></i> View
+                                </a>
+                            </div>
+                            {% if not event_type.matched_service %}
+                            <button class="btn btn-sm btn-success create-service-btn" data-event-type-id="{{ event_type.uri }}" data-event-type-name="{{ event_type.name }}" data-event-type-duration="{{ event_type.duration }}">
+                                <i class="fas fa-plus me-1"></i> Create Service
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i> No event types found in your Calendly account.
+            </div>
+            {% endif %}
+            
+            <div class="create-mapping-section">
+                <h4>Create Manual Mappings</h4>
+                <p class="text-muted">If the system couldn't automatically match services, you can create mappings manually.</p>
+                
+                <form id="mapping-form" action="{{ url_for('create_calendly_mapping') }}" method="POST">
+                    <table class="mapping-table">
+                        <thead>
+                            <tr>
+                                <th>Calendly Event Type</th>
+                                <th>Local Service</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="mapping-rows">
+                            <tr>
+                                <td>
+                                    <select name="event_type_uris[]" class="form-select">
+                                        <option value="">Select Event Type</option>
+                                        {% for event_type in calendly_event_types %}
+                                        {% if not event_type.matched_service %}
+                                        <option value="{{ event_type.uri }}">{{ event_type.name }} ({{ event_type.duration }} min)</option>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <select name="service_ids[]" class="form-select">
+                                        <option value="">Select Service</option>
+                                        {% for service in services %}
+                                        {% if not service.calendly_synced %}
+                                        <option value="{{ service.id }}">{{ service.name }} ({{ service.duration }} min)</option>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-danger remove-mapping" disabled>
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3">
+                                    <button type="button" id="add-mapping-row" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-plus me-1"></i> Add Mapping
+                                    </button>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="submit" class="btn btn-primary">Save Mappings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="sync-card">
+        <div class="sync-header">
+            <h2 class="sync-title">Sync Log</h2>
+            <button id="clear-log" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-trash me-1"></i> Clear Log
+            </button>
+        </div>
+        <div class="sync-content">
+            <div class="sync-log" id="sync-log">
+                {% if sync_logs %}
+                {% for log in sync_logs %}
+                <div class="log-entry">
+                    <span class="log-time">{{ log.timestamp.strftime('%H:%M:%S') }}</span>
+                    <span class="log-{{ log.level }}">{{ log.message }}</span>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="log-entry">
+                    <span class="log-time">{{ now.strftime('%H:%M:%S') }}</span>
+                    <span class="log-info">Sync log initialized. No sync operations performed yet.</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-danger">
+        <h4 class="alert-heading">Calendly Connection Error</h4>
+        <p>Unable to connect to Calendly. Please check your API token and user URI in the environment variables.</p>
+        <hr>
+        <p class="mb-0">
+            <strong>Troubleshooting:</strong>
+            <ul>
+                <li>Make sure CALENDLY_API_TOKEN is set with a valid Personal Access Token</li>
+                <li>Make sure CALENDLY_USER_URI is set with your Calendly user URI</li>
+                <li>Check that your Calendly account has API access enabled</li>
+            </ul>
+        </p>
+    </div>
+    {% endif %}
+    
+    <!-- Create Service Modal -->
+    <div class="modal fade" id="createServiceModal" tabindex="-1" aria-labelledby="createServiceModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="create-service-form" action="{{ url_for('create_service_from_calendly') }}" method="POST">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="createServiceModalLabel">Create Service from Calendly</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="event_type_uri" id="event-type-uri">
+                        
+                        <div class="form-group mb-3">
+                            <label for="newServiceName">Service Name</label>
+                            <input type="text" class="form-control" id="newServiceName" name="name" required>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label for="newServiceDuration">Duration (minutes)</label>
+                            <input type="number" class="form-control" id="newServiceDuration" name="duration" min="15" step="15" required>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label for="newServicePrice">Price ($)</label>
+                            <input type="number" class="form-control" id="newServicePrice" name="price" min="0" step="0.01" value="0" required>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label for="newServiceCategory">Category</label>
+                            <select class="form-control" id="newServiceCategory" name="category_id" required>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label for="newServiceDescription">Description</label>
+                            <textarea class="form-control" id="newServiceDescription" name="description" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Service</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Direction selector
+        const directionOptions = document.querySelectorAll('.direction-option');
+        const directionInput = document.getElementById('sync-direction-input');
+        
+        directionOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                // Remove selected class from all options
+                directionOptions.forEach(opt => opt.classList.remove('selected'));
+                
+                // Add selected class to clicked option
+                this.classList.add('selected');
+                
+                // Update hidden input value
+                directionInput.value = this.getAttribute('data-direction');
+            });
+        });
+        
+        // Select all services checkbox
+        const selectAllCheckbox = document.getElementById('select-all-services');
+        const serviceCheckboxes = document.querySelectorAll('.service-checkbox');
+        
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', function() {
+                serviceCheckboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                });
+            });
+        }
+        
+        // Check if all checkboxes are checked
+        function updateSelectAllCheckbox() {
+            if (selectAllCheckbox) {
+                const allChecked = Array.from(serviceCheckboxes).every(checkbox => checkbox.checked);
+                selectAllCheckbox.checked = allChecked;
+            }
+        }
+        
+        serviceCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updateSelectAllCheckbox);
+        });
+        
+        // Initialize "Create Service" modal
+        const createServiceBtns = document.querySelectorAll('.create-service-btn');
+        const eventTypeUriInput = document.getElementById('event-type-uri');
+        const newServiceNameInput = document.getElementById('newServiceName');
+        const newServiceDurationInput = document.getElementById('newServiceDuration');
+        
+        createServiceBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const eventTypeId = this.getAttribute('data-event-type-id');
+                const eventTypeName = this.getAttribute('data-event-type-name');
+                const eventTypeDuration = this.getAttribute('data-event-type-duration');
+                
+                // Set values in modal
+                eventTypeUriInput.value = eventTypeId;
+                newServiceNameInput.value = eventTypeName;
+                newServiceDurationInput.value = eventTypeDuration;
+                
+                // Show modal
+                const modal = new bootstrap.Modal(document.getElementById('createServiceModal'));
+                modal.show();
+            });
+        });
+        
+        // Add mapping row button
+        const addMappingRowBtn = document.getElementById('add-mapping-row');
+        const mappingRows = document.getElementById('mapping-rows');
+        
+        if (addMappingRowBtn) {
+            addMappingRowBtn.addEventListener('click', function() {
+                const newRow = document.createElement('tr');
+                newRow.innerHTML = `
+                    <td>
+                        <select name="event_type_uris[]" class="form-select">
+                            <option value="">Select Event Type</option>
+                            {% for event_type in calendly_event_types %}
+                            {% if not event_type.matched_service %}
+                            <option value="{{ event_type.uri }}">{{ event_type.name }} ({{ event_type.duration }} min)</option>
+                            {% endif %}
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <select name="service_ids[]" class="form-select">
+                            <option value="">Select Service</option>
+                            {% for service in services %}
+                            {% if not service.calendly_synced %}
+                            <option value="{{ service.id }}">{{ service.name }} ({{ service.duration }} min)</option>
+                            {% endif %}
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-mapping">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </td>
+                `;
+                
+                mappingRows.appendChild(newRow);
+                
+                // Add event listener to the new remove button
+                const removeBtn = newRow.querySelector('.remove-mapping');
+                removeBtn.addEventListener('click', function() {
+                    mappingRows.removeChild(newRow);
+                });
+            });
+        }
+        
+        // Initialize existing remove mapping buttons
+        document.querySelectorAll('.remove-mapping').forEach(btn => {
+            if (!btn.disabled) {
+                btn.addEventListener('click', function() {
+                    const row = this.closest('tr');
+                    mappingRows.removeChild(row);
+                });
+            }
+        });
+        
+        // Refresh event types button
+        const refreshBtn = document.getElementById('refresh-event-types');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', function() {
+                window.location.href = "{{ url_for('calendly_refresh_event_types') }}";
+            });
+        }
+        
+        // Clear log button
+        const clearLogBtn = document.getElementById('clear-log');
+        const syncLog = document.getElementById('sync-log');
+        
+        if (clearLogBtn && syncLog) {
+            clearLogBtn.addEventListener('click', function() {
+                syncLog.innerHTML = `
+                    <div class="log-entry">
+                        <span class="log-time">${new Date().toTimeString().split(' ')[0]}</span>
+                        <span class="log-info">Log cleared.</span>
+                    </div>
+                `;
+                
+                // Send AJAX request to clear log on server
+                fetch("{{ url_for('clear_calendly_sync_log') }}", {
+                    method: 'POST'
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

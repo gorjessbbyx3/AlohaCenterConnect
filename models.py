@@ -346,3 +346,11 @@ class Notification(db.Model):
     related_id = db.Column(db.Integer)  # ID of related entity (appointment, client, etc.)
     is_read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+# Calendly sync log for tracking synchronization activities
+class CalendlySyncLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    level = db.Column(db.String(20), nullable=False)  # info, success, error, warning
+    message = db.Column(db.Text, nullable=False)
+    details = db.Column(db.Text)  # Additional JSON details if needed
