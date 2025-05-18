@@ -715,7 +715,7 @@ def dashboard():
     }
     
     return render_template(
-        'dashboard.html',
+        'dashboard_new.html',
         upcoming_appointments=upcoming_appointments,
         room_status=room_status,
         timedelta=timedelta,
@@ -730,7 +730,7 @@ def dashboard():
         services=services,
         packages=packages,
         featured_campaigns=featured_campaigns,
-        active_campaigns=active_campaigns,
+        active_campaigns=active_campaigns, 
         recent_donations=recent_donations,
         fundraising_stats=fundraising_stats,
         current_date=current_date,
