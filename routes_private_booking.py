@@ -24,8 +24,11 @@ def view_private_bookings():
     """
     View private room bookings (for couples or individuals with pets)
     """
-    # Get all private rooms (capacity <= 2)
+    # Get only active private rooms (capacity <= 2)
     private_rooms = Room.query.filter(Room.capacity <= 2, Room.is_active == True).all()
+    
+    # Log the available rooms for debugging
+    app.logger.debug(f"Found {len(private_rooms)} active private rooms")
     
     # Add availability information
     for room in private_rooms:
