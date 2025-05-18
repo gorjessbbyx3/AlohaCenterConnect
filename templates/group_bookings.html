@@ -65,6 +65,99 @@
         font-size: 12px;
         display: inline-block;
     }
+    
+    /* Help Bubble Styles */
+    .help-bubble {
+        position: relative;
+        display: inline-block;
+        cursor: pointer;
+        margin-left: 5px;
+        width: 20px;
+        height: 20px;
+        background-color: #9c27b0;
+        color: white;
+        border-radius: 50%;
+        text-align: center;
+        line-height: 20px;
+        font-size: 12px;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .help-bubble:hover {
+        transform: scale(1.1);
+        background-color: #7b1fa2;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    
+    .help-content {
+        display: none;
+        position: absolute;
+        background-color: white;
+        width: 300px;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        z-index: 100;
+        top: 30px;
+        left: -140px;
+        color: #333;
+        text-align: left;
+        line-height: 1.5;
+        font-size: 14px;
+        border-left: 4px solid #9c27b0;
+        animation: fadeIn 0.3s ease-in-out;
+    }
+    
+    @keyframes fadeIn {
+        0% { opacity: 0; transform: translateY(-10px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    
+    .help-bubble.active .help-content {
+        display: block;
+    }
+    
+    .help-content:after {
+        content: '';
+        position: absolute;
+        top: -7px;
+        left: 145px;
+        width: 14px;
+        height: 14px;
+        background-color: white;
+        transform: rotate(45deg);
+        box-shadow: -2px -2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .help-content h5 {
+        margin-top: 0;
+        color: #9c27b0;
+        font-size: 16px;
+        margin-bottom: 8px;
+    }
+    
+    .help-content p {
+        margin-bottom: 0;
+    }
+    
+    .help-content .feature-list {
+        padding-left: 20px;
+        margin-top: 8px;
+        margin-bottom: 0;
+    }
+    
+    .help-content .feature-list li {
+        margin-bottom: 3px;
+    }
+    
+    .onboarding-highlight {
+        position: relative;
+        box-shadow: 0 0 0 4px rgba(156, 39, 176, 0.3);
+        border-radius: 5px;
+        z-index: 10;
+        transition: all 0.3s ease;
+    }
 </style>
 {% endblock %}
 
@@ -83,6 +176,19 @@
                 <div class="card-header bg-purple text-white">
                     <h4 class="card-title mb-0">
                         <i class="fas fa-users me-2"></i> Group Room Bookings
+                        <span class="help-bubble" id="group-room-help-bubble">?
+                            <div class="help-content">
+                                <h5><i class="fas fa-users me-1"></i> Group Room Bookings</h5>
+                                <p>Group room bookings are designed for:</p>
+                                <ul class="feature-list">
+                                    <li>Sharing a room with others (up to 6 people)</li>
+                                    <li>Each person can have their own schedule</li>
+                                    <li>Perfect for meditation sessions or workshops</li>
+                                    <li>Book only the number of seats you need</li>
+                                </ul>
+                                <p class="mt-2"><strong>Note:</strong> People don't need to know each other!</p>
+                            </div>
+                        </span>
                     </h4>
                 </div>
                 <div class="card-body">
@@ -151,6 +257,17 @@
                     
                     <div class="capacity-indicator">
                         <span class="me-2">Seats:</span>
+                        <span class="help-bubble" id="seat-booking-help-bubble">?
+                            <div class="help-content">
+                                <h5><i class="fas fa-chair me-1"></i> Understanding Seat Availability</h5>
+                                <p>The colored circles show seat availability:</p>
+                                <ul class="feature-list">
+                                    <li><span style="color: #4dabf7;"><i class="fas fa-circle me-1"></i></span> <strong>Blue circles</strong>: Already booked seats</li>
+                                    <li><span style="color: #82c91e;"><i class="fas fa-circle me-1"></i></span> <strong>Green circles</strong>: Available seats you can book</li>
+                                </ul>
+                                <p class="mt-2">Click <strong>"Book a Seat"</strong> to reserve an available seat!</p>
+                            </div>
+                        </span>
                         {% for i in range(1, booking.room_capacity + 1) %}
                             {% if i in booking.assigned_seats %}
                                 <div class="seat seat-booked" data-bs-toggle="tooltip" title="Seat #{{ i }} (Booked)">
@@ -272,6 +389,60 @@
         // Initialize tooltips
         const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
         const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+        
+        // Help bubble toggling
+        const helpBubbles = document.querySelectorAll('.help-bubble');
+        
+        helpBubbles.forEach(bubble => {
+            bubble.addEventListener('click', function(e) {
+                e.stopPropagation();
+                
+                // Close all other active bubbles
+                helpBubbles.forEach(otherBubble => {
+                    if (otherBubble !== bubble) {
+                        otherBubble.classList.remove('active');
+                    }
+                });
+                
+                // Toggle this bubble
+                this.classList.toggle('active');
+            });
+        });
+        
+        // Close bubbles when clicking elsewhere
+        document.addEventListener('click', function() {
+            helpBubbles.forEach(bubble => {
+                bubble.classList.remove('active');
+            });
+        });
+        
+        // Show initial help bubble with a slight delay
+        setTimeout(() => {
+            const initialHelpBubble = document.getElementById('group-room-help-bubble');
+            if (initialHelpBubble) {
+                initialHelpBubble.classList.add('active');
+                
+                setTimeout(() => {
+                    initialHelpBubble.classList.remove('active');
+                }, 5000);
+            }
+        }, 1000);
+        
+        // Add help bubbles for seat booking
+        const bookButtons = document.querySelectorAll('.btn-book-seat');
+        if (bookButtons.length > 0) {
+            const firstBookButton = bookButtons[0];
+            firstBookButton.addEventListener('mouseenter', function() {
+                const seatHelpBubble = document.getElementById('seat-booking-help-bubble');
+                if (seatHelpBubble) {
+                    seatHelpBubble.classList.add('active');
+                    
+                    setTimeout(() => {
+                        seatHelpBubble.classList.remove('active');
+                    }, 4000);
+                }
+            });
+        }
     });
 </script>
 {% endblock %}
