@@ -853,7 +853,7 @@
     <div class="modal fade" id="editPackageModal-{{ package.id }}" tabindex="-1" aria-labelledby="editPackageModalLabel-{{ package.id }}" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
-                <form id="editPackageForm-{{ package.id }}" action="{{ url_for('update_package', package_id=package.id) }}" method="POST">
+                <form id="editPackageForm-{{ package.id }}" action="{{ url_for('services') }}" method="POST">
                     <div class="modal-header">
                         <h5 class="modal-title" id="editPackageModalLabel-{{ package.id }}">Edit Package</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
