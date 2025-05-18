@@ -514,15 +514,12 @@ def dashboard():
         'campaign_count': campaign_count
     }
     
-    # Get current time for template
-    now = datetime.now()
-    
     return render_template(
         'dashboard.html',
         upcoming_appointments=upcoming_appointments,
         room_status=room_status,
         timedelta=timedelta,
-        now=now,
+        now=datetime.now(),
         notifications=notifications,
         active_grants=active_grants,
         pending_grants=pending_grants,
@@ -556,13 +553,118 @@ def dashboard():
         pending_funding=pending_funding,
         completed_funding=completed_funding,
         spent_amount=spent_amount,
-        # Fundraising variables
-        featured_campaigns=featured_campaigns,
-        active_campaigns=active_campaigns,
-        recent_donations=recent_donations,
-        fundraising_stats=fundraising_stats,
-        now=datetime.now()
+        # Fundraising variables are already included above
     )
+
+# Fundraising routes
+@app.route('/fundraising')
+@login_required
+def fundraising():
+    """
+    Render the fundraising management page
+    """
+    # Get all campaigns
+    campaigns = FundraisingCampaign.query.order_by(FundraisingCampaign.end_date).all()
+    
+    # Get recent donations
+    donations = FundraisingDonation.query.order_by(
+        FundraisingDonation.created_at.desc()
+    ).all()
+    
+    # Calculate fundraising stats
+    total_raised = db.session.query(func.sum(FundraisingCampaign.current_amount)).scalar() or 0
+    total_goal = db.session.query(func.sum(FundraisingCampaign.target_amount)).scalar() or 0
+    
+    return render_template(
+        'fundraising.html',
+        campaigns=campaigns,
+        donations=donations,
+        total_raised=total_raised,
+        total_goal=total_goal,
+        now=datetime.now(),
+        timedelta=timedelta
+    )
+
+@app.route('/create-campaign', methods=['POST'])
+@login_required
+def create_campaign():
+    """Create a new fundraising campaign"""
+    name = request.form.get('name')
+    description = request.form.get('description')
+    target_amount = float(request.form.get('target_amount', 0))
+    end_date = request.form.get('end_date')
+    
+    if end_date:
+        end_date = datetime.strptime(end_date, '%Y-%m-%d')
+    
+    campaign = FundraisingCampaign(
+        name=name,
+        description=description,
+        target_amount=target_amount,
+        current_amount=0,
+        is_active=True,
+        end_date=end_date
+    )
+    
+    db.session.add(campaign)
+    db.session.commit()
+    
+    flash(f'Fundraising campaign "{name}" created successfully!', 'success')
+    return redirect(url_for('fundraising'))
+
+@app.route('/create-manual-donation', methods=['POST'])
+@login_required
+def create_manual_donation():
+    """Record a manual donation"""
+    campaign_id = request.form.get('campaign_id')
+    donor_name = request.form.get('donor_name')
+    donor_email = request.form.get('donor_email')
+    amount = float(request.form.get('amount', 0))
+    is_anonymous = 'is_anonymous' in request.form
+    message = request.form.get('message')
+    
+    donation = FundraisingDonation(
+        campaign_id=campaign_id if campaign_id else None,
+        donor_name=donor_name,
+        donor_email=donor_email,
+        amount=amount,
+        is_anonymous=is_anonymous,
+        message=message
+    )
+    
+    db.session.add(donation)
+    
+    # Update campaign amount if associated with a campaign
+    if campaign_id:
+        campaign = FundraisingCampaign.query.get(campaign_id)
+        if campaign:
+            campaign.current_amount += amount
+    
+    db.session.commit()
+    
+    flash(f'Donation of ${amount:.2f} recorded successfully!', 'success')
+    return redirect(url_for('fundraising'))
+
+@app.route('/api/fundraising/toggle-status', methods=['POST'])
+@login_required
+def toggle_campaign_status():
+    """Toggle campaign active status"""
+    data = request.json
+    campaign_id = data.get('campaign_id')
+    is_active = data.get('is_active')
+    
+    campaign = FundraisingCampaign.query.get(campaign_id)
+    if not campaign:
+        return jsonify({'success': False, 'message': 'Campaign not found'})
+    
+    campaign.is_active = is_active
+    db.session.commit()
+    
+    status = "activated" if is_active else "paused"
+    return jsonify({
+        'success': True, 
+        'message': f'Campaign {status} successfully'
+    })
 
 # Appointment routes
 @app.route('/new-appointment')
