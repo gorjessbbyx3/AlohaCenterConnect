@@ -627,8 +627,26 @@ def create_appointment():
         
         client_id = data.get('client_id')
         room_id = data.get('room_id')
-        start_time = parser.parse(data.get('start_time'))
-        end_time = parser.parse(data.get('end_time'))
+        
+        # Safely parse dates with error handling
+        start_time = None
+        end_time = None
+        if data.get('start_time'):
+            try:
+                start_time = parser.parse(data.get('start_time'))
+            except Exception as e:
+                return jsonify({'error': f'Invalid start time format: {str(e)}'}), 400
+                
+        if data.get('end_time'):
+            try:
+                end_time = parser.parse(data.get('end_time')) 
+            except Exception as e:
+                return jsonify({'error': f'Invalid end time format: {str(e)}'}), 400
+                
+        # Validate that we have both required times
+        if not start_time or not end_time:
+            return jsonify({'error': 'Start time and end time are required'}), 400
+            
         service_ids = data.get('service_ids', [])
         notes = data.get('notes', '')
         add_blocks = data.get('add_blocks', True)  # Default to True if not specified
@@ -1540,8 +1558,15 @@ def create_grant():
             return redirect(url_for('grants'))
             
         amount = float(amount_str)
-        start_date = parser.parse(request.form.get('start_date')).date()
-        end_date = parser.parse(request.form.get('end_date')).date()
+        start_date = parser.parse(request.form.get('start_date')) if request.form.get('start_date') else None
+        end_date = parser.parse(request.form.get('end_date')) if request.form.get('end_date') else None
+        
+        # Convert datetime objects to date objects if they're not None
+        if start_date:
+            start_date = start_date.date()
+        if end_date:
+            end_date = end_date.date()
+            
         status = request.form.get('status')
         
         grant = Grant(
@@ -1627,7 +1652,11 @@ def add_grant_accomplishment(grant_id):
         grant = Grant.query.get_or_404(grant_id)
         
         description = request.form.get('description')
-        date_achieved = parser.parse(request.form.get('date_achieved')).date()
+        date_achieved = None
+        if request.form.get('date_achieved'):
+            date_achieved = parser.parse(request.form.get('date_achieved'))
+            if date_achieved:
+                date_achieved = date_achieved.date()
         notes = request.form.get('notes')
         
         accomplishment = GrantAccomplishment(
@@ -1655,7 +1684,13 @@ def add_grant_testimonial(grant_id):
         
         client_id = request.form.get('client_id')
         testimonial = request.form.get('testimonial')
-        testimonial_date = parser.parse(request.form.get('testimonial_date')).date()
+        
+        testimonial_date = None
+        if request.form.get('testimonial_date'):
+            date_obj = parser.parse(request.form.get('testimonial_date'))
+            if date_obj:
+                testimonial_date = date_obj.date()
+                
         is_anonymous = 'is_anonymous' in request.form
         
         testimonial_entry = GrantTestimonial(
