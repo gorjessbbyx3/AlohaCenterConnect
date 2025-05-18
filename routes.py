@@ -1575,9 +1575,29 @@ def create_grant():
             flash('Invalid amount value', 'error')
             return redirect(url_for('grants'))
             
-        amount = float(amount_str)
-        start_date = parser.parse(request.form.get('start_date')) if request.form.get('start_date') else None
-        end_date = parser.parse(request.form.get('end_date')) if request.form.get('end_date') else None
+        try:
+            amount = float(amount_str)
+        except ValueError:
+            flash('Invalid amount format. Please enter a valid number.', 'error')
+            return redirect(url_for('grants'))
+            
+        # Handle start date with error handling
+        start_date = None
+        if request.form.get('start_date'):
+            try:
+                start_date = parser.parse(request.form.get('start_date'))
+            except Exception as e:
+                flash(f'Invalid start date format: {str(e)}. Using current date instead.', 'warning')
+                start_date = datetime.now()
+                
+        # Handle end date with error handling
+        end_date = None
+        if request.form.get('end_date'):
+            try:
+                end_date = parser.parse(request.form.get('end_date'))
+            except Exception as e:
+                flash(f'Invalid end date format: {str(e)}. Using one year from now instead.', 'warning')
+                end_date = datetime.now() + timedelta(days=365)
         
         # Convert datetime objects to date objects if they're not None
         if start_date:
@@ -1672,7 +1692,11 @@ def add_grant_accomplishment(grant_id):
         description = request.form.get('description')
         date_achieved = None
         if request.form.get('date_achieved'):
-            date_achieved = parser.parse(request.form.get('date_achieved'))
+            try:
+                date_achieved = parser.parse(request.form.get('date_achieved'))
+            except Exception as e:
+                flash(f'Invalid date format: {str(e)}. Using current date instead.', 'warning')
+                date_achieved = datetime.now()
             if date_achieved:
                 date_achieved = date_achieved.date()
         notes = request.form.get('notes')
@@ -1705,9 +1729,13 @@ def add_grant_testimonial(grant_id):
         
         testimonial_date = None
         if request.form.get('testimonial_date'):
-            date_obj = parser.parse(request.form.get('testimonial_date'))
-            if date_obj:
-                testimonial_date = date_obj.date()
+            try:
+                date_obj = parser.parse(request.form.get('testimonial_date'))
+                if date_obj:
+                    testimonial_date = date_obj.date()
+            except Exception as e:
+                flash(f'Invalid testimonial date format: {str(e)}. Using current date instead.', 'warning')
+                testimonial_date = datetime.now().date()
                 
         is_anonymous = 'is_anonymous' in request.form
         
