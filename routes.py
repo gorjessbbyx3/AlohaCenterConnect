@@ -1624,49 +1624,84 @@ def giftcards():
 @login_required
 def create_giftcard():
     try:
+        # Validate initial value
         value_str = request.form.get('initial_value', '')
-        
+        if not value_str:
+            flash('Gift card amount is required', 'error')
+            return redirect(url_for('giftcards'))
+            
         # Check for NaN before conversion
         if value_str.lower() == 'nan':
             flash('Invalid amount value', 'error')
             return redirect(url_for('giftcards'))
             
-        # Additional validation
+        # Additional validation for the amount
         try:
             initial_value = float(value_str)
-            # After conversion, check if the result is a valid number
+            
+            # Ensure amount is a valid number
             if math.isnan(initial_value):
                 flash('Invalid amount value', 'error')
+                return redirect(url_for('giftcards'))
+                
+            # Ensure amount is positive
+            if initial_value <= 0:
+                flash('Gift card amount must be greater than zero', 'error') 
+                return redirect(url_for('giftcards'))
+                
+            # Set a reasonable upper limit
+            if initial_value > 5000:
+                flash('Gift card amount exceeds maximum allowed value ($5,000)', 'error')
                 return redirect(url_for('giftcards'))
         except ValueError:
             flash('Invalid amount format', 'error')
             return redirect(url_for('giftcards'))
+            
+        # Get other form data
         is_digital = 'is_digital' in request.form
-        recipient_name = request.form.get('recipient_name')
-        recipient_email = request.form.get('recipient_email')
-        purchased_by = request.form.get('purchased_by')
+        recipient_name = request.form.get('recipient_name', '')
+        recipient_email = request.form.get('recipient_email', '')
+        purchased_by = request.form.get('purchased_by', '')
+        
+        # Validate recipient if it's a digital gift card
+        if is_digital:
+            if not recipient_email:
+                flash('Recipient email is required for digital gift cards', 'error')
+                return redirect(url_for('giftcards'))
+                
+            # Basic email validation
+            if not '@' in recipient_email or not '.' in recipient_email:
+                flash('Please enter a valid email address for the recipient', 'error')
+                return redirect(url_for('giftcards'))
         
         # Generate a unique code
         code = generate_gift_card_code()
         
+        # Verify code is unique
+        existing_card = GiftCard.query.filter_by(code=code).first()
+        if existing_card:
+            # Very unlikely, but try again with a new code if it happens
+            code = generate_gift_card_code()
+            
         # Calculate expiry date (1 year from now)
         expiry_date = datetime.now() + timedelta(days=365)
         
+        # Create the gift card
         gift_card = GiftCard(
             code=code,
             initial_value=initial_value,
             current_balance=initial_value,
             is_digital=is_digital,
-            recipient_name=recipient_name,
-            recipient_email=recipient_email,
-            purchased_by=purchased_by,
+            recipient_name=recipient_name.strip() if recipient_name else None,
+            recipient_email=recipient_email.strip() if recipient_email else None,
+            purchased_by=purchased_by.strip() if purchased_by else None,
             expiry_date=expiry_date
         )
         
         db.session.add(gift_card)
         db.session.commit()
         
-        flash('Gift card created successfully', 'success')
+        flash(f'Gift card created successfully with code: {code}', 'success')
         return redirect(url_for('giftcards'))
     except Exception as e:
         db.session.rollback()
@@ -1677,30 +1712,71 @@ def create_giftcard():
 @login_required
 def check_giftcard():
     try:
+        # Validate code input
         code = request.form.get('code')
         
+        if not code or not code.strip():
+            return jsonify({
+                'success': False, 
+                'error': 'Gift card code is required'
+            })
+            
+        # Clean up the code (remove spaces, convert to uppercase)
+        code = code.strip().upper()
+        
+        # Find the gift card
         gift_card = GiftCard.query.filter_by(code=code).first()
         
         if not gift_card:
-            return jsonify({'success': False, 'error': 'Gift card not found'})
+            return jsonify({
+                'success': False, 
+                'error': 'Gift card not found. Please verify the code and try again.'
+            })
         
+        # Check if the gift card is active
         if not gift_card.is_active:
-            return jsonify({'success': False, 'error': 'Gift card is inactive'})
+            return jsonify({
+                'success': False, 
+                'error': 'This gift card is inactive. Please contact customer service for assistance.'
+            })
         
+        # Check if the gift card has expired
         if gift_card.expiry_date and gift_card.expiry_date < datetime.now():
-            return jsonify({'success': False, 'error': 'Gift card has expired'})
+            days_expired = (datetime.now() - gift_card.expiry_date).days
+            return jsonify({
+                'success': False, 
+                'error': f'This gift card expired {days_expired} days ago on {gift_card.expiry_date.strftime("%B %d, %Y")}.'
+            })
+            
+        # Check if the gift card has a balance
+        if gift_card.current_balance <= 0:
+            return jsonify({
+                'success': False, 
+                'error': 'This gift card has a zero balance.'
+            })
         
+        # Format the currency for display
+        formatted_balance = "${:.2f}".format(gift_card.current_balance)
+        expiry_formatted = gift_card.expiry_date.strftime("%B %d, %Y") if gift_card.expiry_date else None
+        
+        # Return the gift card details
         return jsonify({
             'success': True,
             'gift_card': {
                 'id': gift_card.id,
                 'code': gift_card.code,
                 'balance': gift_card.current_balance,
-                'expiry_date': gift_card.expiry_date.isoformat() if gift_card.expiry_date else None
+                'balance_formatted': formatted_balance,
+                'expiry_date': gift_card.expiry_date.isoformat() if gift_card.expiry_date else None,
+                'expiry_date_formatted': expiry_formatted,
+                'recipient_name': gift_card.recipient_name
             }
         })
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({
+            'success': False, 
+            'error': f'An error occurred while checking the gift card: {str(e)}'
+        }), 500
 
 # Grant routes
 @app.route('/grants')

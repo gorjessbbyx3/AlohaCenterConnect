@@ -293,7 +293,7 @@ function initializeStickyNote() {
         }, 1000);
         
         // Send to server
-        fetch('/api/save-note', {
+        fetch('/save-note', {  // Fixed endpoint URL
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -302,7 +302,15 @@ function initializeStickyNote() {
                 content: noteContent
             })
         })
-        .then(response => response.json())
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json().catch(() => {
+                // If the response isn't JSON, return a simple object
+                return { success: true };
+            });
+        })
         .then(data => {
             console.log('Note saved successfully:', data);
         })
