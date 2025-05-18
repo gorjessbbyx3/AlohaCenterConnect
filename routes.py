@@ -575,12 +575,16 @@ def appointments():
             'display': day_date.strftime('%a, %b %d')
         })
     
+    # Get staff members for filter dropdown
+    staff_members = User.query.filter(User.role.in_(['practitioner', 'admin'])).all()
+    
     return render_template(
         'appointments.html',
         appointments=appointments,
         rooms=rooms,
         clients=clients,
         services=services,
+        staff_members=staff_members,
         start_date=start_date.isoformat(),
         end_date=end_date.isoformat(),
         start_date_obj=start_date,

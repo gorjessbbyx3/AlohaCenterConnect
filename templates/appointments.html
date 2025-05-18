@@ -372,7 +372,8 @@
                         
                         <!-- Appointments for this day -->
                         {% for appointment in appointments %}
-                            {% if appointment.start_time.date() == current_date.date() %}
+                            {% set appointment_date = appointment.start_time.strftime('%Y-%m-%d') %}
+                            {% if appointment_date == day.date %}
                                 {% set start_minutes = appointment.start_time.hour * 60 + appointment.start_time.minute %}
                                 {% set end_minutes = appointment.end_time.hour * 60 + appointment.end_time.minute %}
                                 {% set duration_minutes = end_minutes - start_minutes %}
