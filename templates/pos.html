@@ -988,6 +988,72 @@
     </div>
 </div>
 
+<!-- Tip Modal -->
+<div class="modal fade" id="tip-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Gratuity</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-3">Add a tip to your payment to show your appreciation for our services.</p>
+                
+                <div class="tip-options mb-4">
+                    <h6 class="mb-2">Percentage Options:</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary tip-percent-btn" data-percent="15">15%</button>
+                        <button class="btn btn-outline-primary tip-percent-btn" data-percent="18">18%</button>
+                        <button class="btn btn-outline-primary tip-percent-btn" data-percent="20">20%</button>
+                        <button class="btn btn-outline-primary tip-percent-btn" data-percent="25">25%</button>
+                    </div>
+                </div>
+                
+                <div class="fixed-amount-options mb-4">
+                    <h6 class="mb-2">Suggested Amounts:</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-success tip-fixed-btn" data-amount="5">$5</button>
+                        <button class="btn btn-outline-success tip-fixed-btn" data-amount="10">$10</button>
+                        <button class="btn btn-outline-success tip-fixed-btn" data-amount="15">$15</button>
+                        <button class="btn btn-outline-success tip-fixed-btn" data-amount="20">$20</button>
+                    </div>
+                </div>
+                
+                <div class="custom-tip-option">
+                    <h6 class="mb-2">Custom Amount:</h6>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" id="custom-tip-amount" min="0" step="0.01" placeholder="Enter custom amount">
+                    </div>
+                </div>
+                
+                <div class="tip-summary mt-4 p-3 bg-light rounded">
+                    <div class="d-flex justify-content-between">
+                        <span>Subtotal:</span>
+                        <span id="tip-modal-subtotal">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Tip Amount:</span>
+                        <span id="tip-modal-amount">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between fw-bold mt-2">
+                        <span>New Total:</span>
+                        <span id="tip-modal-total">$0.00</span>
+                    </div>
+                </div>
+                
+                <div class="nonprofit-message mt-3 small">
+                    <p class="mb-0">Your gratuity directly supports our practitioners and helps us continue to provide high quality services to our community.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="apply-tip-btn">Apply Tip</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- New Client Modal -->
 <div class="modal fade" id="new-client-modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
