@@ -62,13 +62,204 @@ class Client(db.Model):
 # Pet model for client's pets information
 class Pet(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
+    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=True)
+    business_id = db.Column(db.Integer, db.ForeignKey('business.id'), nullable=True)
     name = db.Column(db.String(64), nullable=False)
     species = db.Column(db.String(64))
     breed = db.Column(db.String(64))
     age = db.Column(db.Integer)
+    weight = db.Column(db.Float)  # Weight in pounds
+    color = db.Column(db.String(64))
+    microchip_id = db.Column(db.String(64))
+    is_spayed_neutered = db.Column(db.Boolean, default=False)
+    light_system_history = db.Column(db.Text)  # Notes about light system treatments
+    last_treatment_date = db.Column(db.DateTime)
+    vaccination_status = db.Column(db.String(20), default='unknown')  # up-to-date, expired, unknown
+    vaccination_expiry = db.Column(db.DateTime)
+    special_needs = db.Column(db.Text)
+    emergency_contact = db.Column(db.String(100))
+    photo_url = db.Column(db.String(255))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    notes = db.Column(db.Text)
+    
+    # Relationships
+    vaccinations = db.relationship('PetVaccination', backref='pet', lazy=True, cascade='all, delete-orphan')
+    appointments = db.relationship('Appointment', backref='pet', lazy=True)
+    
+    def __repr__(self):
+        return f'<Pet {self.name}>'
+
+# Pet Vaccination Records
+class PetVaccination(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    pet_id = db.Column(db.Integer, db.ForeignKey('pet.id'), nullable=False)
+    type = db.Column(db.String(64), nullable=False)  # rabies, distemper, etc.
+    date_administered = db.Column(db.DateTime, nullable=False)
+    expiry_date = db.Column(db.DateTime, nullable=False)
+    administered_by = db.Column(db.String(100))  # Vet/clinic name
+    certificate_number = db.Column(db.String(64))
     notes = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<PetVaccination {self.type} for Pet {self.pet_id}>'
+        
+    def is_valid(self):
+        """Check if the vaccination is still valid."""
+        return self.expiry_date > datetime.utcnow()
+        
+# Business model for storing business clients (for service animals, therapy animals, etc.)
+class Business(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    contact_person = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    phone = db.Column(db.String(20))
+    address = db.Column(db.String(200))
+    city = db.Column(db.String(64))
+    state = db.Column(db.String(20))
+    zip_code = db.Column(db.String(20))
+    business_type = db.Column(db.String(64))  # e.g., Therapy Center, Shelter, etc.
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    pets = db.relationship('Pet', backref='business', lazy=True)
+    appointments = db.relationship('Appointment', backref='business', lazy=True)
+    
+    def __repr__(self):
+        return f'<Business {self.name}>'
+
+# Donor model for storing donor information
+class Donor(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    first_name = db.Column(db.String(64), nullable=False)
+    last_name = db.Column(db.String(64), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    phone = db.Column(db.String(20))
+    address = db.Column(db.String(200))
+    city = db.Column(db.String(64))
+    state = db.Column(db.String(20))
+    zip_code = db.Column(db.String(20))
+    is_business = db.Column(db.Boolean, default=False)
+    business_name = db.Column(db.String(100))
+    donor_type = db.Column(db.String(50))  # individual, corporate, foundation, etc.
+    tax_id = db.Column(db.String(50))  # For tax-exempt purposes
+    preferred_contact_method = db.Column(db.String(20))  # email, phone, mail
+    communication_preferences = db.Column(db.Text)  # JSON string of preferences
+    notes = db.Column(db.Text)
+    total_donations = db.Column(db.Float, default=0.0)
+    first_donation_date = db.Column(db.DateTime)
+    last_donation_date = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    donations = db.relationship('Donation', backref='donor', lazy=True, cascade='all, delete-orphan')
+    
+    def __repr__(self):
+        return f'<Donor {self.first_name} {self.last_name}>'
+    
+    def update_donation_totals(self):
+        """Update the donor's donation totals and dates."""
+        donations = Donation.query.filter_by(donor_id=self.id).all()
+        
+        self.total_donations = sum(d.amount for d in donations if d.status == 'completed')
+        
+        if donations:
+            # Get first donation date
+            first_donation = min(donations, key=lambda d: d.donation_date)
+            self.first_donation_date = first_donation.donation_date
+            
+            # Get last donation date
+            last_donation = max(donations, key=lambda d: d.donation_date)
+            self.last_donation_date = last_donation.donation_date
+
+# Donation model for tracking donations
+class Donation(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    donor_id = db.Column(db.Integer, db.ForeignKey('donor.id'), nullable=False)
+    campaign_id = db.Column(db.Integer, db.ForeignKey('fundraising_campaign.id'), nullable=True)
+    amount = db.Column(db.Float, nullable=False)
+    donation_date = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    payment_method = db.Column(db.String(50))  # credit_card, check, cash, etc.
+    transaction_id = db.Column(db.String(100))  # For payment processor reference
+    status = db.Column(db.String(20), default='pending')  # pending, completed, refunded, etc.
+    is_recurring = db.Column(db.Boolean, default=False)
+    recurring_schedule = db.Column(db.String(20))  # monthly, quarterly, annually
+    is_anonymous = db.Column(db.Boolean, default=False)  # Whether donor wants to remain anonymous
+    donation_type = db.Column(db.String(20))  # monetary, in-kind, service
+    restricted_purpose = db.Column(db.Text)  # If donation is for a specific purpose
+    matching_company = db.Column(db.String(100))  # For matching gifts
+    thank_you_sent = db.Column(db.Boolean, default=False)
+    tax_receipt_sent = db.Column(db.Boolean, default=False)
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<Donation ${self.amount} from Donor {self.donor_id}>'
+
+# Event model for managing events and integrating with appointments
+class Event(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text)
+    start_datetime = db.Column(db.DateTime, nullable=False)
+    end_datetime = db.Column(db.DateTime, nullable=False)
+    location = db.Column(db.String(100))
+    room_id = db.Column(db.Integer, db.ForeignKey('room.id'), nullable=True)
+    max_participants = db.Column(db.Integer)
+    current_participants = db.Column(db.Integer, default=0)
+    event_type = db.Column(db.String(50))  # workshop, class, fundraiser, etc.
+    registration_required = db.Column(db.Boolean, default=True)
+    registration_deadline = db.Column(db.DateTime)
+    price = db.Column(db.Float, default=0.0)
+    is_public = db.Column(db.Boolean, default=True)
+    event_status = db.Column(db.String(20), default='scheduled')  # scheduled, canceled, completed
+    featured_image = db.Column(db.String(255))
+    organizer_name = db.Column(db.String(100))
+    organizer_contact = db.Column(db.String(100))
+    calendly_event_type_id = db.Column(db.String(100))  # For Calendly integration
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    registrations = db.relationship('EventRegistration', backref='event', lazy=True, cascade='all, delete-orphan')
+    
+    def __repr__(self):
+        return f'<Event {self.title}>'
+    
+    def get_availability(self):
+        """Return available spots in the event."""
+        if not self.max_participants:
+            return None  # Unlimited
+        return max(0, self.max_participants - self.current_participants)
+    
+    def is_fully_booked(self):
+        """Check if the event is fully booked."""
+        if not self.max_participants:
+            return False  # Unlimited capacity
+        return self.current_participants >= self.max_participants
+
+# Event Registration model
+class EventRegistration(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=False)
+    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=True)
+    business_id = db.Column(db.Integer, db.ForeignKey('business.id'), nullable=True)
+    attendee_name = db.Column(db.String(100))
+    attendee_email = db.Column(db.String(120))
+    attendee_phone = db.Column(db.String(20))
+    registration_date = db.Column(db.DateTime, default=datetime.utcnow)
+    status = db.Column(db.String(20), default='registered')  # registered, canceled, attended
+    payment_status = db.Column(db.String(20), default='pending')  # pending, paid, refunded
+    payment_amount = db.Column(db.Float)
+    transaction_id = db.Column(db.String(100))
+    special_requests = db.Column(db.Text)
+    number_of_guests = db.Column(db.Integer, default=1)
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<EventRegistration {self.id} for Event {self.event_id}>'
 
 # Service category model
 class ServiceCategory(db.Model):
@@ -135,12 +326,16 @@ class Room(db.Model):
 # Appointment model for scheduling
 class Appointment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
+    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=True)
+    business_id = db.Column(db.Integer, db.ForeignKey('business.id'), nullable=True)
+    pet_id = db.Column(db.Integer, db.ForeignKey('pet.id'), nullable=True)  # For pet-specific appointments
     room_id = db.Column(db.Integer, db.ForeignKey('room.id'))
     staff_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    event_id = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=True)  # For event-related appointments
     start_time = db.Column(db.DateTime, nullable=False)
     end_time = db.Column(db.DateTime, nullable=False)
     status = db.Column(db.String(20), default='scheduled')  # scheduled, checked-in, completed, cancelled
+    appointment_type = db.Column(db.String(30), default='standard')  # standard, pet, event, light_system
     notes = db.Column(db.Text)
     calendly_event_id = db.Column(db.String(128))
     reminder_sent = db.Column(db.Boolean, default=False)  # Track if reminder email was sent
@@ -152,6 +347,24 @@ class Appointment(db.Model):
     
     # Relationships
     appointment_services = db.relationship('AppointmentService', backref='appointment', lazy=True, cascade='all, delete-orphan')
+    
+    def __repr__(self):
+        return f'<Appointment {self.id} ({self.status})>'
+    
+    @property
+    def is_pet_appointment(self):
+        """Check if this is an appointment for a pet."""
+        return self.pet_id is not None
+    
+    @property
+    def is_event_appointment(self):
+        """Check if this is related to an event."""
+        return self.event_id is not None
+        
+    @property
+    def is_light_system_treatment(self):
+        """Check if this is a light system treatment."""
+        return self.appointment_type == 'light_system'
 
 # AppointmentService junction table for services in an appointment
 class AppointmentService(db.Model):
