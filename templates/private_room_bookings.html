@@ -94,6 +94,18 @@
                 <div class="card-header bg-purple text-white">
                     <h4 class="card-title mb-0">
                         <i class="fas fa-user-friends me-2"></i> Private Room Bookings
+                        <span class="help-bubble" id="private-room-help-bubble">?
+                            <div class="help-content">
+                                <h5><i class="fas fa-info-circle me-1"></i> Private Room Bookings</h5>
+                                <p>Private room bookings are designed for:</p>
+                                <ul class="feature-list">
+                                    <li>Couples who want to schedule together</li>
+                                    <li>Individuals who want to bring their pet</li>
+                                    <li>Anyone wanting a more intimate setting</li>
+                                </ul>
+                                <p class="mt-2"><strong>Everyone starts and finishes at the same time!</strong></p>
+                            </div>
+                        </span>
                     </h4>
                 </div>
                 <div class="card-body">
@@ -476,7 +488,21 @@
                                 <!-- Person companion section -->
                                 <div id="person-companion-section">
                                     <div class="mb-3">
-                                        <label for="companion_client_id" class="form-label">Select Existing Client (Optional)</label>
+                                        <label for="companion_client_id" class="form-label">
+                                            Select Existing Client (Optional)
+                                            <span class="help-bubble" id="person-companion-help-bubble">?
+                                                <div class="help-content">
+                                                    <h5><i class="fas fa-user-friends me-1"></i> Adding a Person Companion</h5>
+                                                    <p>When adding another person to your booking:</p>
+                                                    <ul class="feature-list">
+                                                        <li>Select from your existing clients</li>
+                                                        <li>Both people will share the same room</li>
+                                                        <li>Both can receive different services</li>
+                                                        <li>Both will start and end at the same time</li>
+                                                    </ul>
+                                                </div>
+                                            </span>
+                                        </label>
                                         <select class="form-select" id="companion_client_id" name="companion_client_id">
                                             <option value="">Select a client</option>
                                             {% for client in clients %}
@@ -490,7 +516,22 @@
                                 <!-- Pet companion section -->
                                 <div id="pet-companion-section" style="display: none;">
                                     <div class="mb-3">
-                                        <label for="pet_type" class="form-label">Pet Type</label>
+                                        <label for="pet_type" class="form-label">
+                                            Pet Type
+                                            <span class="help-bubble" id="pet-companion-help-bubble">?
+                                                <div class="help-content">
+                                                    <h5><i class="fas fa-paw me-1"></i> Bringing Your Pet</h5>
+                                                    <p>When bringing a pet to your session:</p>
+                                                    <ul class="feature-list">
+                                                        <li>Your pet must stay with you for the entire session</li>
+                                                        <li>Only well-behaved therapy animals are allowed</li>
+                                                        <li>Please ensure your pet is clean and groomed</li>
+                                                        <li>Bring any supplies your pet may need</li>
+                                                    </ul>
+                                                    <p class="mt-2"><strong>Note:</strong> Emotional support animals are welcome!</p>
+                                                </div>
+                                            </span>
+                                        </label>
                                         <select class="form-select" id="pet_type" name="pet_type">
                                             <option value="dog">Dog</option>
                                             <option value="cat">Cat</option>
@@ -552,6 +593,103 @@
 </div>
 {% endblock %}
 
+{% block additional_css %}
+{{ super() }}
+<style>
+    .help-bubble {
+        position: relative;
+        display: inline-block;
+        cursor: pointer;
+        margin-left: 5px;
+        width: 20px;
+        height: 20px;
+        background-color: #9c27b0;
+        color: white;
+        border-radius: 50%;
+        text-align: center;
+        line-height: 20px;
+        font-size: 12px;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .help-bubble:hover {
+        transform: scale(1.1);
+        background-color: #7b1fa2;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    
+    .help-content {
+        display: none;
+        position: absolute;
+        background-color: white;
+        width: 300px;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        z-index: 100;
+        top: 30px;
+        left: -140px;
+        color: #333;
+        text-align: left;
+        line-height: 1.5;
+        font-size: 14px;
+        border-left: 4px solid #9c27b0;
+        animation: fadeIn 0.3s ease-in-out;
+    }
+    
+    @keyframes fadeIn {
+        0% { opacity: 0; transform: translateY(-10px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    
+    .help-bubble.active .help-content {
+        display: block;
+    }
+    
+    .help-content:after {
+        content: '';
+        position: absolute;
+        top: -7px;
+        left: 145px;
+        width: 14px;
+        height: 14px;
+        background-color: white;
+        transform: rotate(45deg);
+        box-shadow: -2px -2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .help-content h5 {
+        margin-top: 0;
+        color: #9c27b0;
+        font-size: 16px;
+        margin-bottom: 8px;
+    }
+    
+    .help-content p {
+        margin-bottom: 0;
+    }
+    
+    .help-content .feature-list {
+        padding-left: 20px;
+        margin-top: 8px;
+        margin-bottom: 0;
+    }
+    
+    .help-content .feature-list li {
+        margin-bottom: 3px;
+    }
+    
+    .onboarding-highlight {
+        position: relative;
+        box-shadow: 0 0 0 4px rgba(156, 39, 176, 0.3);
+        border-radius: 5px;
+        z-index: 10;
+        transition: all 0.3s ease;
+    }
+</style>
+{% endblock %}
+
 {% block additional_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -566,6 +704,22 @@
         if (hasCompanionCheckbox && companionSection) {
             hasCompanionCheckbox.addEventListener('change', function() {
                 companionSection.style.display = this.checked ? 'block' : 'none';
+                
+                // Show help bubble after checking the box
+                if (this.checked) {
+                    setTimeout(() => {
+                        const companionHelpBubble = document.getElementById('companion-help-bubble');
+                        if (companionHelpBubble) {
+                            companionHelpBubble.classList.add('active');
+                            companionSection.classList.add('onboarding-highlight');
+                            
+                            setTimeout(() => {
+                                companionHelpBubble.classList.remove('active');
+                                companionSection.classList.remove('onboarding-highlight');
+                            }, 5000);
+                        }
+                    }, 500);
+                }
             });
         }
         
@@ -579,9 +733,37 @@
                 if (this.value === 'person') {
                     personCompanionSection.style.display = 'block';
                     petCompanionSection.style.display = 'none';
+                    
+                    // Show person companion help
+                    setTimeout(() => {
+                        const personCompanionHelpBubble = document.getElementById('person-companion-help-bubble');
+                        if (personCompanionHelpBubble) {
+                            personCompanionHelpBubble.classList.add('active');
+                            personCompanionSection.classList.add('onboarding-highlight');
+                            
+                            setTimeout(() => {
+                                personCompanionHelpBubble.classList.remove('active');
+                                personCompanionSection.classList.remove('onboarding-highlight');
+                            }, 5000);
+                        }
+                    }, 300);
                 } else {
                     personCompanionSection.style.display = 'none';
                     petCompanionSection.style.display = 'block';
+                    
+                    // Show pet companion help
+                    setTimeout(() => {
+                        const petCompanionHelpBubble = document.getElementById('pet-companion-help-bubble');
+                        if (petCompanionHelpBubble) {
+                            petCompanionHelpBubble.classList.add('active');
+                            petCompanionSection.classList.add('onboarding-highlight');
+                            
+                            setTimeout(() => {
+                                petCompanionHelpBubble.classList.remove('active');
+                                petCompanionSection.classList.remove('onboarding-highlight');
+                            }, 5000);
+                        }
+                    }, 300);
                 }
             });
         }
@@ -608,6 +790,44 @@
                 }
             });
         });
+        
+        // Help bubble toggling
+        const helpBubbles = document.querySelectorAll('.help-bubble');
+        
+        helpBubbles.forEach(bubble => {
+            bubble.addEventListener('click', function(e) {
+                e.stopPropagation();
+                
+                // Close all other active bubbles
+                helpBubbles.forEach(otherBubble => {
+                    if (otherBubble !== bubble) {
+                        otherBubble.classList.remove('active');
+                    }
+                });
+                
+                // Toggle this bubble
+                this.classList.toggle('active');
+            });
+        });
+        
+        // Close bubbles when clicking elsewhere
+        document.addEventListener('click', function() {
+            helpBubbles.forEach(bubble => {
+                bubble.classList.remove('active');
+            });
+        });
+        
+        // Show initial help bubble with a slight delay
+        setTimeout(() => {
+            const initialHelpBubble = document.getElementById('private-room-help-bubble');
+            if (initialHelpBubble) {
+                initialHelpBubble.classList.add('active');
+                
+                setTimeout(() => {
+                    initialHelpBubble.classList.remove('active');
+                }, 5000);
+            }
+        }, 1000);
     });
 </script>
 {% endblock %}
