@@ -144,11 +144,17 @@ def process_split_payment():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# API route to process a tip
+# Add FundraisingCampaign and FundraisingDonation to imports
+from models import (
+    Client, Transaction, TransactionItem, SplitPayment, 
+    DigitalReceipt, POSFavorite, Service, Package, FundraisingCampaign, FundraisingDonation
+)
+
+# API route to process a donation (formerly tip)
 @app.route('/api/pos/add-tip', methods=['POST'])
 @login_required
 def add_transaction_tip():
-    """Add a tip to a transaction"""
+    """Add a donation to a transaction and optionally to a fundraising campaign"""
     data = request.get_json()
     
     # Validate required fields
@@ -159,15 +165,53 @@ def add_transaction_tip():
     
     transaction_id = data['transactionId']
     tip_amount = float(data['tipAmount'])
+    campaign_id = data.get('campaignId')  # Optional campaign ID
+    is_anonymous = data.get('isAnonymous', False)
+    donation_message = data.get('message', '')
     
     # Get the transaction
     transaction = Transaction.query.get(transaction_id)
     if not transaction:
         return jsonify({'success': False, 'error': 'Transaction not found'}), 404
     
-    # Add tip to transaction
+    # Add donation amount to transaction (still using tip field for compatibility)
     transaction.tip = tip_amount
     transaction.total = transaction.subtotal + transaction.tax + tip_amount - transaction.discount
+    
+    # If there's a donation amount, create a fundraising donation record
+    if tip_amount > 0:
+        # Get the client for donor information
+        client = Client.query.get(transaction.client_id)
+        donor_name = f"{client.first_name} {client.last_name}" if client else "Anonymous"
+        donor_email = client.email if client else None
+        
+        # Determine which campaign to add the donation to
+        target_campaign = None
+        if campaign_id and campaign_id != 'general':
+            # Add to specific campaign
+            target_campaign = FundraisingCampaign.query.get(campaign_id)
+        else:
+            # Add to first active featured campaign as general donation
+            target_campaign = FundraisingCampaign.query.filter_by(
+                is_active=True, is_featured=True
+            ).first()
+        
+        # Create donation if we have a valid campaign
+        if target_campaign:
+            donation = FundraisingDonation(
+                campaign_id=target_campaign.id,
+                donor_name=donor_name,
+                donor_email=donor_email,
+                amount=tip_amount,
+                transaction_id=str(transaction.id),
+                is_anonymous=is_anonymous,
+                message=donation_message,
+                created_at=datetime.utcnow()
+            )
+            db.session.add(donation)
+            
+            # Update campaign total
+            target_campaign.current_amount += tip_amount
     
     # If this transaction has a Stripe payment intent, update it
     if transaction.payment_method == 'credit' and transaction.payment_details:
@@ -181,10 +225,10 @@ def add_transaction_tip():
                 stripe.PaymentIntent.modify(
                     payment_details['payment_intent_id'],
                     amount=stripe_amount,
-                    metadata={'tip_amount': str(tip_amount)}
+                    metadata={'donation_amount': str(tip_amount)}
                 )
         except Exception as e:
-            logger.error(f"Error updating payment intent with tip: {str(e)}")
+            logger.error(f"Error updating payment intent with donation: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # Commit changes
@@ -200,7 +244,7 @@ def add_transaction_tip():
         })
     except Exception as e:
         db.session.rollback()
-        logger.error(f"Error adding tip: {str(e)}")
+        logger.error(f"Error adding donation: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
