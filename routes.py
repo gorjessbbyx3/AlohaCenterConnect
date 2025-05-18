@@ -514,10 +514,15 @@ def dashboard():
         'campaign_count': campaign_count
     }
     
+    # Get current time for template
+    now = datetime.now()
+    
     return render_template(
         'dashboard.html',
         upcoming_appointments=upcoming_appointments,
         room_status=room_status,
+        timedelta=timedelta,
+        now=now,
         notifications=notifications,
         active_grants=active_grants,
         pending_grants=pending_grants,
@@ -527,6 +532,10 @@ def dashboard():
         today_appointments=today_appointments,
         services=services,
         packages=packages,
+        featured_campaigns=featured_campaigns,
+        active_campaigns=active_campaigns,
+        recent_donations=recent_donations,
+        fundraising_stats=fundraising_stats,
         current_date=current_date,
         sticky_note_content=sticky_note_content,
         appointments_today=appointments_today,
