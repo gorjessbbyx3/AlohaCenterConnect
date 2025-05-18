@@ -465,6 +465,9 @@
                     <a href="{{ url_for('pos') }}" class="btn btn-sm btn-outline-info m-1">
                         <i class="fas fa-cash-register mr-1"></i> POS
                     </a>
+                    <a href="{{ url_for('reports') }}" class="btn btn-sm btn-outline-secondary m-1">
+                        <i class="fas fa-chart-bar mr-1"></i> Reports
+                    </a>
                 </div>
             </div>
         </div>
@@ -492,56 +495,7 @@
         </div>
     </div>
 
-    <!-- Financial Summary Section -->
-    <div class="dashboard-tile mb-4">
-        <div class="dashboard-tile-header">
-            <h3 class="dashboard-tile-title">Financial Summary</h3>
-            <i class="fas fa-chart-line dashboard-tile-icon"></i>
-        </div>
-        <div class="dashboard-tile-content">
-            <div class="row">
-                <div class="col-md-3 col-sm-6 mb-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h6 class="card-subtitle mb-2 text-muted">This Month</h6>
-                            <h3 class="card-title">${{ monthly_revenue|default('0.00') }}</h3>
-                            <p class="card-text small mb-0">Revenue</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-sm-6 mb-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h6 class="card-subtitle mb-2 text-muted">This Month</h6>
-                            <h3 class="card-title">{{ monthly_appointments|default('0') }}</h3>
-                            <p class="card-text small mb-0">Appointments</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-sm-6 mb-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h6 class="card-subtitle mb-2 text-muted">This Month</h6>
-                            <h3 class="card-title">{{ monthly_new_clients|default('0') }}</h3>
-                            <p class="card-text small mb-0">New Clients</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-sm-6 mb-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h6 class="card-subtitle mb-2 text-muted">Grant Funds</h6>
-                            <h3 class="card-title">${{ grant_funding|default('0.00') }}</h3>
-                            <p class="card-text small mb-0">Available</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="dashboard-tile-footer">
-            <a href="{{ url_for('reports') }}" class="dashboard-tile-link">View Financial Reports &rarr;</a>
-        </div>
-    </div>
+    <!-- Removing Financial Summary Section as requested -->
 
     <div class="dashboard-tiles">
         <!-- Enhanced Grants Widget -->
