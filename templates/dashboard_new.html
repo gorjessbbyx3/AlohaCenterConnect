@@ -1,0 +1,700 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    body {
+        background-color: #f8f9fa;
+    }
+    
+    .dashboard-container {
+        padding: 10px;
+        width: 100%;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    
+    .welcome-header {
+        font-size: 1.3rem;
+        margin-bottom: 0;
+        color: #333;
+    }
+    
+    .welcome-subtext {
+        color: #6c757d;
+        font-size: 0.8rem;
+        margin-bottom: 0;
+    }
+    
+    .dashboard-metrics {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .metric-item {
+        text-align: center;
+        background-color: #ffffff;
+        padding: 8px 12px;
+        border-radius: 6px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    
+    .metric-value {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #4f46e5;
+        margin-bottom: 0;
+        line-height: 1;
+    }
+    
+    .metric-label {
+        font-size: 0.7rem;
+        color: #6c757d;
+        margin: 0;
+    }
+    
+    /* Dashboard Layout */
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        grid-auto-rows: auto;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    
+    /* Widget size classes */
+    .widget-xsmall {
+        grid-column: span 3;
+    }
+    
+    .widget-small {
+        grid-column: span 4;
+    }
+    
+    .widget-medium {
+        grid-column: span 6;
+    }
+    
+    .widget-large {
+        grid-column: span 12;
+    }
+    
+    /* Widget heights */
+    .widget-short {
+        max-height: 120px;
+        overflow: hidden;
+    }
+    
+    .widget-medium-height {
+        height: 250px;
+    }
+    
+    /* Dashboard tiles */
+    .dashboard-tile {
+        background: #ffffff;
+        border-radius: 6px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+        padding: 0;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    
+    .dashboard-tile:hover {
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .dashboard-tile-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 12px;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .dashboard-tile-title {
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin: 0;
+        color: #333;
+    }
+    
+    .dashboard-tile-icon {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    
+    .dashboard-tile-content {
+        flex-grow: 1;
+        padding: 8px 12px;
+        font-size: 0.8rem;
+        overflow-y: auto;
+    }
+    
+    .dashboard-tile-footer {
+        padding: 6px 12px;
+        text-align: right;
+        border-top: 1px solid #e9ecef;
+        background-color: #f8f9fa;
+        font-size: 0.7rem;
+    }
+    
+    .dashboard-tile-link {
+        text-decoration: none;
+        color: #007bff;
+    }
+    
+    .dashboard-tile-link:hover {
+        text-decoration: underline;
+    }
+    
+    /* Sticky note */
+    .sticky-note-tile {
+        background-color: #fffde7;
+    }
+    
+    .sticky-note-container {
+        position: relative;
+    }
+    
+    .sticky-note-textarea {
+        width: 100%;
+        border: none;
+        resize: none;
+        background-color: transparent;
+        padding: 8px;
+        font-family: Arial, sans-serif;
+        color: #333;
+        font-size: 0.85rem;
+    }
+    
+    .sticky-note-textarea:focus {
+        outline: none;
+    }
+    
+    /* Appointments */
+    .appointment-item {
+        padding: 6px 8px;
+        border-bottom: 1px solid #e9ecef;
+        margin-bottom: 6px;
+    }
+    
+    .appointment-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+    
+    .appointment-time {
+        font-weight: 600;
+        color: #495057;
+        font-size: 0.75rem;
+        margin-bottom: 2px;
+    }
+    
+    .appointment-client {
+        color: #212529;
+        margin-bottom: 2px;
+        font-size: 0.8rem;
+    }
+    
+    .appointment-services {
+        color: #6c757d;
+        font-size: 0.7rem;
+    }
+    
+    .appointment-status {
+        margin-top: 3px;
+    }
+    
+    .appointment-status .badge {
+        font-size: 0.65rem;
+        padding: 0.2em 0.5em;
+    }
+    
+    /* Room status */
+    .room-status-container {
+        display: flex;
+        flex-direction: row;
+        height: 120px;
+        overflow: hidden;
+    }
+    
+    .room-status-sidebar {
+        width: 120px;
+        background-color: #f8f9fa;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #e9ecef;
+    }
+    
+    .room-status-title h3 {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin: 0 0 5px 0;
+        color: #333;
+    }
+    
+    .room-status-content {
+        flex: 1;
+        overflow: hidden;
+    }
+    
+    .room-legend div {
+        font-size: 0.7rem;
+        margin-bottom: 4px;
+        color: #555;
+        display: flex;
+        align-items: center;
+    }
+    
+    .room-legend-color {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 4px;
+    }
+    
+    .room-legend-available {
+        background-color: #10b981;
+    }
+    
+    .room-legend-occupied {
+        background-color: #ef4444;
+    }
+    
+    .room-status-grid {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 8px;
+        padding: 8px;
+        height: 100%;
+    }
+    
+    .room-card {
+        background: white;
+        border-radius: 4px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        min-width: 140px;
+        height: 100px;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .room-card-header {
+        padding: 5px 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .room-status-indicator {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #10b981;
+    }
+    
+    .room-status-indicator.occupied {
+        background-color: #ef4444;
+    }
+    
+    .room-card-body {
+        padding: 8px;
+        flex: 1;
+        font-size: 0.75rem;
+    }
+    
+    .room-name {
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+    
+    .chair-indicators {
+        display: flex;
+        gap: 3px;
+        margin: 5px 0;
+    }
+    
+    .chair-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background-color: #f3f4f6;
+        border: 1px solid #d1d5db;
+    }
+    
+    .chair-indicator.occupied {
+        background-color: #10b981;
+        border-color: #059669;
+    }
+    
+    /* Quick access buttons */
+    .quick-access-btn {
+        text-align: center;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        font-size: 0.75rem;
+        color: #495057;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+    
+    .quick-access-btn:hover {
+        background-color: #f8f9fa;
+        text-decoration: none;
+    }
+    
+    .quick-access-btn i {
+        font-size: 1.5rem;
+        margin-bottom: 8px;
+    }
+    
+    /* Progress bars */
+    .campaign-item {
+        margin-bottom: 10px;
+    }
+    
+    .campaign-name {
+        font-size: 0.8rem;
+        margin-bottom: 3px;
+    }
+    
+    .campaign-amount {
+        font-size: 0.75rem;
+        color: #38b2ac;
+    }
+    
+    .progress {
+        height: 6px !important;
+        margin-bottom: 3px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Header with metrics -->
+    <div class="dashboard-header">
+        <div>
+            <h1 class="welcome-header">Aloha Light Center</h1>
+            <p class="welcome-subtext">{{ current_date }}</p>
+        </div>
+        
+        <div class="dashboard-metrics">
+            <div class="metric-item">
+                <div class="metric-value">{{ today_appointment_count }}</div>
+                <p class="metric-label">Today</p>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">{{ tomorrow_appointment_count }}</div>
+                <p class="metric-label">Tomorrow</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main dashboard grid -->
+    <div class="dashboard-grid">
+        <!-- Room Status - Large, Top Row, Short -->
+        <div class="widget-large widget-short">
+            <div class="dashboard-tile">
+                <div class="room-status-container">
+                    <div class="room-status-sidebar">
+                        <div class="room-status-title">
+                            <h3>Room Status</h3>
+                        </div>
+                        
+                        <div class="room-legend mt-auto">
+                            <div>
+                                <span class="room-legend-color room-legend-available"></span>
+                                Available
+                            </div>
+                            <div>
+                                <span class="room-legend-color room-legend-occupied"></span>
+                                Occupied
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="room-status-content">
+                        {% if room_status %}
+                            <div class="room-status-grid">
+                                {% for room_info in room_status %}
+                                <div class="room-card">
+                                    <div class="room-card-header">
+                                        <div class="room-status-indicator {% if not room_info.is_available %}occupied{% endif %}"></div>
+                                        <div class="room-status-time">
+                                            {% if room_info.current_appointment %}
+                                                <span style="font-size: 0.65rem; color: #6c757d;">
+                                                    {{ room_info.current_appointment.end_time.strftime('%I:%M %p') }}
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="room-card-body">
+                                        <h4 class="room-name">{{ room_info.room.name }}</h4>
+                                        
+                                        {% if room_info.room.capacity == 6 %}
+                                        <div class="chair-indicators">
+                                            {% if room_info.current_appointment and room_info.current_appointment.is_group_booking %}
+                                                {% set seats_booked = room_info.current_appointment.seats_booked|int %}
+                                                {% for i in range(6) %}
+                                                    {% if i < seats_booked %}
+                                                        <div class="chair-indicator occupied"></div>
+                                                    {% else %}
+                                                        <div class="chair-indicator"></div>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% else %}
+                                                {% for i in range(6) %}
+                                                    <div class="chair-indicator"></div>
+                                                {% endfor %}
+                                            {% endif %}
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if room_info.current_appointment %}
+                                            <div style="font-size: 0.7rem;">
+                                                {{ room_info.current_appointment.client.first_name }} 
+                                                {{ room_info.current_appointment.client.last_name }}
+                                            </div>
+                                        {% else %}
+                                            <div style="font-size: 0.7rem; color: #10b981;">
+                                                Available
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center p-3">
+                                <div style="color: #9ca3af; font-size: 0.8rem;">
+                                    <i class="fas fa-door-closed text-muted mb-1"></i>
+                                    <p>No rooms configured</p>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Grants Widget - Large -->
+        <div class="widget-large">
+            {% include 'components/grants_dashboard_widget.html' %}
+        </div>
+        
+        <!-- Quick Notes - Medium -->
+        <div class="widget-medium widget-medium-height">
+            <div class="dashboard-tile sticky-note-tile">
+                <div class="dashboard-tile-header">
+                    <h3 class="dashboard-tile-title">Quick Notes</h3>
+                    <i class="fas fa-sticky-note dashboard-tile-icon"></i>
+                </div>
+                <div class="dashboard-tile-content p-0">
+                    <div class="sticky-note-container" style="height: 100%;">
+                        <textarea id="sticky-note-content" class="sticky-note-textarea" style="height: 100%;" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
+                    </div>
+                </div>
+                <div class="dashboard-tile-footer d-flex justify-content-between">
+                    <small class="text-muted" style="font-size: 0.6rem; opacity: 0.6;">Notes are saved automatically</small>
+                    <button id="save-note-btn" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.7rem;">Save</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Today's Schedule - Medium -->
+        <div class="widget-medium widget-medium-height">
+            <div class="dashboard-tile">
+                <div class="dashboard-tile-header">
+                    <h3 class="dashboard-tile-title">Today's Schedule</h3>
+                    <i class="fas fa-clock dashboard-tile-icon"></i>
+                </div>
+                <div class="dashboard-tile-content">
+                    {% if today_appointments %}
+                        {% for appointment in today_appointments %}
+                        <div class="appointment-item">
+                            <div class="appointment-time">{{ appointment.start_time.strftime('%H:%M') }} - {{ appointment.end_time.strftime('%H:%M') }}</div>
+                            <div class="appointment-client">{{ appointment.client.first_name }} {{ appointment.client.last_name }}</div>
+                            <div class="appointment-services">
+                                {% for service in appointment.appointment_services %}
+                                    {{ service.service.name }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                            <div class="appointment-status">
+                                <span class="badge {% if appointment.status == 'completed' %}bg-success{% elif appointment.status == 'cancelled' %}bg-danger{% elif appointment.status == 'checked-in' %}bg-info{% else %}bg-warning{% endif %}">
+                                    {% if appointment.status == 'completed' %}Complete
+                                    {% elif appointment.status == 'cancelled' %}Cancelled
+                                    {% elif appointment.status == 'checked-in' %}In Progress
+                                    {% else %}Scheduled
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center" style="font-size: 0.8rem;">No appointments today</p>
+                    {% endif %}
+                </div>
+                <div class="dashboard-tile-footer">
+                    <a href="{{ url_for('appointments') }}" class="dashboard-tile-link">View Calendar &rarr;</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Next Appointment - Small -->
+        <div class="widget-small widget-medium-height">
+            <div class="dashboard-tile">
+                <div class="dashboard-tile-header">
+                    <h3 class="dashboard-tile-title">Next Appointment</h3>
+                    <i class="fas fa-calendar-alt dashboard-tile-icon"></i>
+                </div>
+                <div class="dashboard-tile-content">
+                    {% if upcoming_appointments and upcoming_appointments|length > 0 %}
+                        {% set next = upcoming_appointments[0] %}
+                        <div class="p-2 text-center">
+                            <div style="font-size: 1rem; font-weight: 600; color: #4f46e5;">
+                                {{ next.start_time.strftime('%I:%M %p') }}
+                            </div>
+                            <div style="font-size: 0.8rem; margin: 5px 0;">
+                                {{ next.client.first_name }} {{ next.client.last_name }}
+                            </div>
+                            <div style="font-size: 0.75rem; color: #6c757d;">
+                                {% for service in next.appointment_services %}
+                                    {{ service.service.name }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                            <div class="mt-2">
+                                <a href="{{ url_for('appointment_detail', appointment_id=next.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.7rem;">Details</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center" style="font-size: 0.8rem;">No upcoming appointments</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Fundraising - Medium -->
+        <div class="widget-medium widget-medium-height">
+            <div class="dashboard-tile">
+                <div class="dashboard-tile-header">
+                    <h3 class="dashboard-tile-title">Fundraising Status</h3>
+                    <i class="fas fa-hand-holding-heart dashboard-tile-icon"></i>
+                </div>
+                <div class="dashboard-tile-content">
+                    {% if active_campaigns %}
+                        {% for campaign in active_campaigns[:3] %}
+                        <div class="campaign-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="campaign-name">{{ campaign.name }}</div>
+                                <div class="campaign-amount">${{ "%.0f"|format(campaign.current_amount) }}/${{ "%.0f"|format(campaign.target_amount) }}</div>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ campaign.percentage }}%"></div>
+                            </div>
+                            <div style="font-size: 0.65rem; color: #6c757d; text-align: right;">{{ campaign.days_left }} days left</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center" style="font-size: 0.8rem;">No active campaigns</p>
+                    {% endif %}
+                </div>
+                <div class="dashboard-tile-footer">
+                    <a href="{{ url_for('fundraising') }}" class="dashboard-tile-link">All Campaigns &rarr;</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Access Buttons - XSmall -->
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('new_appointment') }}" class="quick-access-btn">
+                    <i class="fas fa-calendar-plus text-primary"></i>
+                    <span>New Appointment</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('new_client') }}" class="quick-access-btn">
+                    <i class="fas fa-user-plus text-success"></i>
+                    <span>New Client</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('pos') }}" class="quick-access-btn">
+                    <i class="fas fa-cash-register text-info"></i>
+                    <span>POS Register</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('reports') }}" class="quick-access-btn">
+                    <i class="fas fa-chart-line text-secondary"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+  // Save the note
+  const saveNote = () => {
+    const content = document.getElementById('sticky-note-content').value;
+    fetch('/api/save-note', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ content })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        console.log('Note saved successfully');
+      }
+    })
+    .catch(error => console.error('Error saving note:', error));
+  };
+  
+  // Auto-save note when input changes (with debounce)
+  let saveTimeout;
+  document.getElementById('sticky-note-content').addEventListener('input', () => {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(saveNote, 500);
+  });
+  
+  // Also save when button is clicked
+  document.getElementById('save-note-btn').addEventListener('click', saveNote);
+</script>
+{% endblock %}
