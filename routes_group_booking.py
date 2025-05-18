@@ -41,13 +41,18 @@ def room_bookings_home():
 @login_required
 def view_group_bookings():
     """
-    View all group room bookings with available seats
+    View group room bookings where multiple clients can book individual seats
+    These are specifically for larger rooms with capacity > 2
     """
-    # Get all active group bookings with available seats
+    # Get only group rooms (capacity > 2)
+    group_rooms = Room.query.filter(Room.capacity > 2, Room.is_active == True).all()
+    group_room_ids = [room.id for room in group_rooms]
+    
+    # Get all active group bookings with available seats in group rooms only
     available_group_bookings = Appointment.query.filter(
         Appointment.is_group_booking == True,
         Appointment.status.in_(['scheduled', 'checked-in']),
-        Appointment.seats_booked > 1,  # Must have booked multiple seats
+        Appointment.room_id.in_(group_room_ids),  # Only in group rooms
         Appointment.start_time > datetime.now(),  # Only future appointments
         # Must have at least one seat available
         Appointment.seats_booked < db.session.query(Room.capacity).filter(Room.id == Appointment.room_id).as_scalar()
