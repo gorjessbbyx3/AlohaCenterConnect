@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment Successful - Aloha Light Center{% endblock %}
+
+{% block styles %}
+<style>
+    .success-container {
+        max-width: 600px;
+        margin: 50px auto;
+        padding: 30px;
+        background-color: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        text-align: center;
+    }
+    
+    .success-icon {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 20px;
+        background-color: #4CAF50;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .success-icon i {
+        color: white;
+        font-size: 40px;
+    }
+    
+    .success-title {
+        font-size: 24px;
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #4a6741;
+    }
+    
+    .success-description {
+        color: #666;
+        margin-bottom: 25px;
+    }
+    
+    .receipt-details {
+        background-color: #f9f9f9;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 25px;
+        text-align: left;
+    }
+    
+    .receipt-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    
+    .receipt-label {
+        color: #777;
+    }
+    
+    .receipt-value {
+        font-weight: 500;
+    }
+    
+    .action-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 20px;
+    }
+    
+    .divider {
+        height: 1px;
+        background-color: #e0e0e0;
+        margin: 20px 0;
+    }
+    
+    .success-animation {
+        animation: fadeInUp 0.8s;
+    }
+    
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .error-message {
+        background-color: #fff8f8;
+        border-left: 4px solid #e57373;
+        padding: 15px;
+        margin-top: 20px;
+        text-align: left;
+        color: #d32f2f;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="success-container success-animation">
+        <div class="success-icon">
+            <i class="fas fa-check"></i>
+        </div>
+        
+        {% if error %}
+            <h1 class="success-title">Payment Processed</h1>
+            <p class="success-description">Your payment was successful, but we encountered an issue creating the receipt.</p>
+            <div class="error-message">{{ error }}</div>
+        {% else %}
+            <h1 class="success-title">Payment Successful!</h1>
+            <p class="success-description">Thank you, {{ client_name }}. Your payment has been processed successfully.</p>
+            
+            {% if transaction_id %}
+            <div class="receipt-details">
+                <div class="receipt-item">
+                    <span class="receipt-label">Transaction ID:</span>
+                    <span class="receipt-value">{{ transaction_id }}</span>
+                </div>
+                <div class="receipt-item">
+                    <span class="receipt-label">Date:</span>
+                    <span class="receipt-value">{{ now.strftime('%B %d, %Y') }}</span>
+                </div>
+                <div class="receipt-item">
+                    <span class="receipt-label">Payment Method:</span>
+                    <span class="receipt-value">Credit Card (Stripe)</span>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+        
+        <p class="success-description">
+            A confirmation email will be sent to you shortly with the receipt details.
+        </p>
+        
+        <div class="divider"></div>
+        
+        <div class="action-buttons">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+                <i class="fas fa-home"></i> Return to Dashboard
+            </a>
+            
+            {% if transaction_id %}
+            <a href="{{ url_for('generate_invoice_pdf_route', transaction_id=transaction_id) }}" class="btn btn-outline-primary" target="_blank">
+                <i class="fas fa-file-pdf"></i> Download Receipt
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // If there's a transaction ID, send an automatic email with the receipt
+    {% if transaction_id and not error %}
+    $(document).ready(function() {
+        // Use fetch to trigger the email sending
+        fetch('/email-invoice/{{ transaction_id }}', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Receipt email sent:', data);
+        })
+        .catch(error => {
+            console.error('Error sending receipt email:', error);
+        });
+    });
+    {% endif %}
+</script>
+{% endblock %}
