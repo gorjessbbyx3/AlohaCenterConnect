@@ -34,10 +34,15 @@ def pos_main():
     # Get packages
     packages = Package.query.filter_by(is_active=True).all()
     
+    # Get active fundraising campaigns for donations
+    from models import FundraisingCampaign
+    active_campaigns = FundraisingCampaign.query.filter_by(is_active=True).all()
+    
     return render_template('pos.html',
                           categories=categories,
                           services=services,
-                          packages=packages)
+                          packages=packages,
+                          active_campaigns=active_campaigns)
 
 # API route to search for clients
 @app.route('/api/clients/search', methods=['GET'])
