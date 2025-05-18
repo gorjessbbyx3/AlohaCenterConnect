@@ -1035,9 +1035,16 @@ def services():
 @login_required
 def create_service():
     try:
+        # Validate name (required)
         name = request.form.get('name')
-        if not name:
+        if not name or not name.strip():
             flash('Service name is required', 'error')
+            return redirect(url_for('services'))
+            
+        # Check if a service with the same name already exists
+        existing_service = Service.query.filter(Service.name == name.strip()).first()
+        if existing_service:
+            flash(f'A service with the name "{name}" already exists', 'error')
             return redirect(url_for('services'))
             
         description = request.form.get('description', '')
@@ -1072,27 +1079,45 @@ def create_service():
             if duration <= 0:
                 flash('Duration must be positive', 'error')
                 return redirect(url_for('services'))
+                
+            # Add reasonable upper limit check
+            if duration > 480:  # 8 hours in minutes
+                flash('Duration seems unusually long. Maximum is 480 minutes (8 hours).', 'warning')
+                return redirect(url_for('services'))
         except ValueError:
             flash('Invalid duration format. Please enter a valid number.', 'error')
             return redirect(url_for('services'))
             
+        # Validate category
         category_id = request.form.get('category_id')
         if not category_id:
             flash('Service category is required', 'error')
             return redirect(url_for('services'))
+            
+        # Verify category exists
+        try:
+            category_id_int = int(category_id)
+            category = ServiceCategory.query.get(category_id_int)
+            if not category:
+                flash('Selected category does not exist', 'error')
+                return redirect(url_for('services'))
+        except ValueError:
+            flash('Invalid category selection', 'error')
+            return redirect(url_for('services'))
         
         service = Service(
-            name=name,
+            name=name.strip(),
             description=description,
             price=price,
             duration=duration,
-            category_id=category_id
+            category_id=category_id_int,
+            is_active=True  # Default to active
         )
         
         db.session.add(service)
         db.session.commit()
         
-        flash('Service created successfully', 'success')
+        flash(f'Service "{name}" created successfully', 'success')
         return redirect(url_for('services'))
     except Exception as e:
         db.session.rollback()
@@ -1105,23 +1130,88 @@ def update_service(service_id):
     try:
         service = Service.query.get_or_404(service_id)
         
-        service.name = request.form.get('name')
-        service.description = request.form.get('description')
-        
-        price_str = request.form.get('price', '')
-        # Check for NaN before conversion
-        if price_str.lower() == 'nan':
-            flash('Invalid price value', 'error')
+        # Validate name (required)
+        name = request.form.get('name')
+        if not name or not name.strip():
+            flash('Service name is required', 'error')
+            return redirect(url_for('services'))
+            
+        # Check if another service with the same name exists (excluding current service)
+        existing_service = Service.query.filter(
+            Service.name == name.strip(), 
+            Service.id != service_id
+        ).first()
+        if existing_service:
+            flash(f'Another service with the name "{name}" already exists', 'error')
             return redirect(url_for('services'))
         
-        service.price = float(price_str)
-        service.duration = int(request.form.get('duration'))
-        service.category_id = request.form.get('category_id')
+        # Validate price
+        price_str = request.form.get('price', '')
+        if not price_str:
+            flash('Price is required', 'error')
+            return redirect(url_for('services'))
+            
+        # Check for NaN or invalid price
+        try:
+            if price_str.lower() == 'nan':
+                flash('Invalid price value', 'error')
+                return redirect(url_for('services'))
+            price = float(price_str)
+            if price < 0:
+                flash('Price cannot be negative', 'error')
+                return redirect(url_for('services'))
+        except ValueError:
+            flash('Invalid price format. Please enter a valid number.', 'error')
+            return redirect(url_for('services'))
+        
+        # Validate duration
+        duration_str = request.form.get('duration')
+        if not duration_str:
+            flash('Duration is required', 'error')
+            return redirect(url_for('services'))
+            
+        try:
+            duration = int(duration_str)
+            if duration <= 0:
+                flash('Duration must be positive', 'error')
+                return redirect(url_for('services'))
+                
+            # Add reasonable upper limit check
+            if duration > 480:  # 8 hours in minutes
+                flash('Duration seems unusually long. Maximum is 480 minutes (8 hours).', 'warning')
+                return redirect(url_for('services'))
+        except ValueError:
+            flash('Invalid duration format. Please enter a valid number.', 'error')
+            return redirect(url_for('services'))
+            
+        # Validate category
+        category_id = request.form.get('category_id')
+        if not category_id:
+            flash('Service category is required', 'error')
+            return redirect(url_for('services'))
+            
+        # Verify category exists
+        try:
+            category_id_int = int(category_id)
+            category = ServiceCategory.query.get(category_id_int)
+            if not category:
+                flash('Selected category does not exist', 'error')
+                return redirect(url_for('services'))
+        except ValueError:
+            flash('Invalid category selection', 'error')
+            return redirect(url_for('services'))
+        
+        # Update service properties
+        service.name = name.strip()
+        service.description = request.form.get('description', '')
+        service.price = price
+        service.duration = duration
+        service.category_id = category_id_int
         service.is_active = 'is_active' in request.form
         
         db.session.commit()
         
-        flash('Service updated successfully', 'success')
+        flash(f'Service "{name}" updated successfully', 'success')
         return redirect(url_for('services'))
     except Exception as e:
         db.session.rollback()
