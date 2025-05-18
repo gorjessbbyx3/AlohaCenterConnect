@@ -7,6 +7,7 @@
 .brand-text {
     font-family: 'Playfair Display', serif;
     font-weight: 500;
+    font-size: 24px;
     letter-spacing: 0.5px;
     background: linear-gradient(45deg, #f5d67b 0%, #4ecdc4 100%);
     background-clip: text;
