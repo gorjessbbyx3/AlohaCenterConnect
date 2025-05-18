@@ -45,7 +45,13 @@ def get_file_size_display(size_in_bytes):
     else:
         return f"{size_in_bytes / (1024 * 1024 * 1024):.1f} GB"
 
-@documents_bp.route('/documents', endpoint='document_list')
+@documents_bp.route('/')
+@login_required
+def index():
+    """Redirect to document list"""
+    return redirect(url_for('documents.document_list'))
+
+@documents_bp.route('/list')
 @login_required
 def document_list():
     """Display document management page with folders and files"""
@@ -66,6 +72,8 @@ def document_list():
         while parent:
             folder_path.insert(0, parent)
             parent = parent.parent
+            
+        folders = []
     
     elif folder_type:
         # Show documents in a system folder
@@ -76,6 +84,7 @@ def document_list():
         files = Document.query.filter_by(folder_type=folder_type).all()
         current_folder = {"name": SYSTEM_FOLDERS[folder_type], "id": None, "type": folder_type}
         folder_path = [current_folder]
+        folders = []
     
     else:
         # Show root level - all folders and recent files
@@ -104,12 +113,12 @@ def document_list():
         'documents.html',
         current_folder=current_folder,
         folder_path=folder_path,
-        folders=folders if not folder_id and not folder_type else [],
+        folders=folders,
         files=formatted_files,
         all_folders=all_folders
     )
 
-@documents_bp.route('/documents/upload', methods=['POST'])
+@documents_bp.route('/upload', methods=['POST'])
 @login_required
 def upload_file():
     """Handle file uploads to folders"""
@@ -125,8 +134,8 @@ def upload_file():
     
     if file and allowed_file(file.filename):
         # Secure the filename and create unique filename
-        filename = secure_filename(file.filename)
-        file_extension = filename.rsplit('.', 1)[1].lower()
+        filename = secure_filename(file.filename) if file.filename else "unknown_file"
+        file_extension = filename.rsplit('.', 1)[1].lower() if '.' in filename else ""
         unique_filename = f"{uuid.uuid4().hex}.{file_extension}"
         
         # Get destination folder
@@ -155,16 +164,16 @@ def upload_file():
         file.save(file_path)
         
         # Create database record
-        new_file = Document(
-            name=filename,
-            file_path=file_path,
-            file_extension=file_extension,
-            file_size=os.path.getsize(file_path),
-            folder_id=folder_id if folder_id and folder_id.isdigit() else None,
-            folder_type=folder_type,
-            description=request.form.get('description', ''),
-            created_by_id=current_user.id
-        )
+        new_file = Document()
+        new_file.name = filename
+        new_file.file_path = file_path
+        new_file.file_extension = file_extension
+        new_file.file_size = os.path.getsize(file_path)
+        if folder_id and folder_id.isdigit():
+            new_file.folder_id = int(folder_id)
+        new_file.folder_type = folder_type
+        new_file.description = request.form.get('description', '')
+        new_file.created_by_id = current_user.id
         
         db.session.add(new_file)
         db.session.commit()
@@ -182,7 +191,7 @@ def upload_file():
     flash('File type not allowed', 'danger')
     return redirect(request.referrer or url_for('documents.document_list'))
 
-@documents_bp.route('/documents/folder/create', methods=['POST'])
+@documents_bp.route('/folder/create', methods=['POST'])
 @login_required
 def create_folder():
     """Create a new document folder"""
@@ -193,11 +202,11 @@ def create_folder():
         flash('Folder name is required', 'danger')
         return redirect(request.referrer or url_for('documents.document_list'))
     
-    new_folder = DocumentFolder(
-        name=folder_name,
-        parent_id=parent_id if parent_id else None,
-        created_by_id=current_user.id
-    )
+    new_folder = DocumentFolder()
+    new_folder.name = folder_name
+    if parent_id:
+        new_folder.parent_id = parent_id
+    new_folder.created_by_id = current_user.id
     
     db.session.add(new_folder)
     db.session.commit()
@@ -210,7 +219,23 @@ def create_folder():
     else:
         return redirect(url_for('documents.document_list'))
 
-@documents_bp.route('/documents/file/rename', methods=['POST'])
+@documents_bp.route('/file/view/<int:file_id>')
+@login_required
+def view_file(file_id):
+    """View or download a document file"""
+    file = Document.query.get_or_404(file_id)
+    
+    # Check if user has permission to view this file
+    if file.created_by_id != current_user.id and current_user.role != 'admin':
+        flash('You do not have permission to view this file', 'danger')
+        return redirect(url_for('documents.document_list'))
+    
+    directory = os.path.dirname(file.file_path)
+    filename = os.path.basename(file.file_path)
+    
+    return send_from_directory(directory, filename, as_attachment=False)
+
+@documents_bp.route('/file/rename', methods=['POST'])
 @login_required
 def rename_file():
     """Rename a document file"""
@@ -234,7 +259,7 @@ def rename_file():
     flash('File renamed successfully', 'success')
     return redirect(request.referrer or url_for('documents.document_list'))
 
-@documents_bp.route('/documents/file/delete', methods=['POST'])
+@documents_bp.route('/file/delete', methods=['POST'])
 @login_required
 def delete_file():
     """Delete a document file"""
@@ -262,22 +287,6 @@ def delete_file():
     flash('File deleted successfully', 'success')
     return redirect(request.referrer or url_for('documents.document_list'))
 
-@documents_bp.route('/documents/file/view/<file_id>')
-@login_required
-def view_file(file_id):
-    """View or download a document file"""
-    file = Document.query.get_or_404(file_id)
-    
-    # Check if user has permission to view this file
-    if file.created_by_id != current_user.id and current_user.role != 'admin':
-        flash('You do not have permission to view this file', 'danger')
-        return redirect(url_for('documents.document_list'))
-    
-    directory = os.path.dirname(file.file_path)
-    filename = os.path.basename(file.file_path)
-    
-    return send_from_directory(directory, filename, as_attachment=False)
-
 def register_documents_routes(app):
     """Register the documents blueprint with the Flask app"""
-    app.register_blueprint(documents_bp)
+    app.register_blueprint(documents_bp, url_prefix='/documents')
