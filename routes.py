@@ -1862,11 +1862,27 @@ def grant_details(grant_id):
 @login_required
 def create_grant():
     try:
-        name = request.form.get('name')
-        grantor = request.form.get('grantor')
-        description = request.form.get('description')
+        # Get form data with validation
+        name = request.form.get('name', '').strip()
+        grantor = request.form.get('grantor', '').strip()
+        description = request.form.get('description', '').strip()
+        status = request.form.get('status', '')
         
+        # Validate required fields
+        if not name:
+            flash('Grant name is required', 'error')
+            return redirect(url_for('grants'))
+            
+        if not grantor:
+            flash('Grantor/funding organization is required', 'error')
+            return redirect(url_for('grants'))
+        
+        # Validate amount
         amount_str = request.form.get('amount', '')
+        if not amount_str:
+            flash('Grant amount is required', 'error')
+            return redirect(url_for('grants'))
+            
         # Check for NaN before conversion
         if amount_str.lower() == 'nan':
             flash('Invalid amount value', 'error')
@@ -1874,27 +1890,47 @@ def create_grant():
             
         try:
             amount = float(amount_str)
+            # Additional amount validation
+            if amount <= 0:
+                flash('Grant amount must be greater than zero', 'error')
+                return redirect(url_for('grants'))
+                
+            if amount > 10000000:  # $10 million is a reasonable upper limit
+                flash('Grant amount exceeds maximum allowed value ($10,000,000)', 'error')
+                return redirect(url_for('grants'))
+                
         except ValueError:
             flash('Invalid amount format. Please enter a valid number.', 'error')
             return redirect(url_for('grants'))
+        
+        # Validate status
+        valid_statuses = ['active', 'pending', 'upcoming', 'completed', 'rejected']
+        if not status or status not in valid_statuses:
+            flash('Please select a valid grant status', 'error')
+            return redirect(url_for('grants'))
             
-        # Handle start date with error handling
+        # Handle start date with validation
         start_date = None
         if request.form.get('start_date'):
             try:
                 start_date = parser.parse(request.form.get('start_date'))
             except Exception as e:
-                flash(f'Invalid start date format: {str(e)}. Using current date instead.', 'warning')
-                start_date = datetime.now()
+                flash(f'Invalid start date format. Please use MM/DD/YYYY format.', 'error')
+                return redirect(url_for('grants'))
                 
-        # Handle end date with error handling
+        # Handle end date with validation
         end_date = None
         if request.form.get('end_date'):
             try:
                 end_date = parser.parse(request.form.get('end_date'))
             except Exception as e:
-                flash(f'Invalid end date format: {str(e)}. Using one year from now instead.', 'warning')
-                end_date = datetime.now() + timedelta(days=365)
+                flash(f'Invalid end date format. Please use MM/DD/YYYY format.', 'error')
+                return redirect(url_for('grants'))
+        
+        # Validate date range
+        if start_date and end_date and end_date < start_date:
+            flash('End date cannot be earlier than start date', 'error')
+            return redirect(url_for('grants'))
         
         # Convert datetime objects to date objects if they're not None
         if start_date:
@@ -1902,8 +1938,13 @@ def create_grant():
         if end_date:
             end_date = end_date.date()
             
-        status = request.form.get('status')
-        
+        # Check for duplicate grant names from same grantor
+        existing_grant = Grant.query.filter_by(name=name, grantor=grantor).first()
+        if existing_grant:
+            flash(f'A grant with the name "{name}" from "{grantor}" already exists', 'error')
+            return redirect(url_for('grants'))
+            
+        # Create the grant
         grant = Grant(
             name=name,
             grantor=grantor,
@@ -1917,8 +1958,8 @@ def create_grant():
         db.session.add(grant)
         db.session.commit()
         
-        flash('Grant created successfully', 'success')
-        return redirect(url_for('grants'))
+        flash(f'Grant "{name}" created successfully', 'success')
+        return redirect(url_for('grant_details', grant_id=grant.id))
     except Exception as e:
         db.session.rollback()
         flash(f'Error creating grant: {str(e)}', 'error')
@@ -1928,18 +1969,60 @@ def create_grant():
 @login_required
 def add_grant_goal(grant_id):
     try:
+        # Find the grant or return 404
         grant = Grant.query.get_or_404(grant_id)
         
-        description = request.form.get('description')
-        target = request.form.get('target')
+        # Get and validate the description
+        description = request.form.get('description', '').strip()
+        if not description:
+            flash('Goal description is required', 'error')
+            return redirect(url_for('grant_details', grant_id=grant.id))
+            
+        # Process target amount if provided
+        target_str = request.form.get('target', '')
+        target = None
         
-        if target:
-            target = float(target)
+        if target_str.strip():
+            try:
+                target = float(target_str)
+                
+                # Validate the target amount
+                if target <= 0:
+                    flash('Target amount must be greater than zero', 'error')
+                    return redirect(url_for('grant_details', grant_id=grant.id))
+                    
+                # Set a reasonable upper limit based on grant amount
+                if target > float(grant.amount) * 2:  # Allow up to twice the grant amount
+                    flash(f'Target amount seems unusually high (exceeds twice the grant amount)', 'warning')
+            except ValueError:
+                flash('Invalid target format. Please enter a valid number.', 'error')
+                return redirect(url_for('grant_details', grant_id=grant.id))
         
+        # Get the service ID if one was selected
+        service_id = request.form.get('service_id')
+        if service_id:
+            # Verify the service exists
+            service = Service.query.get(service_id)
+            if not service:
+                flash('Selected service not found', 'error')
+                return redirect(url_for('grant_details', grant_id=grant.id))
+        
+        # Check for duplicate goals
+        existing_goal = GrantGoal.query.filter_by(
+            grant_id=grant.id, 
+            description=description
+        ).first()
+        
+        if existing_goal:
+            flash('A goal with this description already exists for this grant', 'error')
+            return redirect(url_for('grant_details', grant_id=grant.id))
+        
+        # Create the goal
         goal = GrantGoal(
             grant_id=grant.id,
             description=description,
-            target=target
+            target=target,
+            service_id=service_id if service_id else None
         )
         
         db.session.add(goal)
@@ -1956,25 +2039,63 @@ def add_grant_goal(grant_id):
 @login_required
 def update_grant_goal(grant_id, goal_id):
     try:
+        # Find the goal or return 404
         goal = GrantGoal.query.get_or_404(goal_id)
         
+        # Make sure the goal belongs to the specified grant
         if goal.grant_id != grant_id:
             flash('Invalid goal ID', 'error')
             return redirect(url_for('grant_details', grant_id=grant_id))
         
-        current_progress = request.form.get('current_progress')
+        # Get progress value
+        progress_str = request.form.get('current_progress', '')
         
-        if current_progress:
-            goal.current_progress = float(current_progress)
+        # Validate progress value
+        if not progress_str.strip():
+            flash('Progress value is required', 'error')
+            return redirect(url_for('grant_details', grant_id=grant_id))
             
-            # Mark as completed if progress meets or exceeds target
+        try:
+            # Convert to float and validate
+            current_progress = float(progress_str)
+            
+            # Ensure progress is not negative
+            if current_progress < 0:
+                flash('Progress cannot be negative', 'error')
+                return redirect(url_for('grant_details', grant_id=grant_id))
+                
+            # Get grant for amount validation
+            grant = Grant.query.get(grant_id)
+            
+            # If target is defined for this goal, validate against it
+            if goal.target and current_progress > goal.target * 1.5:
+                flash(f'Progress value exceeds target by 50%. Please verify this is correct.', 'warning')
+                
+            # Update the goal progress
+            goal.current_progress = current_progress
+            
+            # Update completion status
             if goal.target and goal.current_progress >= goal.target:
                 goal.is_completed = True
-        
-        db.session.commit()
-        
-        flash('Goal progress updated', 'success')
-        return redirect(url_for('grant_details', grant_id=grant_id))
+                flash('Goal has been marked as completed!', 'success')
+            elif goal.is_completed and goal.current_progress < goal.target:
+                # If previously completed but now progress is less than target
+                goal.is_completed = False
+                flash('Goal has been marked as in-progress', 'info')
+                
+            # Get status update if provided
+            status_note = request.form.get('status_note', '').strip()
+            if status_note:
+                goal.status_notes = status_note
+                
+            # Save changes
+            db.session.commit()
+            
+            flash('Goal progress updated successfully', 'success')
+            return redirect(url_for('grant_details', grant_id=grant_id))
+        except ValueError:
+            flash('Invalid progress format. Please enter a valid number.', 'error')
+            return redirect(url_for('grant_details', grant_id=grant_id))
     except Exception as e:
         db.session.rollback()
         flash(f'Error updating goal: {str(e)}', 'error')
@@ -1984,20 +2105,54 @@ def update_grant_goal(grant_id, goal_id):
 @login_required
 def add_grant_accomplishment(grant_id):
     try:
+        # Find the grant or return 404
         grant = Grant.query.get_or_404(grant_id)
         
-        description = request.form.get('description')
+        # Get and validate the description
+        description = request.form.get('description', '').strip()
+        if not description:
+            flash('Accomplishment description is required', 'error')
+            return redirect(url_for('grant_details', grant_id=grant.id))
+            
+        # Get and validate the date_achieved
         date_achieved = None
-        if request.form.get('date_achieved'):
-            try:
-                date_achieved = parser.parse(request.form.get('date_achieved'))
-            except Exception as e:
-                flash(f'Invalid date format: {str(e)}. Using current date instead.', 'warning')
-                date_achieved = datetime.now()
-            if date_achieved:
-                date_achieved = date_achieved.date()
-        notes = request.form.get('notes')
+        date_str = request.form.get('date_achieved', '')
         
+        if date_str:
+            try:
+                date_achieved = parser.parse(date_str)
+                # Check if the date is in the future
+                if date_achieved.date() > datetime.now().date():
+                    flash('Date achieved cannot be in the future', 'error')
+                    return redirect(url_for('grant_details', grant_id=grant.id))
+                    
+                # Check if the date is before the grant start date (if set)
+                if grant.start_date and date_achieved.date() < grant.start_date:
+                    flash('Date achieved is before the grant start date. Please verify this is correct.', 'warning')
+                
+                # Convert to date object
+                date_achieved = date_achieved.date()
+            except Exception:
+                flash('Invalid date format. Please use MM/DD/YYYY format.', 'error')
+                return redirect(url_for('grant_details', grant_id=grant.id))
+        else:
+            # Use current date if none provided
+            date_achieved = datetime.now().date()
+            
+        # Get additional notes
+        notes = request.form.get('notes', '').strip()
+        
+        # Check for duplicates
+        existing_accomplishment = GrantAccomplishment.query.filter_by(
+            grant_id=grant.id, 
+            description=description
+        ).first()
+        
+        if existing_accomplishment:
+            flash('An accomplishment with this description already exists for this grant', 'error')
+            return redirect(url_for('grant_details', grant_id=grant.id))
+            
+        # Create the accomplishment
         accomplishment = GrantAccomplishment(
             grant_id=grant.id,
             description=description,
@@ -2009,6 +2164,17 @@ def add_grant_accomplishment(grant_id):
         db.session.commit()
         
         flash('Accomplishment added successfully', 'success')
+        
+        # Check if any goal should be marked as completed
+        goals = GrantGoal.query.filter_by(grant_id=grant.id, is_completed=False).all()
+        
+        for goal in goals:
+            if description.lower() in goal.description.lower():
+                goal.is_completed = True
+                db.session.commit()
+                flash(f'Related goal "{goal.description}" has been automatically marked as completed!', 'success')
+                break
+                
         return redirect(url_for('grant_details', grant_id=grant.id))
     except Exception as e:
         db.session.rollback()
