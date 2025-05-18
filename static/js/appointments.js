@@ -24,6 +24,9 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initialize tooltips
     initializeTooltips();
+    
+    // Initialize group room booking features
+    initializeGroupRoomBooking();
 });
 
 function setupAppointmentDetailsModal() {
@@ -394,6 +397,126 @@ function initializeTooltips() {
     // Initialize all elements with data-bs-toggle="tooltip" attribute
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
     const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+}
+
+// Initialize group room booking features
+function initializeGroupRoomBooking() {
+    // Get elements
+    const roomSelect = document.getElementById('room_id');
+    const groupBookingSection = document.getElementById('group-booking-section');
+    const isGroupBookingCheckbox = document.getElementById('is_group_booking');
+    const seatsBookingSection = document.getElementById('seats-booking-section');
+    const seatsBookedSelect = document.getElementById('seats_booked');
+    
+    // Function to update group booking options based on selected room
+    function updateGroupBookingOptions() {
+        if (!roomSelect || !groupBookingSection) return;
+        
+        const selectedOption = roomSelect.options[roomSelect.selectedIndex];
+        if (!selectedOption || !selectedOption.value) {
+            groupBookingSection.style.display = 'none';
+            return;
+        }
+        
+        const roomCapacity = parseInt(selectedOption.getAttribute('data-capacity') || '1');
+        
+        // Only show group booking section for rooms with capacity > 1
+        if (roomCapacity > 1) {
+            groupBookingSection.style.display = 'block';
+            
+            // Update max seats in the dropdown based on room capacity
+            if (seatsBookedSelect) {
+                // Clear existing options
+                seatsBookedSelect.innerHTML = '';
+                
+                // Add options based on room capacity (max 6)
+                const maxSeats = Math.min(roomCapacity, 6);
+                for (let i = 1; i <= maxSeats; i++) {
+                    const option = document.createElement('option');
+                    option.value = i;
+                    option.textContent = i === 1 ? '1 seat' : i + ' seats';
+                    seatsBookedSelect.appendChild(option);
+                }
+            }
+        } else {
+            groupBookingSection.style.display = 'none';
+            // Reset group booking checkbox
+            if (isGroupBookingCheckbox) {
+                isGroupBookingCheckbox.checked = false;
+            }
+        }
+    }
+    
+    // Add event listener to room select dropdown
+    if (roomSelect) {
+        roomSelect.addEventListener('change', updateGroupBookingOptions);
+        
+        // Initialize on page load
+        updateGroupBookingOptions();
+    }
+    
+    // Add event listener to group booking checkbox
+    if (isGroupBookingCheckbox && seatsBookingSection) {
+        isGroupBookingCheckbox.addEventListener('change', function() {
+            seatsBookingSection.style.display = this.checked ? 'block' : 'none';
+        });
+    }
+    
+    // Handle the new appointment form submission
+    const newAppointmentForm = document.getElementById('new-appointment-form');
+    const saveAppointmentBtn = document.getElementById('save-appointment-btn');
+    
+    if (newAppointmentForm && saveAppointmentBtn) {
+        // Add event listener to save button
+        saveAppointmentBtn.addEventListener('click', function() {
+            // Get form data
+            const formData = new FormData(newAppointmentForm);
+            
+            // Handle group booking specific data
+            if (isGroupBookingCheckbox && isGroupBookingCheckbox.checked) {
+                formData.set('is_group_booking', 'true');
+                
+                // Ensure seats_booked has a value
+                if (!formData.has('seats_booked')) {
+                    formData.set('seats_booked', '1');
+                }
+            } else {
+                formData.set('is_group_booking', 'false');
+                formData.set('seats_booked', '1'); // Default to 1 seat
+            }
+            
+            // Submit the form via AJAX
+            fetch('/appointments/create', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Close the modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('new-appointment-modal'));
+                    if (modal) {
+                        modal.hide();
+                    }
+                    
+                    // Show success message
+                    showNotification('success', 'Success', data.message || 'Appointment created successfully');
+                    
+                    // Reload page after a short delay
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    // Show error message
+                    showNotification('error', 'Error', data.error || 'Failed to create appointment');
+                }
+            })
+            .catch(error => {
+                console.error('Error creating appointment:', error);
+                showNotification('error', 'Error', 'Failed to create appointment. Check console for details.');
+            });
+        });
+    }
 }
 
 // Functions for the Reminder Log Modal

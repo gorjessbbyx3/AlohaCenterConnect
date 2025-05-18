@@ -658,6 +658,34 @@ def create_appointment():
         notes = data.get('notes', '')
         add_blocks = data.get('add_blocks', True)  # Default to True if not specified
         
+        # Check if this is a group booking
+        is_group_booking = data.get('is_group_booking', False)
+        seats_booked = int(data.get('seats_booked', 1))
+        
+        # If it's a group booking, check if the room has enough capacity
+        if is_group_booking:
+            room = Room.query.get(room_id)
+            if not room:
+                return jsonify({'error': 'Room not found'}), 404
+                
+            if seats_booked > room.capacity:
+                return jsonify({'error': f'Room only has capacity for {room.capacity} people'}), 400
+                
+            # Check current room availability and remaining capacity
+            existing_bookings = Appointment.query.filter(
+                Appointment.room_id == room_id,
+                Appointment.status.in_(['scheduled', 'checked-in']),
+                Appointment.start_time < end_time,
+                Appointment.end_time > start_time
+            ).all()
+            
+            # Calculate total seats already booked in this time slot
+            total_seats_booked = sum(booking.seats_booked for booking in existing_bookings)
+            seats_available = room.capacity - total_seats_booked
+            
+            if seats_booked > seats_available:
+                return jsonify({'error': f'Only {seats_available} seats available in this room for the selected time slot'}), 400
+        
         # Create the appointment
         appointment = Appointment(
             client_id=client_id,
@@ -665,7 +693,9 @@ def create_appointment():
             staff_id=current_user.id,
             start_time=start_time,
             end_time=end_time,
-            notes=notes
+            notes=notes,
+            is_group_booking=is_group_booking,
+            seats_booked=seats_booked
         )
         
         db.session.add(appointment)
