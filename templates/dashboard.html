@@ -497,33 +497,222 @@
                 <h3 class="dashboard-tile-title">Room Status</h3>
                 <i class="fas fa-door-open dashboard-tile-icon"></i>
             </div>
-            <div class="dashboard-tile-content">
+            <div class="dashboard-tile-content p-0">
                 {% if room_status %}
-                    {% for room_info in room_status %}
-                    <div class="room-item">
-                        <div class="room-name">{{ room_info.room.name }}</div>
-                        {% if room_info.current_appointment %}
-                            <div class="room-status room-occupied">
-                                <i class="fas fa-user"></i> 
-                                {{ room_info.current_appointment.client.first_name }} 
-                                {{ room_info.current_appointment.client.last_name }}
-                                (until {{ room_info.current_appointment.end_time.strftime('%H:%M') }})
+                    <div class="room-status-grid">
+                        {% for room_info in room_status %}
+                        <div class="room-card {% if room_info.current_appointment %}occupied{% else %}available{% endif %}">
+                            <div class="room-card-header">
+                                <div class="room-type-badge">
+                                    {% if room_info.room.capacity == 2 %}
+                                        <span class="badge bg-purple"><i class="fas fa-user-friends"></i> Private</span>
+                                    {% elif room_info.room.capacity == 6 %}
+                                        <span class="badge bg-info"><i class="fas fa-users"></i> Group</span>
+                                    {% elif room_info.room.capacity == 10 %}
+                                        <span class="badge bg-success"><i class="fas fa-chalkboard-teacher"></i> Studio</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary"><i class="fas fa-door-open"></i> Room</span>
+                                    {% endif %}
+                                </div>
+                                <div class="room-status-indicator">
+                                    {% if room_info.current_appointment %}
+                                        <span class="status-dot busy"></span>
+                                    {% else %}
+                                        <span class="status-dot free"></span>
+                                    {% endif %}
+                                </div>
                             </div>
-                        {% else %}
-                            <div class="room-status room-available">
-                                <i class="fas fa-check-circle"></i> Available
+                            
+                            <div class="room-card-body">
+                                <h4 class="room-name">{{ room_info.room.name }}</h4>
+                                <div class="room-capacity">
+                                    <i class="fas fa-users"></i> Capacity: {{ room_info.room.capacity }}
+                                </div>
+                                
+                                {% if room_info.current_appointment %}
+                                    <div class="current-booking">
+                                        <div class="client-info">
+                                            <i class="fas fa-user-circle"></i> 
+                                            <strong>{{ room_info.current_appointment.client.first_name }} 
+                                            {{ room_info.current_appointment.client.last_name }}</strong>
+                                        </div>
+                                        <div class="booking-time">
+                                            <i class="far fa-clock"></i> Until {{ room_info.current_appointment.end_time.strftime('%I:%M %p') }}
+                                        </div>
+                                        {% if room_info.current_appointment.is_group_booking %}
+                                            <div class="booking-seats">
+                                                <i class="fas fa-chair"></i> Seats booked: {{ room_info.current_appointment.seats_booked }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <div class="availability-message">
+                                        <i class="fas fa-check-circle"></i> Available for booking
+                                    </div>
+                                    <div class="next-available">
+                                        {% if room_info.next_appointment %}
+                                            <small>Next booking: {{ room_info.next_appointment.start_time.strftime('%I:%M %p') }}</small>
+                                        {% else %}
+                                            <small>Available all day</small>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
                             </div>
-                        {% endif %}
+                        </div>
+                        {% endfor %}
                     </div>
-                    {% endfor %}
                 {% else %}
-                    <p class="text-muted text-center mt-3">No rooms available</p>
+                    <div class="text-center p-4">
+                        <div class="empty-state">
+                            <i class="fas fa-door-closed fa-3x text-muted mb-3"></i>
+                            <p>No rooms have been configured</p>
+                            <a href="{{ url_for('settings') }}" class="btn btn-sm btn-primary">Add Rooms</a>
+                        </div>
+                    </div>
                 {% endif %}
             </div>
-            <div class="dashboard-tile-footer">
+            <div class="dashboard-tile-footer d-flex justify-content-between">
+                <span class="room-legend">
+                    <span class="status-dot free"></span> Available
+                    <span class="status-dot busy ml-2"></span> Occupied
+                </span>
                 <a href="{{ url_for('settings') }}" class="dashboard-tile-link">Manage Rooms &rarr;</a>
             </div>
         </div>
+
+        <!-- Add CSS for the new room status widget -->
+        <style>
+            .room-status-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+                gap: 12px;
+                padding: 15px;
+            }
+            
+            .room-card {
+                background: white;
+                border-radius: 8px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+                overflow: hidden;
+                transition: all 0.2s ease;
+                border: 1px solid #e9ecef;
+            }
+            
+            .room-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            }
+            
+            .room-card.available {
+                border-left: 4px solid #38b2ac;
+            }
+            
+            .room-card.occupied {
+                border-left: 4px solid #9f7aea;
+            }
+            
+            .room-card-header {
+                padding: 10px 12px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                background-color: #f8f9fa;
+                border-bottom: 1px solid #e9ecef;
+            }
+            
+            .room-type-badge .badge {
+                font-weight: normal;
+                font-size: 0.7rem;
+                padding: 0.35em 0.5em;
+            }
+            
+            .bg-purple {
+                background-color: #9f7aea !important;
+            }
+            
+            .status-dot {
+                display: inline-block;
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                margin-right: 5px;
+            }
+            
+            .status-dot.free {
+                background-color: #38b2ac;
+                box-shadow: 0 0 0 2px rgba(56, 178, 172, 0.2);
+            }
+            
+            .status-dot.busy {
+                background-color: #9f7aea;
+                box-shadow: 0 0 0 2px rgba(159, 122, 234, 0.2);
+            }
+            
+            .room-card-body {
+                padding: 15px;
+            }
+            
+            .room-name {
+                font-size: 1.1rem;
+                font-weight: 600;
+                margin-bottom: 5px;
+                color: #2d3748;
+            }
+            
+            .room-capacity {
+                color: #718096;
+                font-size: 0.85rem;
+                margin-bottom: 10px;
+            }
+            
+            .current-booking {
+                background-color: #f0e7ff;
+                padding: 10px;
+                border-radius: 6px;
+                margin-top: 10px;
+            }
+            
+            .client-info {
+                font-size: 0.9rem;
+                margin-bottom: 5px;
+            }
+            
+            .booking-time, .booking-seats {
+                font-size: 0.8rem;
+                color: #553c9a;
+            }
+            
+            .availability-message {
+                color: #38b2ac;
+                font-weight: 500;
+                margin-top: 10px;
+            }
+            
+            .next-available {
+                color: #718096;
+                font-size: 0.8rem;
+                margin-top: 5px;
+            }
+            
+            .empty-state {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                padding: 30px 0;
+                color: #718096;
+            }
+            
+            .room-legend {
+                display: flex;
+                align-items: center;
+                font-size: 0.8rem;
+                color: #718096;
+            }
+            
+            .ml-2 {
+                margin-left: 10px;
+            }
+        </style>
 
         <!-- Notifications Tile -->
         <div class="dashboard-tile">
