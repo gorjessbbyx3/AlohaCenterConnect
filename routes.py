@@ -686,8 +686,10 @@ def create_appointment():
         
         # Create notification for new appointment
         client = Client.query.get(client_id)
-        notification_message = f"New appointment created for {client.first_name} {client.last_name} on {start_time.strftime('%Y-%m-%d %H:%M')}"
-        send_notification("appointment", "New Appointment", notification_message, appointment.id)
+        if client:
+            client_name = f"{client.first_name} {client.last_name}" if client.first_name and client.last_name else "Client"
+            notification_message = f"New appointment created for {client_name} on {start_time.strftime('%Y-%m-%d %H:%M')}"
+            send_notification("appointment", "New Appointment", notification_message, appointment.id)
         
         return jsonify({'success': True, 'appointment_id': appointment.id})
     except Exception as e:
@@ -704,11 +706,17 @@ def update_appointment(appointment_id):
         if 'room_id' in data:
             appointment.room_id = data['room_id']
             
-        if 'start_time' in data:
-            appointment.start_time = parser.parse(data['start_time'])
+        if 'start_time' in data and data['start_time']:
+            try:
+                appointment.start_time = parser.parse(data['start_time'])
+            except Exception as e:
+                return jsonify({'success': False, 'error': f'Invalid start time format: {str(e)}'}), 400
             
-        if 'end_time' in data:
-            appointment.end_time = parser.parse(data['end_time'])
+        if 'end_time' in data and data['end_time']:
+            try:
+                appointment.end_time = parser.parse(data['end_time'])
+            except Exception as e:
+                return jsonify({'success': False, 'error': f'Invalid end time format: {str(e)}'}), 400
             
         if 'status' in data:
             appointment.status = data['status']
@@ -721,7 +729,12 @@ def update_appointment(appointment_id):
         # Create notification for updated appointment
         if 'status' in data and data['status'] != appointment.status:
             client = Client.query.get(appointment.client_id)
-            notification_message = f"Appointment for {client.first_name} {client.last_name} has been updated to {data['status']}"
+            client_name = "Client"
+            if client and hasattr(client, 'first_name') and hasattr(client, 'last_name'):
+                if client.first_name and client.last_name:
+                    client_name = f"{client.first_name} {client.last_name}"
+                    
+            notification_message = f"Appointment for {client_name} has been updated to {data['status']}"
             send_notification("appointment", "Appointment Updated", notification_message, appointment.id)
         
         return jsonify({'success': True})
@@ -739,7 +752,12 @@ def check_in_appointment(appointment_id):
         
         # Create notification for check-in
         client = Client.query.get(appointment.client_id)
-        notification_message = f"{client.first_name} {client.last_name} has checked in for their appointment"
+        client_name = "Client"
+        if client and hasattr(client, 'first_name') and hasattr(client, 'last_name'):
+            if client.first_name and client.last_name:
+                client_name = f"{client.first_name} {client.last_name}"
+        
+        notification_message = f"{client_name} has checked in for their appointment"
         send_notification("appointment", "Client Check-in", notification_message, appointment.id)
         
         return jsonify({'success': True})
