@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const cartItemsContainer = document.querySelector('.cart-items');
     const subtotalElement = document.getElementById('subtotal');
     const taxElement = document.getElementById('tax');
+    const tipAmountElement = document.getElementById('tip-amount');
     const totalElement = document.getElementById('total');
     const clearCartBtn = document.getElementById('clear-cart-btn');
     const checkoutBtn = document.getElementById('checkout-btn');
@@ -575,53 +576,139 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Tipping functionality
     const tipModal = document.getElementById('tip-modal');
-    const tipCustomInput = document.getElementById('tip-custom-amount');
-    const tipSuggestions = document.querySelectorAll('.tip-suggestion-btn');
-    const tipSaveBtn = document.getElementById('save-tip-btn');
+    const tipPercentButtons = document.querySelectorAll('.tip-percent-btn');
+    const tipFixedButtons = document.querySelectorAll('.tip-fixed-btn');
+    const customTipInput = document.getElementById('custom-tip-amount');
+    const tipModalSubtotal = document.getElementById('tip-modal-subtotal');
+    const tipModalAmount = document.getElementById('tip-modal-amount');
+    const tipModalTotal = document.getElementById('tip-modal-total');
+    const applyTipBtn = document.getElementById('apply-tip-btn');
     
-    // Initialize tip suggestions
-    tipSuggestions.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const percent = parseFloat(btn.dataset.percent);
-            const subtotal = parseFloat(subtotalElement.textContent.replace('$', ''));
-            const calculatedTip = subtotal * (percent / 100);
+    let currentTipAmount = 0;
+    
+    // Show current subtotal when opening tip modal
+    tipModal.addEventListener('show.bs.modal', function() {
+        const subtotal = parseFloat(subtotalElement.textContent.replace('$', ''));
+        tipModalSubtotal.textContent = `$${subtotal.toFixed(2)}`;
+        
+        // Set current tip amount
+        currentTipAmount = tipAmount;
+        tipModalAmount.textContent = `$${currentTipAmount.toFixed(2)}`;
+        
+        // Calculate new total
+        const tax = parseFloat(taxElement.textContent.replace('$', ''));
+        const newTotal = subtotal + tax + currentTipAmount;
+        tipModalTotal.textContent = `$${newTotal.toFixed(2)}`;
+        
+        // Reset buttons
+        tipPercentButtons.forEach(btn => btn.classList.remove('active'));
+        tipFixedButtons.forEach(btn => btn.classList.remove('active'));
+        customTipInput.value = '';
+    });
+    
+    // Handle percentage tip buttons
+    tipPercentButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const percent = parseFloat(this.dataset.percent);
+            const subtotal = parseFloat(tipModalSubtotal.textContent.replace('$', ''));
             
-            tipCustomInput.value = calculatedTip.toFixed(2);
+            tipPercentButtons.forEach(b => b.classList.remove('active'));
+            tipFixedButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            customTipInput.value = '';
             
-            // Update active state
-            tipSuggestions.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            // Calculate tip
+            currentTipAmount = (subtotal * percent / 100);
+            tipModalAmount.textContent = `$${currentTipAmount.toFixed(2)}`;
+            
+            // Update total
+            const tax = parseFloat(taxElement.textContent.replace('$', ''));
+            const newTotal = subtotal + tax + currentTipAmount;
+            tipModalTotal.textContent = `$${newTotal.toFixed(2)}`;
         });
     });
     
-    // Custom tip input handling
-    tipCustomInput.addEventListener('input', () => {
-        // Remove active state from suggestions
-        tipSuggestions.forEach(btn => btn.classList.remove('active'));
+    // Handle fixed amount tip buttons
+    tipFixedButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const amount = parseFloat(this.dataset.amount);
+            const subtotal = parseFloat(tipModalSubtotal.textContent.replace('$', ''));
+            
+            tipPercentButtons.forEach(b => b.classList.remove('active'));
+            tipFixedButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            customTipInput.value = '';
+            
+            // Set tip
+            currentTipAmount = amount;
+            tipModalAmount.textContent = `$${currentTipAmount.toFixed(2)}`;
+            
+            // Update total
+            const tax = parseFloat(taxElement.textContent.replace('$', ''));
+            const newTotal = subtotal + tax + currentTipAmount;
+            tipModalTotal.textContent = `$${newTotal.toFixed(2)}`;
+        });
     });
     
-    // Save tip
-    tipSaveBtn.addEventListener('click', () => {
-        const tipValue = parseFloat(tipCustomInput.value);
+    // Handle custom tip amount
+    customTipInput.addEventListener('input', function() {
+        if (this.value === '') return;
         
-        if (isNaN(tipValue) || tipValue < 0) {
-            showToast('Please enter a valid tip amount', 'warning');
-            return;
-        }
+        // Remove active state from all buttons
+        tipPercentButtons.forEach(btn => btn.classList.remove('active'));
+        tipFixedButtons.forEach(btn => btn.classList.remove('active'));
         
-        tipAmount = tipValue;
+        const amount = parseFloat(this.value);
+        if (isNaN(amount)) return;
+        
+        const subtotal = parseFloat(tipModalSubtotal.textContent.replace('$', ''));
+        
+        // Set tip
+        currentTipAmount = amount;
+        tipModalAmount.textContent = `$${currentTipAmount.toFixed(2)}`;
+        
+        // Update total
+        const tax = parseFloat(taxElement.textContent.replace('$', ''));
+        const newTotal = subtotal + tax + currentTipAmount;
+        tipModalTotal.textContent = `$${newTotal.toFixed(2)}`;
+    });
+    
+    // Apply tip button
+    applyTipBtn.addEventListener('click', function() {
+        tipAmount = currentTipAmount;
+        
+        // Update UI
+        tipAmountElement.textContent = `$${tipAmount.toFixed(2)}`;
         updateTotals();
         
-        // Update tip section in checkout
-        document.getElementById('tip-amount').textContent = `$${tipAmount.toFixed(2)}`;
-        document.getElementById('tip-section').style.display = 'flex';
-        
         // Close modal
-        const modal = bootstrap.Modal.getInstance(tipModal);
-        modal.hide();
+        const bsModal = bootstrap.Modal.getInstance(tipModal);
+        if (bsModal) bsModal.hide();
         
+        // Show toast
         showToast(`Tip added: $${tipAmount.toFixed(2)}`, 'success');
     });
+    
+    // Add reset tip button
+    const resetTipBtn = document.getElementById('reset-tip-btn');
+    if (resetTipBtn) {
+        resetTipBtn.addEventListener('click', function() {
+            tipAmount = 0;
+            currentTipAmount = 0;
+            
+            // Update UI elements
+            tipAmountElement.textContent = `$${tipAmount.toFixed(2)}`;
+            document.getElementById('tip-section').style.display = tipAmount > 0 ? 'flex' : 'none';
+            updateTotals();
+            
+            // Close modal if open
+            const bsModal = bootstrap.Modal.getInstance(tipModal);
+            if (bsModal) bsModal.hide();
+            
+            // Show toast
+            showToast('Tip removed', 'info');
+        });
+    }
     
     // Digital receipt options
     const receiptOptionBtns = document.querySelectorAll('.receipt-option-btn');
