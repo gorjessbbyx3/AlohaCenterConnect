@@ -489,8 +489,8 @@
                     <div class="metric-label">Today's Revenue</div>
                 </div>
                 <div class="dashboard-mini-metric">
-                    <div class="metric-value">{{ new_clients }}</div>
-                    <div class="metric-label">New Clients</div>
+                    <div class="metric-value">{{ tomorrow_appointments|default('0') }}</div>
+                    <div class="metric-label">Tomorrow's Appts</div>
                 </div>
             </div>
         </div>
@@ -650,7 +650,7 @@
                 </div>
             </div>
             <div class="dashboard-tile-footer d-flex justify-content-between">
-                <small class="text-muted">Notes are saved automatically</small>
+                <small class="text-muted" style="font-size: 0.7rem; opacity: 0.6;">Notes are saved automatically</small>
                 <button id="save-note-btn" class="btn btn-sm btn-primary">Save</button>
             </div>
         </div>
