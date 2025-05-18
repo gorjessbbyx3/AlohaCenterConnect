@@ -1084,6 +1084,104 @@
             submitPaymentBtn.disabled = false;
         }
         
+        // Stripe Checkout Integration
+        const stripeCheckoutHandler = function() {
+            // Disable button and show loading
+            submitPaymentBtn.disabled = true;
+            submitPaymentBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            
+            // Get selected payment method
+            const selectedMethod = document.querySelector('.payment-method.selected');
+            const paymentMethod = selectedMethod ? selectedMethod.dataset.method : 'card';
+            
+            // Get client and appointment info
+            const clientId = {{ client.id }};
+            const appointmentId = {{ appointment.id if appointment else 'null' }};
+            
+            // Collect items data
+            const items = [];
+            document.querySelectorAll('.item-row[data-id]').forEach(row => {
+                items.push({
+                    id: row.dataset.id,
+                    name: row.dataset.name,
+                    price: parseFloat(row.dataset.price),
+                    quantity: parseInt(row.dataset.quantity || 1, 10),
+                    type: row.dataset.type || 'service'
+                });
+            });
+            
+            // Add selected addons
+            document.querySelectorAll('.addon-checkbox:checked').forEach(checkbox => {
+                items.push({
+                    id: checkbox.dataset.id,
+                    name: checkbox.dataset.name,
+                    price: parseFloat(checkbox.dataset.price),
+                    quantity: 1,
+                    type: 'addon'
+                });
+            });
+            
+            // Get amounts
+            const subtotal = parseFloat(document.getElementById('subtotal').textContent.replace('$', '')) || 0;
+            const tax = parseFloat(document.getElementById('tax').textContent.replace('$', '')) || 0;
+            const tip = parseFloat(document.getElementById('tip').textContent.replace('$', '')) || 0;
+            
+            // Transaction notes
+            const notes = document.getElementById('transaction-notes').value;
+            
+            // Payment method specific processing
+            if (paymentMethod === 'card') {
+                // Use Stripe Checkout for card payments
+                fetch('/stripe/create-checkout-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        client_id: clientId,
+                        appointment_id: appointmentId,
+                        items: items,
+                        notes: notes,
+                        org_type: 'nonprofit'
+                    }),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    // Redirect to Stripe Checkout
+                    window.location.href = data.url;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Payment failed: ' + error.message);
+                    submitPaymentBtn.disabled = false;
+                    submitPaymentBtn.innerHTML = '<i class="fas fa-check-circle"></i> Complete Transaction';
+                });
+            } else {
+                // Continue with existing flow for cash, gift card, etc.
+                processTransaction();
+            }
+        };
+        
+        // Replace the click handler for the submit payment button
+        const submitPaymentBtn = document.getElementById('submit-payment');
+        if (submitPaymentBtn) {
+            // Remove existing event listeners (if any)
+            const newSubmitBtn = submitPaymentBtn.cloneNode(true);
+            submitPaymentBtn.parentNode.replaceChild(newSubmitBtn, submitPaymentBtn);
+            
+            // Add new event listener
+            newSubmitBtn.addEventListener('click', stripeCheckoutHandler);
+        }
+        
         // Initialize
         updateSummary();
     });
