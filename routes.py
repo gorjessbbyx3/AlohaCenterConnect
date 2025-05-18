@@ -15,11 +15,16 @@ from sqlalchemy import func
 from pdf_generator import generate_invoice_pdf, generate_appointment_receipt
 
 from app import app, db
+import logging
+# Configure logging for this module
+logger = logging.getLogger(__name__)
+
 from models import (
-    User, Client, Pet, ServiceCategory, Service, Package, PackageService,
+    User, Client, Pet, PetVaccination, ServiceCategory, Service, Package, PackageService,
     Room, Appointment, AppointmentService, Transaction, TransactionItem,
     GiftCard, GiftCardTransaction, Grant, GrantGoal, GrantAccomplishment,
-    GrantTestimonial, IntakeForm, Notification
+    GrantTestimonial, IntakeForm, Notification, FundraisingCampaign, FundraisingDonation,
+    GroupRoomBooking
 )
 from appointment_reminders import send_reminders
 from utils import calculate_tax, format_currency, send_notification, generate_gift_card_code
@@ -29,6 +34,201 @@ from api_routes import api
 
 # Register API blueprint
 app.register_blueprint(api)
+
+# Pet Management routes
+@app.route('/pets')
+@login_required
+def pets_list():
+    """Display a list of all pets"""
+    # Query parameters
+    search = request.args.get('search', '')
+    owner_type = request.args.get('owner_type', 'all')
+    status = request.args.get('vaccination_status', 'all')
+    
+    # Base query
+    query = Pet.query
+    
+    # Apply search filter
+    if search:
+        query = query.filter(
+            func.lower(Pet.name).contains(search.lower()) |
+            func.lower(Pet.species).contains(search.lower()) |
+            func.lower(Pet.breed).contains(search.lower())
+        )
+    
+    # Apply owner type filter
+    if owner_type == 'client':
+        query = query.filter(Pet.client_id.isnot(None))
+    elif owner_type == 'business':
+        query = query.filter(Pet.business_id.isnot(None))
+    
+    # Apply vaccination status filter
+    if status == 'up-to-date':
+        query = query.filter(Pet.vaccination_status == 'up-to-date')
+    elif status == 'expired':
+        query = query.filter(Pet.vaccination_status == 'expired')
+    elif status == 'unknown':
+        query = query.filter(Pet.vaccination_status == 'unknown')
+    
+    # Execute query and get pets
+    pets = query.order_by(Pet.name).all()
+    
+    # Count pets by category
+    total_pets = Pet.query.count()
+    client_pets = Pet.query.filter(Pet.client_id.isnot(None)).count()
+    business_pets = Pet.query.filter(Pet.business_id.isnot(None)).count()
+    
+    # Count pets by vaccination status
+    up_to_date = Pet.query.filter(Pet.vaccination_status == 'up-to-date').count()
+    expired = Pet.query.filter(Pet.vaccination_status == 'expired').count()
+    unknown = Pet.query.filter(Pet.vaccination_status == 'unknown').count()
+    
+    return render_template(
+        'pets/list.html',
+        pets=pets,
+        search=search,
+        owner_type=owner_type,
+        status=status,
+        stats={
+            'total': total_pets,
+            'client': client_pets,
+            'business': business_pets,
+            'up_to_date': up_to_date,
+            'expired': expired,
+            'unknown': unknown
+        }
+    )
+
+@app.route('/pets/<int:pet_id>')
+@login_required
+def pet_detail(pet_id):
+    """Show details for a specific pet"""
+    pet = Pet.query.get_or_404(pet_id)
+    
+    # Update vaccination status
+    update_pet_vaccination_status(pet)
+    
+    # Get vaccinations
+    vaccinations = PetVaccination.query.filter_by(pet_id=pet_id).order_by(PetVaccination.expiry_date.desc()).all()
+    
+    # Get past appointments
+    appointments = Appointment.query.filter_by(pet_id=pet_id).order_by(Appointment.start_time.desc()).all()
+    
+    # Get owner information
+    owner = None
+    if pet.client_id:
+        owner = {
+            'type': 'client',
+            'data': pet.client,
+            'name': f"{pet.client.first_name} {pet.client.last_name}",
+            'url': url_for('client_detail', client_id=pet.client_id)
+        }
+    elif pet.business_id:
+        owner = {
+            'type': 'business',
+            'data': pet.business,
+            'name': pet.business.name,
+            'url': url_for('business_detail', business_id=pet.business_id)
+        }
+    
+    return render_template(
+        'pets/detail.html',
+        pet=pet,
+        vaccinations=vaccinations,
+        appointments=appointments,
+        owner=owner,
+        now=datetime.now()
+    )
+    
+@app.route('/pets/<int:pet_id>/vaccinations/new', methods=['GET', 'POST'])
+@login_required
+def vaccination_new(pet_id):
+    """Add a new vaccination record for a pet"""
+    pet = Pet.query.get_or_404(pet_id)
+    
+    if request.method == 'POST':
+        try:
+            # Get form data
+            vaccination_type = request.form.get('type')
+            date_administered = datetime.fromisoformat(request.form.get('date_administered'))
+            expiry_date = datetime.fromisoformat(request.form.get('expiry_date'))
+            administered_by = request.form.get('administered_by')
+            certificate_number = request.form.get('certificate_number')
+            notes = request.form.get('notes')
+            
+            # Create new vaccination record
+            vaccination = PetVaccination()
+            vaccination.pet_id = pet_id
+            vaccination.type = vaccination_type
+            vaccination.date_administered = date_administered
+            vaccination.expiry_date = expiry_date
+            vaccination.administered_by = administered_by
+            vaccination.certificate_number = certificate_number
+            vaccination.notes = notes
+            
+            db.session.add(vaccination)
+            db.session.commit()
+            
+            # Update pet's vaccination status
+            update_pet_vaccination_status(pet)
+            db.session.commit()
+            
+            flash(f'Vaccination record added for {pet.name}!', 'success')
+            return redirect(url_for('pet_detail', pet_id=pet_id))
+            
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"Error adding vaccination: {e}")
+            flash(f'Error adding vaccination: {str(e)}', 'danger')
+    
+    # GET request - show the form
+    # Get common vaccination types
+    vaccination_types = [
+        'Rabies', 
+        'Distemper', 
+        'Parvovirus', 
+        'Bordetella', 
+        'Leptospirosis', 
+        'Lyme Disease',
+        'Feline Leukemia',
+        'Canine Influenza',
+        'FVRCP',
+        'Other'
+    ]
+    
+    return render_template(
+        'pets/vaccination_new.html',
+        pet=pet,
+        vaccination_types=vaccination_types
+    )
+
+# Helper function for pet vaccination status
+def update_pet_vaccination_status(pet):
+    """Update a pet's vaccination status based on its vaccination records"""
+    # Get all vaccinations for the pet
+    vaccinations = PetVaccination.query.filter_by(pet_id=pet.id).all()
+    
+    if not vaccinations:
+        pet.vaccination_status = 'unknown'
+        pet.vaccination_expiry = None
+        return
+    
+    # Check if any vaccinations are valid
+    now = datetime.now()
+    valid_vaccinations = [v for v in vaccinations if v.expiry_date > now]
+    
+    if valid_vaccinations:
+        # Pet has valid vaccinations
+        pet.vaccination_status = 'up-to-date'
+        # Set expiry to the soonest expiring vaccination
+        next_expiry = min(valid_vaccinations, key=lambda v: v.expiry_date)
+        pet.vaccination_expiry = next_expiry.expiry_date
+    else:
+        # All vaccinations are expired
+        pet.vaccination_status = 'expired'
+        # Set expiry to the most recently expired vaccination
+        most_recent = max(vaccinations, key=lambda v: v.expiry_date)
+        pet.vaccination_expiry = most_recent.expiry_date
 
 # Light System routes
 @app.route('/light-system')

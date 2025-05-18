@@ -17,7 +17,7 @@ from app import app, db
 from models import Pet, PetVaccination, Client, Business, Appointment
 
 # Create blueprint
-pets_bp = Blueprint('pets', __name__)
+pets_bp = Blueprint('pet_management', __name__, url_prefix='/pets')
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
