@@ -99,17 +99,25 @@
                     <i class="fas fa-hand-holding-usd"></i>
                 </div>
                 <div class="card-body">
-                    {% if grants %}
-                        {% for grant in grants[:3] %}
+                    {% if active_grants %}
+                        {% for grant in active_grants[:3] %}
                         <div class="mb-3">
                             <div class="fw-bold mb-1 small">{{ grant.name }}</div>
                             <div class="progress mb-2" style="height: 6px;">
-                                <div class="progress-bar bg-success" style="width: {{ (grant.current_amount / grant.goal_amount) * 100 }}%"></div>
+                                {% if grant.amount and grant.target_amount and grant.target_amount > 0 %}
+                                    <div class="progress-bar bg-success" style="width: {{ (grant.amount / grant.target_amount) * 100 }}%"></div>
+                                {% else %}
+                                    <div class="progress-bar bg-success" style="width: 0%"></div>
+                                {% endif %}
                             </div>
                             <div class="d-flex justify-content-between small text-muted">
-                                <span>${{ grant.current_amount|int }}</span>
-                                <span class="text-success fw-bold">{{ ((grant.current_amount / grant.goal_amount) * 100)|int }}%</span>
-                                <span>${{ grant.goal_amount|int }}</span>
+                                <span>${{ grant.amount|default(0)|int }}</span>
+                                {% if grant.amount and grant.target_amount and grant.target_amount > 0 %}
+                                    <span class="text-success fw-bold">{{ ((grant.amount / grant.target_amount) * 100)|int }}%</span>
+                                {% else %}
+                                    <span class="text-success fw-bold">0%</span>
+                                {% endif %}
+                                <span>${{ grant.target_amount|default(0)|int }}</span>
                             </div>
                         </div>
                         {% endfor %}
@@ -208,17 +216,25 @@
                     <i class="fas fa-donate"></i>
                 </div>
                 <div class="card-body">
-                    {% if campaigns %}
-                        {% for campaign in campaigns %}
+                    {% if active_campaigns %}
+                        {% for campaign in active_campaigns %}
                         <div class="mb-3">
                             <div class="fw-bold mb-1 small">{{ campaign.name }}</div>
                             <div class="progress mb-2" style="height: 6px;">
-                                <div class="progress-bar bg-success" style="width: {{ (campaign.current_amount / campaign.target_amount) * 100 if campaign.target_amount else 0 }}%"></div>
+                                {% if campaign.current_amount and campaign.target_amount and campaign.target_amount > 0 %}
+                                    <div class="progress-bar bg-success" style="width: {{ (campaign.current_amount / campaign.target_amount) * 100 }}%"></div>
+                                {% else %}
+                                    <div class="progress-bar bg-success" style="width: 0%"></div>
+                                {% endif %}
                             </div>
                             <div class="d-flex justify-content-between small text-muted">
-                                <span>${{ campaign.current_amount|int }}</span>
-                                <span class="text-success fw-bold">{{ ((campaign.current_amount / campaign.target_amount) * 100)|int if campaign.target_amount else 0 }}%</span>
-                                <span>${{ campaign.target_amount|int }}</span>
+                                <span>${{ campaign.current_amount|default(0)|int }}</span>
+                                {% if campaign.current_amount and campaign.target_amount and campaign.target_amount > 0 %}
+                                    <span class="text-success fw-bold">{{ ((campaign.current_amount / campaign.target_amount) * 100)|int }}%</span>
+                                {% else %}
+                                    <span class="text-success fw-bold">0%</span>
+                                {% endif %}
+                                <span>${{ campaign.target_amount|default(0)|int }}</span>
                             </div>
                         </div>
                         {% endfor %}
