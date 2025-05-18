@@ -1,0 +1,280 @@
+{% extends 'base.html' %}
+
+{% block title %}New Client - Aloha Light Center{% endblock %}
+
+{% block styles %}
+<style>
+    .form-section {
+        margin-bottom: 30px;
+        padding: 20px;
+        border-radius: 10px;
+        background-color: #f9f9f9;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    
+    .form-section h4 {
+        margin-bottom: 20px;
+        color: #4a6741;
+        border-bottom: 2px solid #e8f3e4;
+        padding-bottom: 10px;
+    }
+    
+    .optional-section {
+        border-left: 4px solid #e8f3e4;
+        padding-left: 15px;
+    }
+    
+    .header-icon {
+        margin-right: 10px;
+        color: #4a6741;
+    }
+    
+    /* Animation for form validation */
+    .form-control:focus:valid {
+        border-color: #28a745;
+        box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+    }
+    
+    .form-control:focus:invalid {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+    }
+    
+    .form-note {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h2>
+                <i class="fas fa-user-plus header-icon"></i>
+                Add New Client
+            </h2>
+            <p class="text-muted">Create a new client record in the system</p>
+        </div>
+    </div>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <form action="{{ url_for('create_client') }}" method="post" class="needs-validation" novalidate>
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Personal Information -->
+                <div class="form-section">
+                    <h4><i class="fas fa-id-card header-icon"></i>Personal Information</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="first_name" class="form-label">First Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" required>
+                            <div class="invalid-feedback">
+                                Please provide a first name.
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="last_name" class="form-label">Last Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" required>
+                            <div class="invalid-feedback">
+                                Please provide a last name.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email Address</label>
+                            <input type="email" class="form-control" id="email" name="email">
+                            <div class="invalid-feedback">
+                                Please provide a valid email address.
+                            </div>
+                            <div class="form-note">Used for appointment confirmations and receipts</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">Phone Number <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="phone" name="phone" required>
+                            <div class="invalid-feedback">
+                                Please provide a phone number.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="dob" class="form-label">Date of Birth</label>
+                            <input type="date" class="form-control" id="dob" name="dob">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="gender" class="form-label">Gender</label>
+                            <select class="form-select" id="gender" name="gender">
+                                <option value="">Select Gender</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="non-binary">Non-Binary</option>
+                                <option value="other">Other</option>
+                                <option value="prefer-not-to-say">Prefer Not to Say</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Contact Information -->
+                <div class="form-section">
+                    <h4><i class="fas fa-map-marker-alt header-icon"></i>Contact Information</h4>
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Street Address</label>
+                        <input type="text" class="form-control" id="address" name="address">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="city" class="form-label">City</label>
+                            <input type="text" class="form-control" id="city" name="city">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="state" class="form-label">State</label>
+                            <input type="text" class="form-control" id="state" name="state">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="zip" class="form-label">ZIP Code</label>
+                            <input type="text" class="form-control" id="zip" name="zip">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="emergency_contact" class="form-label">Emergency Contact</label>
+                        <input type="text" class="form-control" id="emergency_contact" name="emergency_contact">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="emergency_phone" class="form-label">Emergency Phone</label>
+                        <input type="tel" class="form-control" id="emergency_phone" name="emergency_phone">
+                    </div>
+                </div>
+                
+                <!-- Health Information -->
+                <div class="form-section optional-section">
+                    <h4><i class="fas fa-heartbeat header-icon"></i>Health Information (Optional)</h4>
+                    <div class="mb-3">
+                        <label for="allergies" class="form-label">Allergies</label>
+                        <textarea class="form-control" id="allergies" name="allergies" rows="2"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="medical_conditions" class="form-label">Medical Conditions</label>
+                        <textarea class="form-control" id="medical_conditions" name="medical_conditions" rows="2"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="medications" class="form-label">Current Medications</label>
+                        <textarea class="form-control" id="medications" name="medications" rows="2"></textarea>
+                    </div>
+                </div>
+                
+                <!-- Additional Information -->
+                <div class="form-section">
+                    <h4><i class="fas fa-clipboard-list header-icon"></i>Additional Information</h4>
+                    <div class="mb-3">
+                        <label for="how_heard" class="form-label">How did they hear about us?</label>
+                        <select class="form-select" id="how_heard" name="how_heard">
+                            <option value="">Select Option</option>
+                            <option value="friend">Friend or Family</option>
+                            <option value="social">Social Media</option>
+                            <option value="search">Internet Search</option>
+                            <option value="event">Community Event</option>
+                            <option value="advertisement">Advertisement</option>
+                            <option value="healthcare">Healthcare Provider</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                        <div class="form-note">Add any relevant information about this client</div>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="consent_marketing" name="consent_marketing" value="1">
+                        <label class="form-check-label" for="consent_marketing">Client consents to receiving marketing communications</label>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between mt-4 mb-5">
+                    <a href="{{ url_for('clients') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Clients
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Create Client
+                    </button>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card position-sticky" style="top: 20px;">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Client Creation Guide</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Fields marked with <span class="text-danger">*</span> are required.</strong></p>
+                        
+                        <h6 class="mt-3">Tips</h6>
+                        <ul class="small">
+                            <li>Collect accurate contact information to ensure appointment reminders reach the client</li>
+                            <li>Health information helps practitioners prepare for sessions</li>
+                            <li>Make sure to get client consent for any marketing communications</li>
+                        </ul>
+                        
+                        <h6 class="mt-3">After Creating</h6>
+                        <p class="small">After creating a client, you can:</p>
+                        <ul class="small">
+                            <li>Add intake forms</li>
+                            <li>Schedule appointments</li>
+                            <li>Add pets to the client's profile</li>
+                            <li>Process transactions</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Form validation
+    (function() {
+        'use strict';
+        
+        // Fetch all forms that need validation
+        var forms = document.querySelectorAll('.needs-validation');
+        
+        // Loop over them and prevent submission
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+</script>
+{% endblock %}
