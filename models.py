@@ -145,6 +145,8 @@ class Appointment(db.Model):
     reminder_sent = db.Column(db.Boolean, default=False)  # Track if reminder email was sent
     reminder_sent_at = db.Column(db.DateTime)  # When the reminder was sent
     reminder_status = db.Column(db.String(20))  # Status of reminder (sent, failed)
+    seats_booked = db.Column(db.Integer, default=1)  # Number of seats booked in a group room
+    is_group_booking = db.Column(db.Boolean, default=False)  # Whether this is a booking for a group room
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
@@ -252,6 +254,22 @@ class DigitalReceipt(db.Model):
     
     # Back reference to transaction
     transaction = db.relationship('Transaction', backref=db.backref('digital_receipts', lazy=True))
+    
+# GroupRoomBooking model for tracking individual seats in group rooms
+class GroupRoomBooking(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    parent_appointment_id = db.Column(db.Integer, db.ForeignKey('appointment.id'), nullable=False)
+    client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=False)
+    seat_number = db.Column(db.Integer)  # Optional seat number within room
+    status = db.Column(db.String(20), default='confirmed')  # confirmed, cancelled, checked-in
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Back reference to client
+    client = db.relationship('Client', backref=db.backref('group_bookings', lazy=True))
+    
+# Add relationship to Appointment model after GroupRoomBooking is defined
+Appointment.group_bookings = db.relationship('GroupRoomBooking', backref='parent_appointment', lazy=True, cascade='all, delete-orphan')
     
 # POSFavorite model for quick access to common items
 class POSFavorite(db.Model):
