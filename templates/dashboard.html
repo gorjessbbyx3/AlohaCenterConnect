@@ -879,29 +879,7 @@
             </div>
         </div>
         
-        <!-- Notifications Tile -->
-        <div class="dashboard-tile">
-            <div class="dashboard-tile-header">
-                <h3 class="dashboard-tile-title">Notifications</h3>
-                <i class="fas fa-bell dashboard-tile-icon"></i>
-            </div>
-            <div class="dashboard-tile-content">
-                {% if notifications %}
-                    {% for notification in notifications %}
-                    <div class="notification-item">
-                        <div class="notification-title">{{ notification.title }}</div>
-                        <div class="notification-message">{{ notification.message }}</div>
-                        <div class="notification-time">{{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
-                    </div>
-                    {% endfor %}
-                {% else %}
-                    <p class="text-muted text-center mt-3">No notifications at this time</p>
-                {% endif %}
-            </div>
-            <div class="dashboard-tile-footer">
-                <a href="{{ url_for('notifications') }}" class="dashboard-tile-link">View All Notifications &rarr;</a>
-            </div>
-        </div>
+        <!-- Removed Notifications Tile as requested -->
 
         <!-- Today's Schedule Tile -->
         <div class="dashboard-tile">
