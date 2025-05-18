@@ -26,4 +26,6 @@ dependencies = [
     "pendulum>=3.1.0",
     "pdfkit>=1.0.0",
     "reportlab>=4.4.1",
+    "pyinstaller>=6.13.0",
+    "pywebview>=5.4",
 ]
