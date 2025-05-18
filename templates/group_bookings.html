@@ -309,7 +309,21 @@
                     <form action="{{ url_for('book_group_seat', appointment_id=booking.id) }}" method="POST">
                         <div class="modal-body">
                             <div class="mb-3">
-                                <label for="client_id" class="form-label">Select Client</label>
+                                <label for="client_id" class="form-label">
+                                    Select Client
+                                    <span class="help-bubble" id="group-client-help-bubble">?
+                                        <div class="help-content">
+                                            <h5><i class="fas fa-user me-1"></i> Group Booking Clients</h5>
+                                            <p>When booking a seat in a group room:</p>
+                                            <ul class="feature-list">
+                                                <li>Each client gets their own individual seat</li>
+                                                <li>Clients don't need to know each other</li>
+                                                <li>Everyone shares the same space during this time</li>
+                                                <li>Perfect for meditation classes and workshops</li>
+                                            </ul>
+                                        </div>
+                                    </span>
+                                </label>
                                 <select class="form-select" id="client_id" name="client_id" required>
                                     <option value="">Select a client</option>
                                     {% for client in clients %}
