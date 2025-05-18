@@ -1100,44 +1100,7 @@
             </div>
         </div>
         
-        <!-- Removed Notifications Tile as requested -->
-
-        <!-- Today's Schedule Tile -->
-        <div class="dashboard-tile">
-            <div class="dashboard-tile-header">
-                <h3 class="dashboard-tile-title">Today's Schedule</h3>
-                <i class="fas fa-clock dashboard-tile-icon"></i>
-            </div>
-            <div class="dashboard-tile-content">
-                {% if today_appointments %}
-                    {% for appointment in today_appointments %}
-                    <div class="appointment-item">
-                        <div class="appointment-time">{{ appointment.start_time.strftime('%H:%M') }} - {{ appointment.end_time.strftime('%H:%M') }}</div>
-                        <div class="appointment-client">{{ appointment.client.first_name }} {{ appointment.client.last_name }}</div>
-                        <div class="appointment-services">
-                            {% for service in appointment.appointment_services %}
-                                {{ service.service.name }}{% if not loop.last %}, {% endif %}
-                            {% endfor %}
-                        </div>
-                        <div class="appointment-status">
-                            <span class="badge {% if appointment.status == 'completed' %}bg-success{% elif appointment.status == 'cancelled' %}bg-danger{% elif appointment.status == 'checked-in' %}bg-info{% else %}bg-warning{% endif %}">
-                                {% if appointment.status == 'completed' %}Energetically Complete
-                                {% elif appointment.status == 'cancelled' %}Energy Redirected
-                                {% elif appointment.status == 'checked-in' %}In Sacred Process
-                                {% else %}Awaiting Alignment
-                                {% endif %}
-                            </span>
-                        </div>
-                    </div>
-                    {% endfor %}
-                {% else %}
-                    <p class="text-muted text-center mt-3">No appointments scheduled for today</p>
-                {% endif %}
-            </div>
-            <div class="dashboard-tile-footer">
-                <a href="{{ url_for('appointments') }}" class="dashboard-tile-link">View Calendar &rarr;</a>
-            </div>
-        </div>
+        <!-- Removed duplicate Today's Schedule widget -->
 
         <!-- Services Tile -->
         <div class="dashboard-tile">
