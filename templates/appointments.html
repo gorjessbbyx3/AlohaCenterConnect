@@ -196,6 +196,111 @@
     .appointment-card .reminder-sent-indicator i {
         filter: drop-shadow(0px 0px 2px rgba(255,255,255,0.8));
     }
+    
+    /* Enhanced Daily View Styling */
+    .daily-view {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .room-schedule-container {
+        overflow-x: auto;
+        max-width: 100%;
+    }
+    
+    .room-schedule {
+        padding: 0;
+    }
+    
+    .room-header {
+        background-color: #edf2f7;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    .time-header {
+        background-color: #edf2f7;
+        position: sticky;
+        left: 0;
+        z-index: 15;
+    }
+    
+    .time-cell {
+        position: sticky;
+        left: 0;
+        background: #f8f9fa;
+        z-index: 5;
+        width: 80px;
+    }
+    
+    .hour-start {
+        border-top: 2px solid #dee2e6;
+    }
+    
+    .room-cell {
+        height: 40px;
+        transition: all 0.2s;
+    }
+    
+    .room-cell:hover {
+        background-color: #f1f7fa;
+    }
+    
+    .capacity-badge {
+        display: inline-block;
+        font-size: 0.7rem;
+        color: #6c757d;
+        margin-top: 2px;
+    }
+    
+    .daily-appointment {
+        background-color: white;
+        border-radius: 4px;
+        padding: 5px 8px;
+        margin: -3px 0;
+        font-size: 0.85rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        cursor: pointer;
+        overflow: hidden;
+        border-left: 4px solid;
+    }
+    
+    .daily-appointment:hover {
+        box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        transform: translateY(-1px);
+    }
+    
+    .daily-appointment .client-name {
+        font-size: 0.85rem;
+    }
+    
+    .daily-appointment .appointment-time {
+        font-size: 0.75rem;
+        color: #666;
+    }
+    
+    .service-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    
+    .service-badge, .duration-badge {
+        font-size: 0.7rem;
+        padding: 1px 4px;
+        border-radius: 3px;
+        background-color: rgba(0,0,0,0.05);
+        color: #555;
+    }
+    
+    .additional-services {
+        background-color: rgba(0,0,0,0.1);
+        padding: 0 3px;
+        border-radius: 3px;
+        margin-left: 3px;
+    }
 </style>
 {% endblock %}
 
@@ -345,7 +450,7 @@
         </div>
         
         <!-- WEEKLY VIEW -->
-        <div class="view-container weekly-view-container active-view" data-view-type="weekly">
+        <div class="view-container weekly-view-container" data-view-type="weekly" style="display: none;">
             <div class="weekly-view">
                 <!-- Time column -->
                 <div class="time-column">
@@ -419,7 +524,7 @@
         </div>
         
         <!-- DAILY VIEW -->
-        <div class="view-container daily-view-container" data-view-type="daily" style="display: none;">
+        <div class="view-container daily-view-container active-view" data-view-type="daily">
             <div class="daily-view">
                 <div class="day-title text-center py-2 bg-light mb-3">
                     <h4>{{ start_date_obj.strftime('%A, %B %d, %Y') }}</h4>
