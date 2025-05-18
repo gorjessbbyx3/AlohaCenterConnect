@@ -9,6 +9,101 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom-fonts.css') }}">
+    <style>
+        /* Help Bubble Styles */
+        .help-bubble {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+            margin-left: 5px;
+            width: 20px;
+            height: 20px;
+            background-color: #9c27b0;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 20px;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 20;
+        }
+        
+        .help-bubble:hover {
+            transform: scale(1.1);
+            background-color: #7b1fa2;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        
+        .help-content {
+            display: none;
+            position: absolute;
+            background-color: white;
+            width: 300px;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+            top: 30px;
+            left: -140px;
+            color: #333;
+            text-align: left;
+            line-height: 1.5;
+            font-size: 14px;
+            border-left: 4px solid #9c27b0;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(-10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        
+        .help-bubble.active .help-content {
+            display: block;
+        }
+        
+        .help-content:after {
+            content: '';
+            position: absolute;
+            top: -7px;
+            left: 145px;
+            width: 14px;
+            height: 14px;
+            background-color: white;
+            transform: rotate(45deg);
+            box-shadow: -2px -2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .help-content h5 {
+            margin-top: 0;
+            color: #9c27b0;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        
+        .help-content p {
+            margin-bottom: 8px;
+        }
+        
+        .help-content .feature-list {
+            padding-left: 20px;
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .help-content .feature-list li {
+            margin-bottom: 3px;
+        }
+        
+        .onboarding-highlight {
+            position: relative;
+            box-shadow: 0 0 0 4px rgba(156, 39, 176, 0.3);
+            border-radius: 5px;
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+    </style>
     {% block additional_css %}{% endblock %}
     <script>
         // Auto logout functionality
@@ -65,7 +160,22 @@
                             <ul class="dropdown-menu" aria-labelledby="appointmentsDropdown">
                                 <li><a class="dropdown-item" href="{{ url_for('appointments') }}">All Appointments</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><h6 class="dropdown-header">Room Booking Options</h6></li>
+                                <li>
+                                    <h6 class="dropdown-header d-flex align-items-center">
+                                        Room Booking Options
+                                        <span class="help-bubble ms-2" id="booking-types-nav-help">?
+                                            <div class="help-content">
+                                                <h5><i class="fas fa-info-circle me-1"></i> Booking Options Explained</h5>
+                                                <p>Choose the right booking type:</p>
+                                                <ul class="feature-list">
+                                                    <li><strong>Private Room:</strong> For couples or individuals with pets (max 2 people)</li>
+                                                    <li><strong>Group Room:</strong> For shared spaces with individual booking (up to 6 people)</li>
+                                                </ul>
+                                                <p class="mt-2"><em>Private rooms require everyone to start and finish together, while group rooms allow individuals to book separately.</em></p>
+                                            </div>
+                                        </span>
+                                    </h6>
+                                </li>
                                 <li><a class="dropdown-item" href="{{ url_for('view_private_bookings') }}">
                                     <i class="fas fa-user-friends text-purple me-1"></i> Private Room Bookings
                                 </a></li>
@@ -178,6 +288,48 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/onboarding.js') }}"></script>
+    <script>
+        // Initialize help bubbles
+        document.addEventListener('DOMContentLoaded', function() {
+            // Help bubble toggling
+            const helpBubbles = document.querySelectorAll('.help-bubble');
+            
+            helpBubbles.forEach(bubble => {
+                bubble.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    
+                    // Close all other active bubbles
+                    helpBubbles.forEach(otherBubble => {
+                        if (otherBubble !== bubble) {
+                            otherBubble.classList.remove('active');
+                        }
+                    });
+                    
+                    // Toggle this bubble
+                    this.classList.toggle('active');
+                });
+            });
+            
+            // Close bubbles when clicking elsewhere
+            document.addEventListener('click', function() {
+                helpBubbles.forEach(bubble => {
+                    bubble.classList.remove('active');
+                });
+            });
+            
+            // Navigation help bubble
+            setTimeout(() => {
+                const navHelpBubble = document.getElementById('booking-types-nav-help');
+                if (navHelpBubble && window.location.pathname.includes('appointments')) {
+                    navHelpBubble.classList.add('active');
+                    
+                    setTimeout(() => {
+                        navHelpBubble.classList.remove('active');
+                    }, 5000);
+                }
+            }, 2000);
+        });
+    </script>
     {% block additional_js %}{% endblock %}
 </body>
 </html>
