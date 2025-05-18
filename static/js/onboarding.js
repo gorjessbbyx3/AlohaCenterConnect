@@ -7,32 +7,35 @@
 
 class OnboardingTutorial {
     constructor(options = {}) {
-        // Default options
+        // Configuration options
         this.options = {
-            startDelay: 1000,
-            tooltipDuration: 8000,
+            storageKey: 'alohaLightCenterOnboarding',
+            completeKey: 'alohaLightCenterOnboardingComplete',
             tooltipClass: 'onboarding-tooltip',
             backdropClass: 'onboarding-backdrop',
             highlightClass: 'onboarding-highlight',
-            buttonClass: 'onboarding-button',
-            animationDuration: 400,
-            skipStorageKey: 'onboardingSkipped',
-            completedStorageKey: 'onboardingCompleted',
+            activeClass: 'active',
+            welcomeDelay: 1000,
+            animationSpeed: 300,
             ...options
         };
 
-        // Initialize state
-        this.currentStep = 0;
-        this.isActive = false;
+        // Tutorial state
+        this.currentStepIndex = 0;
         this.steps = [];
-        this.tooltipElement = null;
-        this.backdropElement = null;
-        this.targetElement = null;
-        
-        // Bind event handlers
+        this.tooltip = null;
+        this.backdrop = null;
+        this.currentElement = null;
+        this.hasShownTutorial = this.getTutorialState();
+        this.tutorialComplete = this.getCompletionState();
+
+        // Bound methods for event listeners
         this.handleResize = this.handleResize.bind(this);
         this.handleKeyDown = this.handleKeyDown.bind(this);
         this.handleClick = this.handleClick.bind(this);
+        this.goToNextStep = this.goToNextStep.bind(this);
+        this.goToPrevStep = this.goToPrevStep.bind(this);
+        this.skipTutorial = this.skipTutorial.bind(this);
     }
 
     /**
@@ -40,60 +43,97 @@ class OnboardingTutorial {
      * @param {Array} steps - Array of tutorial steps
      */
     init(steps) {
-        if (!steps || !steps.length) {
-            console.error('No steps provided for onboarding tutorial');
+        // Don't initialize if the user has already completed the tutorial
+        if (this.tutorialComplete && !this.isForcedShowing()) {
             return;
         }
 
         this.steps = steps;
 
-        // Check if tutorial was already completed or skipped
-        if (localStorage.getItem(this.options.completedStorageKey) || 
-            localStorage.getItem(this.options.skipStorageKey)) {
-            return;
+        // Check if URL parameter is set to show onboarding
+        if (this.isForcedShowing() || !this.hasShownTutorial) {
+            setTimeout(() => {
+                this.showWelcomeModal();
+            }, this.options.welcomeDelay);
         }
 
-        // Create welcome modal
-        this.showWelcomeModal();
+        // Add event listener for resize
+        window.addEventListener('resize', this.handleResize);
+    }
+
+    /**
+     * Check if the URL has a parameter to force showing the tutorial
+     */
+    isForcedShowing() {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get('showOnboarding') === 'true';
+    }
+
+    /**
+     * Get tutorial state from localStorage
+     */
+    getTutorialState() {
+        return localStorage.getItem(this.options.storageKey) === 'true';
+    }
+
+    /**
+     * Set tutorial state in localStorage
+     */
+    setTutorialState(hasShown) {
+        localStorage.setItem(this.options.storageKey, hasShown.toString());
+        this.hasShownTutorial = hasShown;
+    }
+
+    /**
+     * Get completion state from localStorage
+     */
+    getCompletionState() {
+        return localStorage.getItem(this.options.completeKey) === 'true';
+    }
+
+    /**
+     * Set completion state in localStorage
+     */
+    setCompletionState(isComplete) {
+        localStorage.setItem(this.options.completeKey, isComplete.toString());
+        this.tutorialComplete = isComplete;
     }
 
     /**
      * Show welcome modal to start the onboarding tutorial
      */
     showWelcomeModal() {
+        // Create welcome modal
         const welcomeModal = document.createElement('div');
         welcomeModal.className = 'onboarding-welcome-modal';
+        
         welcomeModal.innerHTML = `
             <div class="onboarding-welcome-content">
                 <h2>Welcome to Aloha Light Center!</h2>
                 <p>Would you like a quick tour to help you get started?</p>
                 <div class="onboarding-welcome-buttons">
-                    <button id="onboarding-start" class="${this.options.buttonClass} onboarding-start-btn">
-                        <i class="fas fa-play-circle"></i> Start Tour
-                    </button>
-                    <button id="onboarding-skip" class="${this.options.buttonClass} onboarding-skip-btn">
-                        <i class="fas fa-times"></i> Skip
-                    </button>
+                    <button class="onboarding-button onboarding-start-btn">Yes, show me around</button>
+                    <button class="onboarding-button onboarding-skip-btn">Skip for now</button>
                 </div>
             </div>
         `;
-
+        
         document.body.appendChild(welcomeModal);
-
+        
         // Add event listeners
-        document.getElementById('onboarding-start').addEventListener('click', () => {
+        welcomeModal.querySelector('.onboarding-start-btn').addEventListener('click', () => {
             welcomeModal.remove();
             this.startTutorial();
         });
-
-        document.getElementById('onboarding-skip').addEventListener('click', () => {
-            localStorage.setItem(this.options.skipStorageKey, 'true');
+        
+        welcomeModal.querySelector('.onboarding-skip-btn').addEventListener('click', () => {
             welcomeModal.remove();
+            this.setTutorialState(true);
         });
-
-        // Animate the modal
+        
+        // Show modal with animation
         setTimeout(() => {
-            welcomeModal.classList.add('active');
+            welcomeModal.classList.add(this.options.activeClass);
         }, 50);
     }
 
@@ -101,31 +141,24 @@ class OnboardingTutorial {
      * Start the onboarding tutorial
      */
     startTutorial() {
-        if (this.steps.length === 0) return;
-
-        this.isActive = true;
-        this.currentStep = 0;
-
-        // Create backdrop
+        this.currentStepIndex = 0;
         this.createBackdrop();
-
-        // Add event listeners
-        window.addEventListener('resize', this.handleResize);
+        this.showStep(this.currentStepIndex);
+        
+        // Add key event listener
         document.addEventListener('keydown', this.handleKeyDown);
-
-        // Start the tutorial after a short delay
-        setTimeout(() => {
-            this.showStep(this.currentStep);
-        }, this.options.startDelay);
+        
+        // Set tutorial state
+        this.setTutorialState(true);
     }
 
     /**
      * Create semi-transparent backdrop
      */
     createBackdrop() {
-        this.backdropElement = document.createElement('div');
-        this.backdropElement.className = this.options.backdropClass;
-        document.body.appendChild(this.backdropElement);
+        this.backdrop = document.createElement('div');
+        this.backdrop.className = this.options.backdropClass;
+        document.body.appendChild(this.backdrop);
     }
 
     /**
@@ -133,31 +166,72 @@ class OnboardingTutorial {
      * @param {Number} stepIndex - Index of the step to show
      */
     showStep(stepIndex) {
-        if (stepIndex >= this.steps.length || !this.isActive) return;
-
+        if (stepIndex < 0 || stepIndex >= this.steps.length) {
+            this.endTutorial(true);
+            return;
+        }
+        
         const step = this.steps[stepIndex];
-        this.targetElement = null;
-
+        
         // Find target element
-        if (step.selector) {
-            this.targetElement = document.querySelector(step.selector);
-            if (!this.targetElement) {
-                console.warn(`Target element "${step.selector}" not found, skipping step`);
-                this.goToNextStep();
-                return;
+        let targetElement = null;
+        if (step.element) {
+            if (typeof step.element === 'string') {
+                targetElement = document.querySelector(step.element);
+            } else {
+                targetElement = step.element;
             }
         }
-
+        
+        // If element doesn't exist, try to navigate to it or skip
+        if (!targetElement && step.page) {
+            if (window.location.pathname !== step.page) {
+                window.location.href = step.page;
+                return;
+            } else {
+                // Try once more after a slight delay (for dynamic content)
+                setTimeout(() => {
+                    targetElement = document.querySelector(step.element);
+                    if (!targetElement) {
+                        this.goToNextStep();
+                    } else {
+                        this.showStep(stepIndex);
+                    }
+                }, 500);
+                return;
+            }
+        } else if (!targetElement && !step.standalone) {
+            // Skip steps with missing elements
+            this.goToNextStep();
+            return;
+        }
+        
         // Create or update tooltip
         this.createTooltip(step);
-
-        // Highlight the target element
-        if (this.targetElement) {
-            this.highlightElement(this.targetElement);
+        
+        // Highlight element
+        if (targetElement) {
+            this.currentElement = targetElement;
+            this.highlightElement(targetElement);
+        } else {
+            this.backdrop.classList.remove('with-highlight');
+            this.currentElement = null;
         }
-
-        // Add click handler for the next button
-        document.querySelector('.onboarding-next-btn').addEventListener('click', this.handleClick);
+        
+        // Show tooltip with animation
+        setTimeout(() => {
+            if (this.tooltip) {
+                this.tooltip.classList.add(this.options.activeClass);
+            }
+        }, 50);
+        
+        // Scroll to element
+        if (targetElement) {
+            targetElement.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+        }
     }
 
     /**
@@ -165,140 +239,116 @@ class OnboardingTutorial {
      * @param {Object} step - The step object
      */
     createTooltip(step) {
-        // Remove existing tooltip if any
-        if (this.tooltipElement) {
-            this.tooltipElement.remove();
+        // Remove existing tooltip if it exists
+        if (this.tooltip) {
+            this.tooltip.remove();
         }
-
-        // Create tooltip element
-        this.tooltipElement = document.createElement('div');
-        this.tooltipElement.className = this.options.tooltipClass;
         
-        // Add title and content
-        const content = `
+        // Create new tooltip
+        this.tooltip = document.createElement('div');
+        this.tooltip.className = this.options.tooltipClass;
+        
+        // Last step has a different button text
+        const isLastStep = this.currentStepIndex === this.steps.length - 1;
+        const nextButtonText = isLastStep ? 'Finish' : 'Next';
+        const nextButtonIcon = isLastStep ? '✓' : '→';
+        
+        // Previous button only shows after first step
+        const prevButton = this.currentStepIndex > 0
+            ? `<button class="onboarding-button onboarding-skip-btn onboarding-prev-btn">← Back</button>`
+            : '';
+        
+        this.tooltip.innerHTML = `
             <div class="onboarding-tooltip-header">
-                <span class="onboarding-step-counter">Step ${this.currentStep + 1} of ${this.steps.length}</span>
-                <button class="onboarding-close-btn"><i class="fas fa-times"></i></button>
+                <span class="onboarding-step-counter">Step ${this.currentStepIndex + 1} of ${this.steps.length}</span>
+                <button class="onboarding-close-btn">✕</button>
             </div>
             <div class="onboarding-tooltip-content">
                 <h3>${step.title}</h3>
                 <p>${step.content}</p>
             </div>
             <div class="onboarding-tooltip-footer">
-                ${this.currentStep > 0 ? 
-                    `<button class="onboarding-prev-btn ${this.options.buttonClass}">
-                        <i class="fas fa-arrow-left"></i> Previous
-                    </button>` : ''}
-                ${this.currentStep < this.steps.length - 1 ? 
-                    `<button class="onboarding-next-btn ${this.options.buttonClass}">
-                        Next <i class="fas fa-arrow-right"></i>
-                    </button>` : 
-                    `<button class="onboarding-finish-btn ${this.options.buttonClass}">
-                        Finish <i class="fas fa-check"></i>
-                    </button>`}
+                ${prevButton}
+                <button class="onboarding-button onboarding-next-btn">${nextButtonText} ${nextButtonIcon}</button>
             </div>
         `;
         
-        this.tooltipElement.innerHTML = content;
-        document.body.appendChild(this.tooltipElement);
-
-        // Position the tooltip
-        this.positionTooltip();
-
+        document.body.appendChild(this.tooltip);
+        
         // Add event listeners
-        this.tooltipElement.querySelector('.onboarding-close-btn').addEventListener('click', () => {
-            this.endTutorial();
-        });
-
-        if (this.currentStep > 0) {
-            this.tooltipElement.querySelector('.onboarding-prev-btn').addEventListener('click', () => {
-                this.goToPrevStep();
-            });
+        this.tooltip.querySelector('.onboarding-close-btn').addEventListener('click', this.skipTutorial);
+        this.tooltip.querySelector('.onboarding-next-btn').addEventListener('click', this.goToNextStep);
+        
+        if (this.currentStepIndex > 0) {
+            this.tooltip.querySelector('.onboarding-prev-btn').addEventListener('click', this.goToPrevStep);
         }
-
-        if (this.currentStep === this.steps.length - 1) {
-            this.tooltipElement.querySelector('.onboarding-finish-btn').addEventListener('click', () => {
-                this.endTutorial(true);
-            });
-        }
-
-        // Add animation
-        setTimeout(() => {
-            this.tooltipElement.classList.add('active');
-        }, 50);
+        
+        // Position tooltip
+        this.positionTooltip();
     }
 
     /**
      * Position the tooltip relative to the target element
      */
     positionTooltip() {
-        if (!this.tooltipElement) return;
-
-        if (this.targetElement) {
-            const targetRect = this.targetElement.getBoundingClientRect();
-            const tooltipRect = this.tooltipElement.getBoundingClientRect();
-            const viewportHeight = window.innerHeight;
-            const viewportWidth = window.innerWidth;
-
-            // Determine position (top, right, bottom, left)
-            const step = this.steps[this.currentStep];
-            const position = step.position || 'bottom';
-
-            let top, left;
-
+        if (!this.tooltip) return;
+        
+        const step = this.steps[this.currentStepIndex];
+        const tooltipRect = this.tooltip.getBoundingClientRect();
+        
+        if (this.currentElement) {
+            const elementRect = this.currentElement.getBoundingClientRect();
+            const windowHeight = window.innerHeight;
+            const windowWidth = window.innerWidth;
+            
+            // Determine best position (top, right, bottom, left)
+            let position = step.position || 'bottom';
+            
+            // Remove all position classes
+            this.tooltip.classList.remove('position-top', 'position-right', 'position-bottom', 'position-left');
+            
+            // Set position
             switch (position) {
                 case 'top':
-                    top = targetRect.top - tooltipRect.height - 20;
-                    left = targetRect.left + (targetRect.width / 2) - (tooltipRect.width / 2);
+                    this.tooltip.style.left = `${elementRect.left + elementRect.width / 2 - tooltipRect.width / 2}px`;
+                    this.tooltip.style.top = `${elementRect.top - tooltipRect.height - 20}px`;
                     break;
                 case 'right':
-                    top = targetRect.top + (targetRect.height / 2) - (tooltipRect.height / 2);
-                    left = targetRect.right + 20;
+                    this.tooltip.style.left = `${elementRect.right + 20}px`;
+                    this.tooltip.style.top = `${elementRect.top + elementRect.height / 2 - tooltipRect.height / 2}px`;
                     break;
                 case 'bottom':
-                    top = targetRect.bottom + 20;
-                    left = targetRect.left + (targetRect.width / 2) - (tooltipRect.width / 2);
+                    this.tooltip.style.left = `${elementRect.left + elementRect.width / 2 - tooltipRect.width / 2}px`;
+                    this.tooltip.style.top = `${elementRect.bottom + 20}px`;
                     break;
                 case 'left':
-                    top = targetRect.top + (targetRect.height / 2) - (tooltipRect.height / 2);
-                    left = targetRect.left - tooltipRect.width - 20;
+                    this.tooltip.style.left = `${elementRect.left - tooltipRect.width - 20}px`;
+                    this.tooltip.style.top = `${elementRect.top + elementRect.height / 2 - tooltipRect.height / 2}px`;
                     break;
-                default:
-                    top = targetRect.bottom + 20;
-                    left = targetRect.left + (targetRect.width / 2) - (tooltipRect.width / 2);
             }
-
-            // Make sure tooltip is within viewport
-            if (top < 10) top = 10;
-            if (left < 10) left = 10;
-            if (top + tooltipRect.height > viewportHeight - 10) {
-                top = viewportHeight - tooltipRect.height - 10;
+            
+            // Add position class
+            this.tooltip.classList.add(`position-${position}`);
+            
+            // Adjust if outside viewport
+            const newRect = this.tooltip.getBoundingClientRect();
+            
+            if (newRect.left < 20) {
+                this.tooltip.style.left = '20px';
+            } else if (newRect.right > windowWidth - 20) {
+                this.tooltip.style.left = `${windowWidth - tooltipRect.width - 20}px`;
             }
-            if (left + tooltipRect.width > viewportWidth - 10) {
-                left = viewportWidth - tooltipRect.width - 10;
+            
+            if (newRect.top < 20) {
+                this.tooltip.style.top = '20px';
+            } else if (newRect.bottom > windowHeight - 20) {
+                this.tooltip.style.top = `${windowHeight - tooltipRect.height - 20}px`;
             }
-
-            // Apply position
-            this.tooltipElement.style.top = `${top}px`;
-            this.tooltipElement.style.left = `${left}px`;
-
-            // Add position class for arrow
-            this.tooltipElement.className = `${this.options.tooltipClass} position-${position}`;
         } else {
-            // Center tooltip if no target element
-            const tooltipRect = this.tooltipElement.getBoundingClientRect();
-            const top = (window.innerHeight - tooltipRect.height) / 2;
-            const left = (window.innerWidth - tooltipRect.width) / 2;
-
-            this.tooltipElement.style.top = `${top}px`;
-            this.tooltipElement.style.left = `${left}px`;
-            this.tooltipElement.className = this.options.tooltipClass;
+            // Center in viewport for standalone tooltips
+            this.tooltip.style.left = `${(window.innerWidth - tooltipRect.width) / 2}px`;
+            this.tooltip.style.top = `${(window.innerHeight - tooltipRect.height) / 2}px`;
         }
-
-        // Add active class
-        setTimeout(() => {
-            this.tooltipElement.classList.add('active');
-        }, 50);
     }
 
     /**
@@ -306,18 +356,21 @@ class OnboardingTutorial {
      * @param {HTMLElement} element - The element to highlight
      */
     highlightElement(element) {
-        if (!element || !this.backdropElement) return;
-
+        if (!element || !this.backdrop) return;
+        
         const rect = element.getBoundingClientRect();
-        const padding = 10; // Extra padding around the element
-
-        this.backdropElement.style.setProperty('--highlight-top', `${rect.top - padding}px`);
-        this.backdropElement.style.setProperty('--highlight-left', `${rect.left - padding}px`);
-        this.backdropElement.style.setProperty('--highlight-width', `${rect.width + (padding * 2)}px`);
-        this.backdropElement.style.setProperty('--highlight-height', `${rect.height + (padding * 2)}px`);
-        this.backdropElement.classList.add('with-highlight');
-
-        // Add highlight effect to the element
+        const padding = 10; // Padding around the highlighted element
+        
+        // Set CSS variables for the cutout
+        this.backdrop.style.setProperty('--highlight-left', `${rect.left - padding}px`);
+        this.backdrop.style.setProperty('--highlight-top', `${rect.top - padding}px`);
+        this.backdrop.style.setProperty('--highlight-width', `${rect.width + padding * 2}px`);
+        this.backdrop.style.setProperty('--highlight-height', `${rect.height + padding * 2}px`);
+        
+        // Add highlight class to backdrop
+        this.backdrop.classList.add('with-highlight');
+        
+        // Add highlight class to element
         element.classList.add(this.options.highlightClass);
     }
 
@@ -325,23 +378,21 @@ class OnboardingTutorial {
      * Go to the next step in the tutorial
      */
     goToNextStep() {
-        if (this.currentStep >= this.steps.length - 1) {
-            this.endTutorial(true);
-            return;
+        // Remove highlight from current element
+        if (this.currentElement) {
+            this.currentElement.classList.remove(this.options.highlightClass);
         }
-
-        // Remove highlight from previous element
-        if (this.targetElement) {
-            this.targetElement.classList.remove(this.options.highlightClass);
-        }
-
-        this.currentStep++;
-        this.showStep(this.currentStep);
-
-        // If the step has a URL, navigate to it
-        const nextStep = this.steps[this.currentStep];
-        if (nextStep.url && window.location.pathname !== nextStep.url) {
-            window.location.href = nextStep.url;
+        
+        // Hide tooltip with animation
+        if (this.tooltip) {
+            this.tooltip.classList.remove(this.options.activeClass);
+            setTimeout(() => {
+                this.currentStepIndex++;
+                this.showStep(this.currentStepIndex);
+            }, this.options.animationSpeed);
+        } else {
+            this.currentStepIndex++;
+            this.showStep(this.currentStepIndex);
         }
     }
 
@@ -349,21 +400,29 @@ class OnboardingTutorial {
      * Go to the previous step in the tutorial
      */
     goToPrevStep() {
-        if (this.currentStep <= 0) return;
-
-        // Remove highlight from previous element
-        if (this.targetElement) {
-            this.targetElement.classList.remove(this.options.highlightClass);
+        // Remove highlight from current element
+        if (this.currentElement) {
+            this.currentElement.classList.remove(this.options.highlightClass);
         }
-
-        this.currentStep--;
-        this.showStep(this.currentStep);
-
-        // If the step has a URL, navigate to it
-        const prevStep = this.steps[this.currentStep];
-        if (prevStep.url && window.location.pathname !== prevStep.url) {
-            window.location.href = prevStep.url;
+        
+        // Hide tooltip with animation
+        if (this.tooltip) {
+            this.tooltip.classList.remove(this.options.activeClass);
+            setTimeout(() => {
+                this.currentStepIndex--;
+                this.showStep(this.currentStepIndex);
+            }, this.options.animationSpeed);
+        } else {
+            this.currentStepIndex--;
+            this.showStep(this.currentStepIndex);
         }
+    }
+
+    /**
+     * Skip the tutorial
+     */
+    skipTutorial() {
+        this.endTutorial(false);
     }
 
     /**
@@ -371,41 +430,39 @@ class OnboardingTutorial {
      * @param {Boolean} completed - Whether the tutorial was completed or skipped
      */
     endTutorial(completed = false) {
-        this.isActive = false;
-
-        // Remove tooltip
-        if (this.tooltipElement) {
-            this.tooltipElement.classList.remove('active');
+        // Remove highlight from current element
+        if (this.currentElement) {
+            this.currentElement.classList.remove(this.options.highlightClass);
+        }
+        
+        // Remove tooltip and backdrop with animation
+        if (this.tooltip) {
+            this.tooltip.classList.remove(this.options.activeClass);
             setTimeout(() => {
-                this.tooltipElement.remove();
-                this.tooltipElement = null;
-            }, this.options.animationDuration);
+                if (this.tooltip) {
+                    this.tooltip.remove();
+                    this.tooltip = null;
+                }
+            }, this.options.animationSpeed);
         }
-
-        // Remove backdrop
-        if (this.backdropElement) {
-            this.backdropElement.classList.remove('with-highlight');
+        
+        if (this.backdrop) {
+            this.backdrop.classList.remove(this.options.activeClass);
             setTimeout(() => {
-                this.backdropElement.remove();
-                this.backdropElement = null;
-            }, this.options.animationDuration);
+                if (this.backdrop) {
+                    this.backdrop.remove();
+                    this.backdrop = null;
+                }
+            }, this.options.animationSpeed);
         }
-
-        // Remove highlight from target element
-        if (this.targetElement) {
-            this.targetElement.classList.remove(this.options.highlightClass);
-            this.targetElement = null;
-        }
-
+        
         // Remove event listeners
-        window.removeEventListener('resize', this.handleResize);
         document.removeEventListener('keydown', this.handleKeyDown);
-
-        // Set storage flag if completed
+        window.removeEventListener('resize', this.handleResize);
+        
+        // Set completion state if completed
         if (completed) {
-            localStorage.setItem(this.options.completedStorageKey, 'true');
-            
-            // Show completion message
+            this.setCompletionState(true);
             this.showCompletionMessage();
         }
     }
@@ -414,35 +471,30 @@ class OnboardingTutorial {
      * Show a completion message when the tutorial is finished
      */
     showCompletionMessage() {
+        // Create completion modal
         const completionModal = document.createElement('div');
         completionModal.className = 'onboarding-completion-modal';
+        
         completionModal.innerHTML = `
             <div class="onboarding-completion-content">
-                <div class="onboarding-completion-icon">
-                    <i class="fas fa-check-circle"></i>
-                </div>
-                <h2>Great job!</h2>
-                <p>You've completed the tour of Aloha Light Center.</p>
-                <p>You're now ready to start using the system!</p>
-                <button class="onboarding-completion-btn ${this.options.buttonClass}">
-                    <i class="fas fa-heart"></i> Get Started
-                </button>
+                <div class="onboarding-completion-icon">✓</div>
+                <h2>You've completed the tour!</h2>
+                <p>You're now ready to use Aloha Light Center.</p>
+                <p>You can restart the tutorial anytime from the help menu.</p>
+                <button class="onboarding-button onboarding-completion-btn">Get Started</button>
             </div>
         `;
-
+        
         document.body.appendChild(completionModal);
-
+        
         // Add event listener
         completionModal.querySelector('.onboarding-completion-btn').addEventListener('click', () => {
-            completionModal.classList.remove('active');
-            setTimeout(() => {
-                completionModal.remove();
-            }, this.options.animationDuration);
+            completionModal.remove();
         });
-
-        // Animate the modal
+        
+        // Show modal with animation
         setTimeout(() => {
-            completionModal.classList.add('active');
+            completionModal.classList.add(this.options.activeClass);
         }, 50);
     }
 
@@ -450,7 +502,6 @@ class OnboardingTutorial {
      * Handle window resize event
      */
     handleResize() {
-        if (!this.isActive) return;
         this.positionTooltip();
     }
 
@@ -459,157 +510,416 @@ class OnboardingTutorial {
      * @param {KeyboardEvent} event - The keyboard event
      */
     handleKeyDown(event) {
-        if (!this.isActive) return;
-
         switch (event.key) {
             case 'Escape':
-                this.endTutorial();
+                this.skipTutorial();
                 break;
             case 'ArrowRight':
             case 'Enter':
                 this.goToNextStep();
                 break;
             case 'ArrowLeft':
-                this.goToPrevStep();
+                if (this.currentStepIndex > 0) {
+                    this.goToPrevStep();
+                }
                 break;
         }
-    }
-
-    /**
-     * Handle click event on next/finish button
-     */
-    handleClick() {
-        this.goToNextStep();
     }
 
     /**
      * Reset onboarding state (for testing)
      */
     reset() {
-        localStorage.removeItem(this.options.completedStorageKey);
-        localStorage.removeItem(this.options.skipStorageKey);
-        console.log('Onboarding tutorial reset');
+        localStorage.removeItem(this.options.storageKey);
+        localStorage.removeItem(this.options.completeKey);
+        this.hasShownTutorial = false;
+        this.tutorialComplete = false;
+        
+        // Send request to server to reset as well (useful for session-based states)
+        fetch('/onboarding/reset', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Onboarding reset:', data);
+            // Reload the page to restart tutorial
+            window.location.reload();
+        })
+        .catch(error => {
+            console.error('Error resetting onboarding:', error);
+        });
     }
 }
 
-// Create global instance
+// Global onboarding instance
 const onboarding = new OnboardingTutorial();
 
-// Tutorial steps for dashboard page
-const dashboardSteps = [
-    {
-        title: 'Welcome to your Dashboard',
-        content: 'This is your command center for the entire wellness center. From here, you can quickly access all the key features of the system.',
-        position: 'center',
-        // No selector because this is a general introduction
-    },
-    {
-        title: 'Today\'s Appointments',
-        content: 'Here you can see all appointments scheduled for today. Click on any appointment to view details or check in clients.',
-        selector: '.dashboard-appointments-widget',
-        position: 'bottom'
-    },
-    {
-        title: 'Quick Actions',
-        content: 'These buttons provide one-click access to the most common tasks, such as creating new appointments or adding new clients.',
-        selector: '.quick-actions',
-        position: 'right'
-    },
-    {
-        title: 'Recent Clients',
-        content: 'View and access recently served clients to quickly find their information and history.',
-        selector: '.recent-clients-widget',
-        position: 'left'
-    },
-    {
-        title: 'Notifications',
-        content: 'Stay updated with important alerts and notifications here.',
-        selector: '.notifications-widget',
-        position: 'bottom'
-    },
-    {
-        title: 'Sticky Notes',
-        content: 'Keep track of important reminders and notes. These will persist across sessions.',
-        selector: '.sticky-notes-widget',
-        position: 'left'
-    },
-    {
-        title: 'Main Navigation',
-        content: 'Use this sidebar to navigate between different sections of the application.',
-        selector: '.sidebar',
-        position: 'right',
-        url: '/'
-    }
-];
-
-// Tutorial steps for appointments page
-const appointmentsSteps = [
-    {
-        title: 'Appointments Calendar',
-        content: 'This calendar provides an overview of all scheduled appointments. You can easily see which slots are available and which are booked.',
-        selector: '.appointments-calendar',
-        position: 'bottom',
-        url: '/appointments'
-    },
-    {
-        title: 'Appointment Filtering',
-        content: 'Filter appointments by practitioner, room, service type, or date range to find exactly what you\'re looking for.',
-        selector: '.appointments-filters',
-        position: 'bottom'
-    },
-    {
-        title: 'Create New Appointment',
-        content: 'Click here to schedule a new appointment for a client.',
-        selector: '.create-appointment-btn',
-        position: 'left'
-    },
-    {
-        title: 'Appointment Status',
-        content: 'Different colors indicate the status of each appointment: scheduled, checked-in, completed, or cancelled.',
-        selector: '.appointment-status-legend',
-        position: 'right'
-    }
-];
-
-// Tutorial steps for clients page
-const clientsSteps = [
-    {
-        title: 'Client Management',
-        content: 'Here you can view and manage all client information in one place.',
-        selector: '.clients-table',
-        position: 'top',
-        url: '/clients'
-    },
-    {
-        title: 'Search Clients',
-        content: 'Quickly find clients by name, email, phone number, or any other information.',
-        selector: '.client-search',
-        position: 'bottom'
-    },
-    {
-        title: 'Add New Client',
-        content: 'Click here to add a new client to the system.',
-        selector: '.add-client-btn',
-        position: 'left'
-    },
-    {
-        title: 'Client Details',
-        content: 'Click on any client to view their detailed profile, including appointment history and notes.',
-        selector: '.client-row',
-        position: 'right'
-    }
-];
-
-// Initialize onboarding based on current page
-document.addEventListener('DOMContentLoaded', () => {
-    // Determine which page we're on
-    const pathname = window.location.pathname;
+// Define page-specific tutorials
+document.addEventListener('DOMContentLoaded', function() {
+    // Helper to get the current page name from URL
+    const getCurrentPage = () => {
+        const path = window.location.pathname;
+        return path === '/' ? 'dashboard' : path.substring(1).split('/')[0];
+    };
     
-    if (pathname === '/' || pathname === '/dashboard') {
+    // Current page
+    const currentPage = getCurrentPage();
+    
+    // Define general steps for dashboard tutorial
+    if (currentPage === 'dashboard' || currentPage === '') {
+        const dashboardSteps = [
+            {
+                title: 'Welcome to Your Dashboard',
+                content: 'This is your command center for the Aloha Light Center. Let\'s explore what you can do here.',
+                standalone: true
+            },
+            {
+                element: '.navbar',
+                title: 'Navigation',
+                content: 'Use this menu to navigate to different sections of the application.',
+                position: 'bottom'
+            },
+            {
+                element: '.appointment-calendar',
+                title: 'Appointment Calendar',
+                content: 'View and manage all your appointments in this calendar. Click on any time slot to create a new appointment.',
+                position: 'right'
+            },
+            {
+                element: '.dashboard-stats',
+                title: 'Performance Overview',
+                content: 'Get a quick overview of your center\'s performance metrics, including client visits and revenue.',
+                position: 'bottom'
+            },
+            {
+                element: '.upcoming-appointments',
+                title: 'Upcoming Appointments',
+                content: 'See all upcoming appointments at a glance. Click on any appointment to view details or make changes.',
+                position: 'left'
+            },
+            {
+                element: '.dashboard-notes',
+                title: 'Quick Notes',
+                content: 'Add important notes or reminders here. They\'ll stay visible on your dashboard for easy reference.',
+                position: 'top'
+            },
+            {
+                element: '.grants-widget',
+                title: 'Grants Tracking',
+                content: 'Monitor the status of your nonprofit grant programs, including progress toward goals and reporting deadlines.',
+                position: 'left'
+            }
+        ];
+        
+        // Initialize onboarding with these steps
         onboarding.init(dashboardSteps);
-    } else if (pathname.includes('/appointments')) {
-        onboarding.init(appointmentsSteps);
-    } else if (pathname.includes('/clients')) {
+    }
+    
+    // Define steps for appointments page
+    else if (currentPage === 'appointments') {
+        const appointmentSteps = [
+            {
+                title: 'Manage Appointments',
+                content: 'This is where you can view and manage all client appointments.',
+                standalone: true
+            },
+            {
+                element: '.calendar-view-options',
+                title: 'Calendar Views',
+                content: 'Toggle between different calendar views to see your schedule by day, week, or month.',
+                position: 'bottom'
+            },
+            {
+                element: '.new-appointment-btn',
+                title: 'Create Appointments',
+                content: 'Click here to schedule a new appointment for a client.',
+                position: 'right'
+            },
+            {
+                element: '.appointment-filters',
+                title: 'Filter Appointments',
+                content: 'Use these filters to narrow down appointments by practitioner, service type, or status.',
+                position: 'bottom'
+            },
+            {
+                element: '.appointment-list',
+                title: 'Appointment List',
+                content: 'View all upcoming appointments here. Click on any appointment to edit, cancel, or check in clients.',
+                position: 'right'
+            }
+        ];
+        
+        // Initialize onboarding with these steps
+        onboarding.init(appointmentSteps);
+    }
+    
+    // Define steps for clients page
+    else if (currentPage === 'clients') {
+        const clientsSteps = [
+            {
+                title: 'Client Management',
+                content: 'This page helps you manage all your client information and history.',
+                standalone: true
+            },
+            {
+                element: '.client-search',
+                title: 'Client Search',
+                content: 'Quickly find clients by name, email, or phone number.',
+                position: 'bottom'
+            },
+            {
+                element: '.new-client-btn',
+                title: 'Add New Clients',
+                content: 'Create a new client record with all necessary contact information.',
+                position: 'right'
+            },
+            {
+                element: '.client-list',
+                title: 'Client Directory',
+                content: 'View all your clients here. Click on a client to see their full profile, history, and preferences.',
+                position: 'top'
+            },
+            {
+                element: '.client-tags',
+                title: 'Client Tags',
+                content: 'Organize clients with custom tags for better segmentation and targeted outreach.',
+                position: 'left'
+            }
+        ];
+        
+        // Initialize onboarding with these steps
         onboarding.init(clientsSteps);
+    }
+    
+    // Define steps for POS page
+    else if (currentPage === 'pos') {
+        const posSteps = [
+            {
+                title: 'Point of Sale',
+                content: 'Process payments and sell products or services directly to clients.',
+                standalone: true
+            },
+            {
+                element: '.pos-client-select',
+                title: 'Select Client',
+                content: 'Choose the client making the purchase, or select "walk-in" for anonymous transactions.',
+                position: 'bottom'
+            },
+            {
+                element: '.pos-categories',
+                title: 'Product Categories',
+                content: 'Browse products and services by category for easier selection.',
+                position: 'right'
+            },
+            {
+                element: '.pos-cart',
+                title: 'Shopping Cart',
+                content: 'Items added to the transaction appear here. You can adjust quantities or remove items.',
+                position: 'left'
+            },
+            {
+                element: '.pos-payment-methods',
+                title: 'Payment Methods',
+                content: 'Select a payment method to complete the transaction.',
+                position: 'top'
+            },
+            {
+                element: '.pos-checkout-btn',
+                title: 'Checkout',
+                content: 'Complete the transaction and generate a receipt for the client.',
+                position: 'left'
+            }
+        ];
+        
+        // Initialize onboarding with these steps
+        onboarding.init(posSteps);
+    }
+    
+    // Define steps for services page
+    else if (currentPage === 'services') {
+        const servicesSteps = [
+            {
+                title: 'Service Management',
+                content: 'Create and manage all services and packages offered by your wellness center.',
+                standalone: true
+            },
+            {
+                element: '.services-tabs',
+                title: 'Services & Packages',
+                content: 'Toggle between individual services and bundled packages.',
+                position: 'bottom'
+            },
+            {
+                element: '.new-service-btn',
+                title: 'Create Services',
+                content: 'Add new services with details like duration, price, and description.',
+                position: 'right'
+            },
+            {
+                element: '.service-list',
+                title: 'Service Directory',
+                content: 'View and edit all your services here. Click on any service to update its details.',
+                position: 'top'
+            },
+            {
+                element: '.new-package-btn',
+                title: 'Create Packages',
+                content: 'Bundle multiple services together as special offers or treatment programs.',
+                position: 'right'
+            }
+        ];
+        
+        // Initialize onboarding with these steps
+        onboarding.init(servicesSteps);
+    }
+    
+    // Define steps for grants page
+    else if (currentPage === 'grants') {
+        const grantsSteps = [
+            {
+                title: 'Grants Management',
+                content: 'Track nonprofit grants, measure program outcomes, and prepare reports for funders.',
+                standalone: true
+            },
+            {
+                element: '.grants-overview',
+                title: 'Grants Overview',
+                content: 'See all active grants with progress toward goals and upcoming reporting deadlines.',
+                position: 'bottom'
+            },
+            {
+                element: '.new-grant-btn',
+                title: 'Add New Grant',
+                content: 'Create a new grant record with funding details, program goals, and reporting requirements.',
+                position: 'right'
+            },
+            {
+                element: '.grant-goals',
+                title: 'Program Goals',
+                content: 'Track progress toward service delivery and outcome targets for each grant.',
+                position: 'top'
+            },
+            {
+                element: '.grant-finances',
+                title: 'Financial Tracking',
+                content: 'Monitor grant expenses, remaining balances, and budget allocation across program areas.',
+                position: 'left'
+            },
+            {
+                element: '.grant-reports',
+                title: 'Reports Generator',
+                content: 'Generate customized reports for funders with program data, financial information, and client testimonials.',
+                position: 'top'
+            }
+        ];
+        
+        // Initialize onboarding with these steps
+        onboarding.init(grantsSteps);
+    }
+    
+    // Define steps for reports page
+    else if (currentPage === 'reports') {
+        const reportsSteps = [
+            {
+                title: 'Reports & Analytics',
+                content: 'Generate detailed reports and insights about your wellness center operations.',
+                standalone: true
+            },
+            {
+                element: '.report-types',
+                title: 'Report Categories',
+                content: 'Choose from different report types including financial, client, service, and grant reports.',
+                position: 'right'
+            },
+            {
+                element: '.date-range-selector',
+                title: 'Date Range',
+                content: 'Select the time period for your report data.',
+                position: 'bottom'
+            },
+            {
+                element: '.report-filters',
+                title: 'Advanced Filters',
+                content: 'Refine your reports with additional filters like service type, practitioner, or payment method.',
+                position: 'top'
+            },
+            {
+                element: '.report-preview',
+                title: 'Report Preview',
+                content: 'Preview your report data before exporting or printing.',
+                position: 'left'
+            },
+            {
+                element: '.export-options',
+                title: 'Export Options',
+                content: 'Download your report in various formats including PDF, Excel, or CSV.',
+                position: 'top'
+            }
+        ];
+        
+        // Initialize onboarding with these steps
+        onboarding.init(reportsSteps);
+    }
+    
+    // Define steps for settings page
+    else if (currentPage === 'settings') {
+        const settingsSteps = [
+            {
+                title: 'System Settings',
+                content: 'Customize your Aloha Light Center system to fit your specific needs.',
+                standalone: true
+            },
+            {
+                element: '.settings-tabs',
+                title: 'Settings Categories',
+                content: 'Navigate between different settings areas including general, users, rooms, and integrations.',
+                position: 'right'
+            },
+            {
+                element: '.general-settings',
+                title: 'Center Information',
+                content: 'Update your wellness center details like name, address, and contact information.',
+                position: 'bottom'
+            },
+            {
+                element: '.room-settings',
+                title: 'Room Management',
+                content: 'Configure treatment rooms and their availability for appointments.',
+                position: 'top'
+            },
+            {
+                element: '.user-settings',
+                title: 'User Accounts',
+                content: 'Manage staff accounts and their permissions within the system.',
+                position: 'left'
+            },
+            {
+                element: '.integration-settings',
+                title: 'Third-Party Integrations',
+                content: 'Connect with external services like Calendly, Stripe, or email providers.',
+                position: 'right'
+            }
+        ];
+        
+        // Initialize onboarding with these steps
+        onboarding.init(settingsSteps);
+    }
+    
+    // Add onboarding reset button to help menu (if it exists)
+    const helpMenu = document.querySelector('.help-menu');
+    if (helpMenu) {
+        const resetItem = document.createElement('a');
+        resetItem.href = '#';
+        resetItem.className = 'dropdown-item';
+        resetItem.innerHTML = 'Restart Onboarding Tutorial';
+        resetItem.addEventListener('click', function(e) {
+            e.preventDefault();
+            onboarding.reset();
+        });
+        
+        helpMenu.appendChild(resetItem);
     }
 });
