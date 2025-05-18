@@ -565,10 +565,15 @@ def appointments():
     clients = Client.query.all()
     services = Service.query.filter_by(is_active=True).all()
     
-    # Convert to pendulum for easier date manipulation in template
-    import pendulum
-    start_date_obj = pendulum.datetime(start_date.year, start_date.month, start_date.day)
-    end_date_obj = pendulum.datetime(end_date.year, end_date.month, end_date.day)
+    # Prepare date objects for the template
+    # Also prepare the date strings for each day of the week
+    week_dates = []
+    for day_offset in range(7):
+        day_date = start_date + timedelta(days=day_offset)
+        week_dates.append({
+            'date': day_date.strftime('%Y-%m-%d'),
+            'display': day_date.strftime('%a, %b %d')
+        })
     
     return render_template(
         'appointments.html',
@@ -578,8 +583,9 @@ def appointments():
         services=services,
         start_date=start_date.isoformat(),
         end_date=end_date.isoformat(),
-        start_date_obj=start_date_obj,
-        end_date_obj=end_date_obj
+        start_date_obj=start_date,
+        end_date_obj=end_date,
+        week_dates=week_dates
     )
 
 @app.route('/appointments/<int:appointment_id>')

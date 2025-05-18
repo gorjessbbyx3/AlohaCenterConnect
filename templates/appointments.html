@@ -332,7 +332,7 @@
         
         <div class="calendar-nav">
             <div class="calendar-date-range">
-                {{ start_date_obj.strftime('%B %d') }} - {{ end_date_obj.strftime('%B %d, %Y') }}
+                {{ start_date.split('T')[0] | replace('-', ' ') }} - {{ end_date.split('T')[0] | replace('-', ' ') }}
             </div>
             <div class="date-navigation">
                 <button class="btn btn-sm btn-outline-secondary" id="prev-week-btn">
@@ -357,11 +357,10 @@
                 </div>
                 
                 <!-- Day columns -->
-                {% for day_offset in range(7) %}
-                    {% set current_date = start_date_obj.replace(days=+day_offset) %}
-                    <div class="day-column" data-date="{{ current_date.strftime('%Y-%m-%d') }}">
+                {% for day in week_dates %}
+                    <div class="day-column" data-date="{{ day.date }}">
                         <div class="day-header">
-                            {{ current_date.strftime('%a, %b %d') }}
+                            {{ day.display }}
                         </div>
                         
                         <!-- Time slots for this day -->
