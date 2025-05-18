@@ -354,3 +354,34 @@ class CalendlySyncLog(db.Model):
     level = db.Column(db.String(20), nullable=False)  # info, success, error, warning
     message = db.Column(db.Text, nullable=False)
     details = db.Column(db.Text)  # Additional JSON details if needed
+    
+# Fundraising campaign model
+class FundraisingCampaign(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(128), nullable=False)
+    description = db.Column(db.Text)
+    target_amount = db.Column(db.Float, nullable=False)
+    current_amount = db.Column(db.Float, default=0.0)
+    start_date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    end_date = db.Column(db.DateTime)
+    is_active = db.Column(db.Boolean, default=True)
+    is_featured = db.Column(db.Boolean, default=False)
+    image_url = db.Column(db.String(255))
+    category = db.Column(db.String(64))  # General, Community, Medical, etc.
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Campaign donors relationship
+    donations = db.relationship('FundraisingDonation', backref='campaign', lazy=True, cascade="all, delete-orphan")
+    
+# Fundraising donation model
+class FundraisingDonation(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    campaign_id = db.Column(db.Integer, db.ForeignKey('fundraising_campaign.id'), nullable=False)
+    donor_name = db.Column(db.String(128))
+    donor_email = db.Column(db.String(128))
+    amount = db.Column(db.Float, nullable=False)
+    transaction_id = db.Column(db.String(128))  # Optional external transaction ID (Stripe, etc.)
+    is_anonymous = db.Column(db.Boolean, default=False)
+    message = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)

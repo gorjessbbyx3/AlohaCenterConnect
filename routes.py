@@ -479,6 +479,40 @@ def dashboard():
     monthly_new_clients = 12  # Example new clients this month
     grant_funding = 25000.00  # Example available grant funding
     
+    # Get fundraising campaigns
+    from models import FundraisingCampaign, FundraisingDonation
+    
+    # Get featured campaigns for the main widget
+    featured_campaigns = FundraisingCampaign.query.filter_by(
+        is_active=True,
+        is_featured=True
+    ).order_by(FundraisingCampaign.end_date).limit(2).all()
+    
+    # Get all active campaigns
+    active_campaigns = FundraisingCampaign.query.filter_by(
+        is_active=True
+    ).order_by(FundraisingCampaign.end_date).all()
+    
+    # Get recent donations
+    recent_donations = FundraisingDonation.query.order_by(
+        FundraisingDonation.created_at.desc()
+    ).limit(5).all()
+    
+    # Calculate fundraising stats
+    total_raised = db.session.query(func.sum(FundraisingCampaign.current_amount)).scalar() or 0
+    total_goal = db.session.query(func.sum(FundraisingCampaign.target_amount)).filter_by(is_active=True).scalar() or 0
+    total_donors = FundraisingDonation.query.distinct(FundraisingDonation.donor_email).count()
+    campaign_count = FundraisingCampaign.query.filter_by(is_active=True).count()
+    
+    # Fundraising stats dictionary for dashboard
+    fundraising_stats = {
+        'total_raised': total_raised,
+        'total_goal': total_goal,
+        'progress_percentage': int((total_raised / total_goal * 100) if total_goal > 0 else 0),
+        'total_donors': total_donors,
+        'campaign_count': campaign_count
+    }
+    
     return render_template(
         'dashboard.html',
         upcoming_appointments=upcoming_appointments,
@@ -512,6 +546,11 @@ def dashboard():
         pending_funding=pending_funding,
         completed_funding=completed_funding,
         spent_amount=spent_amount,
+        # Fundraising variables
+        featured_campaigns=featured_campaigns,
+        active_campaigns=active_campaigns,
+        recent_donations=recent_donations,
+        fundraising_stats=fundraising_stats,
         now=datetime.now()
     )
 
