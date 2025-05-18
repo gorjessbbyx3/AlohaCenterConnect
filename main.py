@@ -7,6 +7,8 @@ import routes_export  # Import export routes
 import routes_stripe_checkout  # Import Stripe checkout routes
 import routes_stripe_test  # Import Stripe test routes
 import routes_onboarding  # Import onboarding tutorial routes
+import routes_group_booking  # Import group room booking routes
+import routes_private_booking  # Import private room booking routes
 import calendly_service_sync  # Import Calendly service sync module
 
 # Register the Calendly sync blueprint

@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}Group Room Bookings - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .group-booking-card {
+        transition: all 0.3s ease;
+        border-left: 5px solid #8a2be2;
+    }
+    
+    .group-booking-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    
+    .capacity-indicator {
+        display: flex;
+        align-items: center;
+        margin-top: 10px;
+    }
+    
+    .seat {
+        width: 25px;
+        height: 25px;
+        margin-right: 5px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        color: white;
+    }
+    
+    .seat-booked {
+        background-color: #4dabf7;
+    }
+    
+    .seat-available {
+        background-color: #82c91e;
+    }
+    
+    .booking-date {
+        font-size: 18px;
+        font-weight: bold;
+        color: #8a2be2;
+    }
+    
+    .booking-time {
+        font-size: 16px;
+        color: #495057;
+    }
+    
+    .room-badge {
+        background-color: #e9ecef;
+        color: #495057;
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="terminal-header">
+        <div class="terminal-button terminal-close"></div>
+        <div class="terminal-button terminal-minimize"></div>
+        <div class="terminal-button terminal-maximize"></div>
+        <div class="terminal-title">aloha-center ~ group-room-bookings</div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-purple text-white">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-users me-2"></i> Group Room Bookings
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <p class="lead">
+                        Book a seat in a shared room. Multiple clients can share these rooms without needing to be together.
+                    </p>
+                    <p>
+                        <i class="fas fa-info-circle text-info me-2"></i>
+                        These rooms have multiple seats available. Each client gets their own appointment time.
+                    </p>
+                    
+                    {% if not group_bookings %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        There are currently no group rooms with available seats. Check back later or create a new group booking.
+                    </div>
+                    <a href="{{ url_for('appointments') }}" class="btn btn-primary">
+                        <i class="fas fa-calendar-plus me-2"></i>
+                        View Appointments Calendar
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if group_bookings %}
+    <div class="row">
+        <div class="col-12">
+            <h5 class="mb-3">Available Group Bookings</h5>
+        </div>
+        
+        {% for booking in group_bookings %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card group-booking-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="booking-date">
+                        {{ booking.start_time.strftime('%a, %b %d, %Y') }}
+                    </span>
+                    <span class="room-badge">
+                        <i class="fas fa-door-open me-1"></i>
+                        {{ booking.room.name }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="booking-time mb-3">
+                        <i class="far fa-clock me-2"></i>
+                        {{ booking.start_time.strftime('%I:%M %p') }} - {{ booking.end_time.strftime('%I:%M %p') }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Primary Client:</strong> {{ booking.client.first_name }} {{ booking.client.last_name }}
+                    </div>
+                    
+                    {% if booking.appointment_services %}
+                    <div class="mb-3">
+                        <strong>Service:</strong>
+                        {% for service in booking.appointment_services[:1] %}
+                            {{ service.service.name }}
+                            {% if booking.appointment_services|length > 1 %}
+                                +{{ booking.appointment_services|length - 1 }}
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="capacity-indicator">
+                        <span class="me-2">Seats:</span>
+                        {% for i in range(1, booking.room_capacity + 1) %}
+                            {% if i in booking.assigned_seats %}
+                                <div class="seat seat-booked" data-bs-toggle="tooltip" title="Seat #{{ i }} (Booked)">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                            {% elif i <= booking.seats_booked %}
+                                <div class="seat seat-booked" data-bs-toggle="tooltip" title="Seat #{{ i }} (Booked)">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                            {% else %}
+                                <div class="seat seat-available" data-bs-toggle="tooltip" title="Seat #{{ i }} (Available)">
+                                    {{ i }}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mt-3">
+                        <span class="badge bg-success">{{ booking.seats_available }} seats available</span>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#bookSeatModal{{ booking.id }}">
+                        <i class="fas fa-chair me-2"></i>
+                        Book a Seat
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Book Seat Modal -->
+        <div class="modal fade" id="bookSeatModal{{ booking.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Book a Seat in Group Room</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{{ url_for('book_group_seat', appointment_id=booking.id) }}" method="POST">
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="client_id" class="form-label">Select Client</label>
+                                <select class="form-select" id="client_id" name="client_id" required>
+                                    <option value="">Select a client</option>
+                                    {% for client in clients %}
+                                    <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="notes" class="form-label">Notes (Optional)</label>
+                                <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                            </div>
+                            
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Booking details:</strong><br>
+                                Room: {{ booking.room.name }}<br>
+                                Date: {{ booking.start_time.strftime('%a, %b %d, %Y') }}<br>
+                                Time: {{ booking.start_time.strftime('%I:%M %p') }} - {{ booking.end_time.strftime('%I:%M %p') }}
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Book Seat</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i> About Group Room Bookings
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="fw-bold">
+                                <i class="fas fa-users me-2"></i>
+                                Room Types and Capacities:
+                            </h6>
+                            <ul>
+                                <li><strong>Private Rooms:</strong> Can accommodate up to 2 people (Private Room 1 & 2)</li>
+                                <li><strong>Group Room:</strong> Can accommodate up to 6 people</li>
+                                <li><strong>Studio Room:</strong> Can accommodate up to 10 people for events and special classes</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="fw-bold">
+                                <i class="fas fa-check-circle me-2"></i>
+                                Benefits of Group Bookings:
+                            </h6>
+                            <ul>
+                                <li>Share a space with other clients who need the same service</li>
+                                <li>Each client gets their own dedicated practitioner attention</li>
+                                <li>Efficient use of center space and resources</li>
+                                <li>Ideal for friends who want separate services at the same time</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize tooltips
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+    });
+</script>
+{% endblock %}

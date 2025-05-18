@@ -1,0 +1,613 @@
+{% extends "base.html" %}
+
+{% block title %}Private Room Bookings - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .booking-card {
+        transition: all 0.3s ease;
+        border-left: 5px solid #8a2be2;
+    }
+    
+    .booking-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    
+    .capacity-indicator {
+        display: flex;
+        align-items: center;
+        margin-top: 10px;
+    }
+    
+    .client-icon {
+        width: 40px;
+        height: 40px;
+        margin-right: 10px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        color: white;
+        background-color: #4dabf7;
+    }
+    
+    .pet-icon {
+        width: 30px;
+        height: 30px;
+        margin-right: 10px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: white;
+        background-color: #82c91e;
+    }
+    
+    .booking-date {
+        font-size: 18px;
+        font-weight: bold;
+        color: #8a2be2;
+    }
+    
+    .booking-time {
+        font-size: 16px;
+        color: #495057;
+    }
+    
+    .room-badge {
+        background-color: #e9ecef;
+        color: #495057;
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 12px;
+        display: inline-block;
+    }
+    
+    .service-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 15px;
+        font-size: 12px;
+        background-color: #e6f7ff;
+        color: #0070f3;
+        margin-right: 5px;
+        margin-bottom: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="terminal-header">
+        <div class="terminal-button terminal-close"></div>
+        <div class="terminal-button terminal-minimize"></div>
+        <div class="terminal-button terminal-maximize"></div>
+        <div class="terminal-title">aloha-center ~ private-room-bookings</div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-purple text-white">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-user-friends me-2"></i> Private Room Bookings
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <p class="lead">
+                        Book a private room for couples or individuals with pets where everyone starts and finishes together.
+                    </p>
+                    <p>
+                        <i class="fas fa-info-circle text-info me-2"></i>
+                        Our private rooms can accommodate up to 2 people or 1 person with a pet.
+                    </p>
+                    
+                    <div class="d-flex gap-2 mt-3">
+                        <a href="{{ url_for('appointments') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-calendar-alt me-2"></i>
+                            View All Appointments
+                        </a>
+                        <a href="{{ url_for('view_group_bookings') }}" class="btn btn-outline-info">
+                            <i class="fas fa-users me-2"></i>
+                            Group Room Bookings
+                        </a>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newPrivateBookingModal">
+                            <i class="fas fa-plus me-2"></i>
+                            New Private Room Booking
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <h5 class="mb-3">Available Private Rooms</h5>
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Room Name</th>
+                            <th>Capacity</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for room in private_rooms %}
+                        <tr>
+                            <td>{{ room.name }}</td>
+                            <td>{{ room.capacity }} people</td>
+                            <td>{{ room.description }}</td>
+                            <td>
+                                {% if room.is_available %}
+                                <span class="badge bg-success">Available</span>
+                                {% else %}
+                                <span class="badge bg-warning">Currently in use</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#newPrivateBookingModal"
+                                        data-room-id="{{ room.id }}"
+                                        data-room-name="{{ room.name }}">
+                                    <i class="fas fa-calendar-plus me-1"></i>
+                                    Book Now
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    {% if upcoming_bookings %}
+    <div class="row">
+        <div class="col-12">
+            <h5 class="mb-3">Upcoming Private Bookings</h5>
+        </div>
+        
+        {% for booking in upcoming_bookings %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card booking-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="booking-date">
+                        {{ booking.start_time.strftime('%a, %b %d, %Y') }}
+                    </span>
+                    <span class="room-badge">
+                        <i class="fas fa-door-open me-1"></i>
+                        {{ booking.room.name }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="booking-time mb-3">
+                        <i class="far fa-clock me-2"></i>
+                        {{ booking.start_time.strftime('%I:%M %p') }} - {{ booking.end_time.strftime('%I:%M %p') }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Primary Client:</strong> {{ booking.client.first_name }} {{ booking.client.last_name }}
+                    </div>
+                    
+                    {% if booking.companion %}
+                    <div class="mb-3">
+                        <strong>Companion:</strong> {{ booking.companion.name }}
+                        {% if booking.companion.is_pet %}
+                        <span class="badge bg-info">Pet</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    {% if booking.appointment_services %}
+                    <div class="mb-3">
+                        <strong>Services:</strong><br>
+                        {% for service in booking.appointment_services %}
+                            <span class="service-badge">
+                                {{ service.service.name }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="capacity-indicator">
+                        <div class="client-icon" data-bs-toggle="tooltip" title="{{ booking.client.first_name }} {{ booking.client.last_name }}">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        
+                        {% if booking.companion %}
+                            {% if booking.companion.is_pet %}
+                            <div class="pet-icon" data-bs-toggle="tooltip" title="{{ booking.companion.name }} (Pet)">
+                                <i class="fas fa-paw"></i>
+                            </div>
+                            {% else %}
+                            <div class="client-icon" data-bs-toggle="tooltip" title="{{ booking.companion.name }}">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-footer d-flex gap-2">
+                    <button class="btn btn-outline-primary flex-grow-1" data-bs-toggle="modal" data-bs-target="#viewBookingModal{{ booking.id }}">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Details
+                    </button>
+                    {% if booking.status == 'scheduled' %}
+                    <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelBookingModal{{ booking.id }}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- View Booking Modal -->
+        <div class="modal fade" id="viewBookingModal{{ booking.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Booking Details</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info">
+                            <strong>Status:</strong> {{ booking.status.title() }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <strong>Date:</strong> {{ booking.start_time.strftime('%A, %B %d, %Y') }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <strong>Time:</strong> {{ booking.start_time.strftime('%I:%M %p') }} - {{ booking.end_time.strftime('%I:%M %p') }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <strong>Room:</strong> {{ booking.room.name }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <strong>Primary Client:</strong> {{ booking.client.first_name }} {{ booking.client.last_name }}
+                        </div>
+                        
+                        {% if booking.companion %}
+                        <div class="mb-3">
+                            <strong>Companion:</strong> {{ booking.companion.name }}
+                            {% if booking.companion.is_pet %}
+                            <span class="badge bg-info">Pet</span>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
+                        {% if booking.appointment_services %}
+                        <div class="mb-3">
+                            <strong>Services:</strong>
+                            <ul class="list-group mt-2">
+                                {% for service in booking.appointment_services %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ service.service.name }}
+                                    <span class="badge bg-primary">{{ "${:.2f}".format(service.price) }}</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+                        
+                        {% if booking.notes %}
+                        <div class="mb-3">
+                            <strong>Notes:</strong>
+                            <p>{{ booking.notes }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Cancel Booking Modal -->
+        {% if booking.status == 'scheduled' %}
+        <div class="modal fade" id="cancelBookingModal{{ booking.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Cancel Booking</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{{ url_for('cancel_private_booking', appointment_id=booking.id) }}" method="POST">
+                        <div class="modal-body">
+                            <p class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Are you sure you want to cancel this booking?
+                            </p>
+                            
+                            <div class="mb-3">
+                                <label for="cancellation_notes" class="form-label">Cancellation Reason (Optional)</label>
+                                <textarea class="form-control" id="cancellation_notes" name="cancellation_notes" rows="3"></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Booking</button>
+                            <button type="submit" class="btn btn-danger">Cancel Booking</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle me-2"></i>
+        No upcoming private room bookings.
+    </div>
+    {% endif %}
+    
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i> About Private Room Bookings
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="fw-bold">
+                                <i class="fas fa-user-friends me-2"></i>
+                                Perfect for:
+                            </h6>
+                            <ul>
+                                <li><strong>Couples:</strong> Share the experience together</li>
+                                <li><strong>Pet owners:</strong> Bring your pet to your appointment</li>
+                                <li><strong>Anyone seeking privacy:</strong> Enjoy a dedicated space</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="fw-bold">
+                                <i class="fas fa-check-circle me-2"></i>
+                                Key features:
+                            </h6>
+                            <ul>
+                                <li>Everyone starts and finishes at the same time</li>
+                                <li>Private, dedicated space for your session</li>
+                                <li>Suitable for up to 2 people or 1 person with a pet</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Private Booking Modal -->
+<div class="modal fade" id="newPrivateBookingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Private Room Booking</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('create_private_booking') }}" method="POST">
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="appointment_date" class="form-label">Date</label>
+                            <input type="date" class="form-control" id="appointment_date" name="appointment_date" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="room_id" class="form-label">Room</label>
+                            <select class="form-select" id="room_id" name="room_id" required>
+                                <option value="">Select a room</option>
+                                {% for room in private_rooms %}
+                                <option value="{{ room.id }}" data-capacity="{{ room.capacity }}">
+                                    {{ room.name }} (Capacity: {{ room.capacity }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="start_time" class="form-label">Start Time</label>
+                            <input type="time" class="form-control" id="start_time" name="start_time" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="end_time" class="form-label">End Time</label>
+                            <input type="time" class="form-control" id="end_time" name="end_time" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="client_id" class="form-label">Primary Client</label>
+                            <select class="form-select" id="client_id" name="client_id" required>
+                                <option value="">Select a client</option>
+                                {% for client in clients %}
+                                <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="has_companion" class="form-label">Add a companion?</label>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="has_companion" name="has_companion">
+                                <label class="form-check-label" for="has_companion">
+                                    Yes, add a companion
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="companion-section" style="display: none;">
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">Companion Details</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="companion_type" class="form-label">Companion Type</label>
+                                        <select class="form-select" id="companion_type" name="companion_type">
+                                            <option value="person">Another Person</option>
+                                            <option value="pet">Pet</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="companion_name" class="form-label">Companion Name</label>
+                                        <input type="text" class="form-control" id="companion_name" name="companion_name">
+                                    </div>
+                                </div>
+                                
+                                <!-- Person companion section -->
+                                <div id="person-companion-section">
+                                    <div class="mb-3">
+                                        <label for="companion_client_id" class="form-label">Select Existing Client (Optional)</label>
+                                        <select class="form-select" id="companion_client_id" name="companion_client_id">
+                                            <option value="">Select a client</option>
+                                            {% for client in clients %}
+                                            <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <small class="text-muted">If selected, this will override the companion name.</small>
+                                    </div>
+                                </div>
+                                
+                                <!-- Pet companion section -->
+                                <div id="pet-companion-section" style="display: none;">
+                                    <div class="mb-3">
+                                        <label for="pet_type" class="form-label">Pet Type</label>
+                                        <select class="form-select" id="pet_type" name="pet_type">
+                                            <option value="dog">Dog</option>
+                                            <option value="cat">Cat</option>
+                                            <option value="bird">Bird</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3" id="other-pet-type-section" style="display: none;">
+                                        <label for="other_pet_type" class="form-label">Specify Pet Type</label>
+                                        <input type="text" class="form-control" id="other_pet_type" name="other_pet_type">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label for="services" class="form-label">Services</label>
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="row">
+                                        {% for service in services %}
+                                        <div class="col-md-6">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" name="service_ids" id="service_{{ service.id }}" value="{{ service.id }}">
+                                                <label class="form-check-label" for="service_{{ service.id }}">
+                                                    {{ service.name }} - ${{ "%.2f"|format(service.price) }}
+                                                    <small class="text-muted d-block">{{ service.duration }} minutes</small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes (Optional)</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="add_blocks" name="add_blocks" checked>
+                        <label class="form-check-label" for="add_blocks">
+                            Add setup and cleanup blocks automatically (15 minutes before and after)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize tooltips
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+        
+        // Handle companion section toggle
+        const hasCompanionCheckbox = document.getElementById('has_companion');
+        const companionSection = document.getElementById('companion-section');
+        
+        if (hasCompanionCheckbox && companionSection) {
+            hasCompanionCheckbox.addEventListener('change', function() {
+                companionSection.style.display = this.checked ? 'block' : 'none';
+            });
+        }
+        
+        // Handle companion type change
+        const companionTypeSelect = document.getElementById('companion_type');
+        const personCompanionSection = document.getElementById('person-companion-section');
+        const petCompanionSection = document.getElementById('pet-companion-section');
+        
+        if (companionTypeSelect && personCompanionSection && petCompanionSection) {
+            companionTypeSelect.addEventListener('change', function() {
+                if (this.value === 'person') {
+                    personCompanionSection.style.display = 'block';
+                    petCompanionSection.style.display = 'none';
+                } else {
+                    personCompanionSection.style.display = 'none';
+                    petCompanionSection.style.display = 'block';
+                }
+            });
+        }
+        
+        // Handle pet type change
+        const petTypeSelect = document.getElementById('pet_type');
+        const otherPetTypeSection = document.getElementById('other-pet-type-section');
+        
+        if (petTypeSelect && otherPetTypeSection) {
+            petTypeSelect.addEventListener('change', function() {
+                otherPetTypeSection.style.display = this.value === 'other' ? 'block' : 'none';
+            });
+        }
+        
+        // Handle room selection from the list
+        const bookButtons = document.querySelectorAll('[data-room-id]');
+        const roomSelect = document.getElementById('room_id');
+        
+        bookButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const roomId = this.getAttribute('data-room-id');
+                if (roomSelect) {
+                    roomSelect.value = roomId;
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}
