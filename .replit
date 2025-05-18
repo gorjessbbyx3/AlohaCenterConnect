@@ -6,8 +6,7 @@ packages = ["freetype", "glibcLocales", "openssl", "postgresql"]
 
 [deployment]
 deploymentTarget = "static"
-publicDir = "."
-build = ["sh", "-c", "cp main.py app.py && pip install pyproject.toml "]
+publicDir = "./"
 
 [workflows]
 runButton = "Project"
