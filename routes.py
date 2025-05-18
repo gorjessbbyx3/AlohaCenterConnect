@@ -293,8 +293,8 @@ def client_checkout(client_id, org_type='nonprofit'):
                           tax_rate=tax_rate,
                           tax=tax,
                           total=total,
-                          stripe_publishable_key=stripe_publishable_key,
-                          org_type=org_type)
+                          org_type=org_type,
+                          stripe_publishable_key=stripe_publishable_key)
 
 # Routes for authentication
 @app.route('/login', methods=['GET', 'POST'])

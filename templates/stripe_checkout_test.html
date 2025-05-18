@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Stripe Checkout Test - Aloha Light Center{% endblock %}
+
+{% block styles %}
+<style>
+    .test-container {
+        max-width: 600px;
+        margin: 50px auto;
+        padding: 30px;
+        background-color: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+    
+    .test-item {
+        margin-bottom: 20px;
+        padding: 15px;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .test-item-details {
+        flex: 1;
+    }
+    
+    .test-item-name {
+        font-weight: 600;
+        font-size: 18px;
+        color: #4a6741;
+    }
+    
+    .test-item-description {
+        color: #666;
+        font-size: 14px;
+    }
+    
+    .test-item-price {
+        font-weight: 600;
+        font-size: 18px;
+    }
+    
+    .test-button {
+        margin-top: 20px;
+    }
+    
+    .loader {
+        display: none;
+        margin-top: 20px;
+        text-align: center;
+    }
+    
+    .loader i {
+        font-size: 24px;
+        color: #4a6741;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="test-container">
+        <h1 class="mb-4">Stripe Checkout Test</h1>
+        
+        <div class="alert alert-info">
+            This is a test page for the Stripe Checkout integration. Select a test item below and click "Checkout" to start the payment process.
+        </div>
+        
+        <div class="test-items">
+            <div class="test-item">
+                <div class="test-item-details">
+                    <div class="test-item-name">Light System™ Balancing</div>
+                    <div class="test-item-description">90-minute energy healing session</div>
+                </div>
+                <div class="test-item-price">$125.00</div>
+            </div>
+            
+            <div class="test-item">
+                <div class="test-item-details">
+                    <div class="test-item-name">Spiritual Coherence Package</div>
+                    <div class="test-item-description">Series of 3 sessions to align your energetic field</div>
+                </div>
+                <div class="test-item-price">$299.00</div>
+            </div>
+        </div>
+        
+        <div class="test-button">
+            <button id="checkout-button" class="btn btn-primary btn-lg w-100">
+                <i class="fas fa-credit-card me-2"></i> Proceed to Checkout
+            </button>
+        </div>
+        
+        <div id="loader" class="loader">
+            <i class="fas fa-spinner fa-spin"></i> Redirecting to Stripe Checkout...
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const stripe = Stripe('{{ stripe_publishable_key }}');
+        const checkoutButton = document.getElementById('checkout-button');
+        const loader = document.getElementById('loader');
+        
+        checkoutButton.addEventListener('click', function() {
+            // Show loader
+            checkoutButton.disabled = true;
+            loader.style.display = 'block';
+            
+            // Create a sample test item
+            const testItem = {
+                name: 'Light System™ Balancing',
+                price: 125.00,
+                quantity: 1,
+                type: 'service'
+            };
+            
+            // Prepare data for checkout
+            const checkoutData = {
+                client_id: 1, // Assuming client ID 1 exists in the system
+                items: [testItem],
+                org_type: 'nonprofit'
+            };
+            
+            // Send request to create checkout session
+            fetch('/stripe/create-checkout-session', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(checkoutData),
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Redirect to Stripe Checkout
+                window.location.href = data.url;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Payment failed: ' + error.message);
+                checkoutButton.disabled = false;
+                loader.style.display = 'none';
+            });
+        });
+    });
+</script>
+{% endblock %}
