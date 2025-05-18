@@ -158,14 +158,14 @@
                                     <td>
                                         {% if pet.client %}
                                             <span class="badge bg-info">Client</span>
-                                            <a href="{{ url_for('client_detail', client_id=pet.client.id) }}" class="text-decoration-none">
+                                            <span class="text-decoration-none">
                                                 {{ pet.client.first_name }} {{ pet.client.last_name }}
-                                            </a>
+                                            </span>
                                         {% elif pet.business %}
                                             <span class="badge bg-purple">Business</span>
-                                            <a href="{{ url_for('business_detail', business_id=pet.business.id) }}" class="text-decoration-none">
+                                            <span class="text-decoration-none">
                                                 {{ pet.business.name }}
-                                            </a>
+                                            </span>
                                         {% else %}
                                             <span class="text-muted">No owner assigned</span>
                                         {% endif %}
