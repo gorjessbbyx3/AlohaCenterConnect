@@ -302,8 +302,8 @@
                         <i class="fas fa-th"></i> View Type
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item view-type-option active" href="#" data-view-type="weekly">Weekly Calendar</a></li>
-                        <li><a class="dropdown-item view-type-option" href="#" data-view-type="daily">Daily Schedule</a></li>
+                        <li><a class="dropdown-item view-type-option" href="#" data-view-type="weekly">Weekly Calendar</a></li>
+                        <li><a class="dropdown-item view-type-option active" href="#" data-view-type="daily">Daily Schedule</a></li>
                         <li><a class="dropdown-item view-type-option" href="#" data-view-type="list">List View</a></li>
                     </ul>
                 </div>
@@ -421,30 +421,47 @@
         <!-- DAILY VIEW -->
         <div class="view-container daily-view-container" data-view-type="daily" style="display: none;">
             <div class="daily-view">
-                <div class="day-title text-center py-2 bg-light">
+                <div class="day-title text-center py-2 bg-light mb-3">
                     <h4>{{ start_date_obj.strftime('%A, %B %d, %Y') }}</h4>
+                    <div class="d-flex justify-content-center gap-3 mt-2">
+                        <button class="btn btn-sm btn-outline-primary prev-day-btn">
+                            <i class="fas fa-chevron-left"></i> Previous Day
+                        </button>
+                        <button class="btn btn-sm btn-primary today-btn">Today</button>
+                        <button class="btn btn-sm btn-outline-primary next-day-btn">
+                            Next Day <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
                 </div>
                 
-                <div class="room-schedule">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th style="width: 80px;">Time</th>
-                                {% for room in rooms %}
-                                <th>{{ room.name }} <small>({{ room.capacity }})</small></th>
-                                {% endfor %}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for hour in range(8, 21) %}
-                                {% for minute in [0, 30] %}
+                <div class="room-schedule-container">
+                    <div class="room-schedule">
+                        <table class="table table-bordered table-striped">
+                            <thead class="table-primary">
                                 <tr>
-                                    <td class="text-center align-middle">{{ "%02d:%02d"|format(hour, minute) }}</td>
-                                    
+                                    <th style="width: 80px;" class="time-header text-center">Time</th>
                                     {% for room in rooms %}
-                                    <td class="position-relative room-cell" 
-                                        data-room-id="{{ room.id }}" 
-                                        data-time="{{ '%02d:%02d'|format(hour, minute) }}">
+                                    <th class="room-header text-center" style="min-width: 180px;">
+                                        <div class="d-flex flex-column">
+                                            <span>{{ room.name }}</span>
+                                            <small class="capacity-badge">Capacity: {{ room.capacity }}</small>
+                                        </div>
+                                    </th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for hour in range(8, 21) %}
+                                    {% for minute in [0, 30] %}
+                                    <tr class="time-row{% if minute == 0 %} hour-start{% endif %}">
+                                        <td class="text-center align-middle time-cell fw-bold">
+                                            {{ "%02d:%02d"|format(hour, minute) }}
+                                        </td>
+                                        
+                                        {% for room in rooms %}
+                                        <td class="position-relative room-cell" 
+                                            data-room-id="{{ room.id }}" 
+                                            data-time="{{ '%02d:%02d'|format(hour, minute) }}">
                                         
                                         {% for appointment in appointments %}
                                             {% if appointment.room_id == room.id and 
