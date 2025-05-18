@@ -72,7 +72,7 @@
     
     /* Widget size classes */
     .widget-xsmall {
-        grid-column: span 3;
+        grid-column: span 2;
     }
     
     .widget-small {
@@ -415,7 +415,62 @@
     
     <!-- Main dashboard grid -->
     <div class="dashboard-grid">
-        <!-- Room Status - Large, Top Row, Short -->
+        <!-- Quick Access Buttons Row - XSmall -->
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('new_appointment') }}" class="quick-access-btn">
+                    <i class="fas fa-calendar-plus text-primary"></i>
+                    <span>New Appointment</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('new_client') }}" class="quick-access-btn">
+                    <i class="fas fa-user-plus text-success"></i>
+                    <span>New Client</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('pos') }}" class="quick-access-btn">
+                    <i class="fas fa-cash-register text-info"></i>
+                    <span>POS Register</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('reports') }}" class="quick-access-btn">
+                    <i class="fas fa-chart-line text-secondary"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('staff') }}" class="quick-access-btn">
+                    <i class="fas fa-users text-purple"></i>
+                    <span>Staff Management</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="widget-xsmall">
+            <div class="dashboard-tile">
+                <a href="{{ url_for('services') }}" class="quick-access-btn">
+                    <i class="fas fa-spa text-teal"></i>
+                    <span>Services Menu</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Room Status - Large, Short -->
         <div class="widget-large widget-short">
             <div class="dashboard-tile">
                 <div class="room-status-container">
@@ -628,39 +683,21 @@
             </div>
         </div>
         
-        <!-- Quick Access Buttons - XSmall -->
+        <!-- Extra XSmall Buttons -->
         <div class="widget-xsmall">
             <div class="dashboard-tile">
-                <a href="{{ url_for('new_appointment') }}" class="quick-access-btn">
-                    <i class="fas fa-calendar-plus text-primary"></i>
-                    <span>New Appointment</span>
+                <a href="{{ url_for('documents') }}" class="quick-access-btn">
+                    <i class="fas fa-file-alt text-orange"></i>
+                    <span>Documents</span>
                 </a>
             </div>
         </div>
         
         <div class="widget-xsmall">
             <div class="dashboard-tile">
-                <a href="{{ url_for('new_client') }}" class="quick-access-btn">
-                    <i class="fas fa-user-plus text-success"></i>
-                    <span>New Client</span>
-                </a>
-            </div>
-        </div>
-        
-        <div class="widget-xsmall">
-            <div class="dashboard-tile">
-                <a href="{{ url_for('pos') }}" class="quick-access-btn">
-                    <i class="fas fa-cash-register text-info"></i>
-                    <span>POS Register</span>
-                </a>
-            </div>
-        </div>
-        
-        <div class="widget-xsmall">
-            <div class="dashboard-tile">
-                <a href="{{ url_for('reports') }}" class="quick-access-btn">
-                    <i class="fas fa-chart-line text-secondary"></i>
-                    <span>Reports</span>
+                <a href="{{ url_for('feedback') }}" class="quick-access-btn">
+                    <i class="fas fa-comment-dots text-blue"></i>
+                    <span>Feedback</span>
                 </a>
             </div>
         </div>
