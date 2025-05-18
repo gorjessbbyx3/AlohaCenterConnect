@@ -32,7 +32,6 @@ class OnboardingTutorial {
         // Bound methods for event listeners
         this.handleResize = this.handleResize.bind(this);
         this.handleKeyDown = this.handleKeyDown.bind(this);
-        this.handleClick = this.handleClick.bind(this);
         this.goToNextStep = this.goToNextStep.bind(this);
         this.goToPrevStep = this.goToPrevStep.bind(this);
         this.skipTutorial = this.skipTutorial.bind(this);
