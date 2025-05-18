@@ -1,293 +1,256 @@
 """
-Stripe Integration for Aloha Light Center
+Stripe Integration Module for Aloha Light Center
 
-This module provides utility functions for interacting with the Stripe API
-for payment processing, subscription management, and more.
+This module provides functions to interact with the Stripe API
+for payment processing and subscription management.
 """
 
 import os
 import logging
 import stripe
-from flask import current_app
+from datetime import datetime
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+# Initialize Stripe with the API key from environment variables
+stripe.api_key = os.environ.get('STRIPE_SECRET_KEY')
 
-# Stripe API configuration
-STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY')
-STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET')
-STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY')
-
-# TODO: Add separate keys for different organization types if needed
-# STRIPE_NONPROFIT_KEY = os.environ.get('STRIPE_NONPROFIT_KEY') or STRIPE_SECRET_KEY
-# STRIPE_FORPROFIT_KEY = os.environ.get('STRIPE_FORPROFIT_KEY') or STRIPE_SECRET_KEY
-
-def get_api_key(org_type='nonprofit'):
+def get_publishable_key():
     """
-    Get the appropriate Stripe API key based on organization type.
+    Get the Stripe publishable key from environment variables.
     
-    Args:
-        org_type (str): Organization type ('nonprofit', 'forprofit', etc.)
-        
-    Returns:
-        str: Stripe API key
-    """
-    # Currently using the same key for all org types
-    # This can be expanded in the future if different accounts are needed
-    return STRIPE_SECRET_KEY
-
-def get_publishable_key(org_type='nonprofit'):
-    """
-    Get the appropriate Stripe publishable key based on organization type.
-    
-    Args:
-        org_type (str): Organization type ('nonprofit', 'forprofit', etc.)
-        
     Returns:
         str: Stripe publishable key
     """
-    # Currently using the same key for all org types
-    # This can be expanded in the future if different accounts are needed
-    return STRIPE_PUBLISHABLE_KEY
+    return os.environ.get('STRIPE_PUBLISHABLE_KEY')
 
-def format_amount_for_stripe(amount):
+def create_checkout_session(items, success_url, cancel_url, client=None, metadata=None, tax_rates=None):
     """
-    Format an amount for Stripe (converts dollars to cents).
+    Create a Stripe Checkout Session for one-time payments.
     
     Args:
-        amount (float): Amount in dollars
+        items (list): List of items to be purchased
+            Each item should have: name, price, quantity, description (optional)
+        success_url (str): URL to redirect after successful payment
+        cancel_url (str): URL to redirect if checkout is cancelled
+        client (dict, optional): Client information (email, name)
+        metadata (dict, optional): Additional metadata for the session
+        tax_rates (list, optional): List of tax rate IDs to apply
         
     Returns:
-        int: Amount in cents (Stripe's required format)
+        dict: Stripe Checkout Session object
     """
-    return int(float(amount) * 100)
-
-def format_amount_from_stripe(amount):
-    """
-    Format an amount from Stripe (converts cents to dollars).
+    if not stripe.api_key:
+        raise ValueError("Stripe API key is missing. Please set STRIPE_SECRET_KEY environment variable.")
     
-    Args:
-        amount (int): Amount in cents
-        
-    Returns:
-        float: Amount in dollars
-    """
-    return float(amount) / 100
-
-def create_customer(client):
-    """
-    Create a Stripe customer for a client.
-    
-    Args:
-        client (Client): Client model with name and email
-        
-    Returns:
-        str: Stripe customer ID
-    """
-    try:
-        stripe.api_key = get_api_key()
-        
-        customer = stripe.Customer.create(
-            name=f"{client.first_name} {client.last_name}",
-            email=client.email,
-            metadata={
-                'client_id': client.id,
-                'source': 'aloha_light_center'
-            }
-        )
-        
-        return customer.id
-    except Exception as e:
-        logger.error(f"Error creating Stripe customer: {str(e)}")
-        raise
-
-def create_payment_intent(amount, client_id=None, appointment_id=None, metadata=None):
-    """
-    Create a Stripe Payment Intent.
-    
-    Args:
-        amount (float): Amount in dollars
-        client_id (int, optional): Client ID
-        appointment_id (int, optional): Appointment ID
-        metadata (dict, optional): Additional metadata
-        
-    Returns:
-        dict: Payment Intent object
-    """
-    try:
-        stripe.api_key = get_api_key()
-        
-        # Prepare metadata
-        meta = {
-            'client_id': client_id,
-            'source': 'aloha_light_center'
-        }
-        
-        if appointment_id:
-            meta['appointment_id'] = appointment_id
-            
-        if metadata:
-            meta.update(metadata)
-            
-        # Create the payment intent
-        intent = stripe.PaymentIntent.create(
-            amount=format_amount_for_stripe(amount),
-            currency='usd',
-            metadata=meta,
-            description="Aloha Light Center Services"
-        )
-        
-        return intent
-    except Exception as e:
-        logger.error(f"Error creating payment intent: {str(e)}")
-        raise
-
-def create_subscription(customer_id, price_id, metadata=None):
-    """
-    Create a Stripe Subscription.
-    
-    Args:
-        customer_id (str): Stripe customer ID
-        price_id (str): Stripe price ID
-        metadata (dict, optional): Additional metadata
-        
-    Returns:
-        dict: Subscription object
-    """
-    try:
-        stripe.api_key = get_api_key()
-        
-        # Prepare metadata
-        meta = {
-            'source': 'aloha_light_center'
-        }
-        
-        if metadata:
-            meta.update(metadata)
-            
-        # Create the subscription
-        subscription = stripe.Subscription.create(
-            customer=customer_id,
-            items=[
-                {
-                    "price": price_id,
+    # Prepare line items for Stripe Checkout
+    line_items = []
+    for item in items:
+        line_item = {
+            'price_data': {
+                'currency': 'usd',
+                'product_data': {
+                    'name': item.get('name'),
                 },
-            ],
-            metadata=meta
-        )
+                'unit_amount': int(float(item.get('price')) * 100),  # Convert to cents
+            },
+            'quantity': item.get('quantity', 1),
+        }
         
-        return subscription
-    except Exception as e:
-        logger.error(f"Error creating subscription: {str(e)}")
-        raise
-
-def retrieve_subscription(subscription_id):
-    """
-    Retrieve a Stripe Subscription.
+        # Add description if available
+        if item.get('description'):
+            line_item['price_data']['product_data']['description'] = item.get('description')
+            
+        # Add tax rates if available
+        if tax_rates:
+            line_item['tax_rates'] = tax_rates
+            
+        line_items.append(line_item)
     
-    Args:
-        subscription_id (str): Stripe subscription ID
+    # Prepare session parameters
+    session_params = {
+        'payment_method_types': ['card'],
+        'line_items': line_items,
+        'mode': 'payment',
+        'success_url': success_url,
+        'cancel_url': cancel_url,
+    }
+    
+    # Add customer email if available
+    if client and client.get('email'):
+        session_params['customer_email'] = client.get('email')
+    
+    # Add metadata if available
+    if metadata:
+        session_params['metadata'] = metadata
         
-    Returns:
-        dict: Subscription object
-    """
+    # Create Stripe Checkout Session
     try:
-        stripe.api_key = get_api_key()
-        return stripe.Subscription.retrieve(subscription_id)
+        checkout_session = stripe.checkout.Session.create(**session_params)
+        return checkout_session
     except Exception as e:
-        logger.error(f"Error retrieving subscription: {str(e)}")
+        logging.error(f"Error creating Stripe Checkout Session: {str(e)}")
         raise
-
-def cancel_subscription(subscription_id):
-    """
-    Cancel a Stripe Subscription.
-    
-    Args:
-        subscription_id (str): Stripe subscription ID
         
-    Returns:
-        dict: Canceled subscription object
+def create_payment_intent(amount, currency='usd', customer=None, payment_method=None, metadata=None):
     """
-    try:
-        stripe.api_key = get_api_key()
-        return stripe.Subscription.delete(subscription_id)
-    except Exception as e:
-        logger.error(f"Error canceling subscription: {str(e)}")
-        raise
-
-def create_checkout_session(line_items, client_email=None, success_url=None, cancel_url=None, metadata=None):
-    """
-    Create a Stripe Checkout Session.
+    Create a Stripe Payment Intent for custom payment flows.
     
     Args:
-        line_items (list): List of items to purchase
-        client_email (str, optional): Client email
-        success_url (str, optional): URL to redirect after successful payment
-        cancel_url (str, optional): URL to redirect after canceled payment
+        amount (float): Amount to charge (in dollars)
+        currency (str): Currency code (default: 'usd')
+        customer (str, optional): Stripe Customer ID
+        payment_method (str, optional): Payment method ID
         metadata (dict, optional): Additional metadata
         
     Returns:
-        dict: Checkout Session object
+        dict: Stripe Payment Intent object
     """
+    if not stripe.api_key:
+        raise ValueError("Stripe API key is missing. Please set STRIPE_SECRET_KEY environment variable.")
+    
+    # Convert amount to cents (Stripe uses smallest currency unit)
+    amount_in_cents = int(amount * 100)
+    
+    # Prepare payment intent parameters
+    intent_params = {
+        'amount': amount_in_cents,
+        'currency': currency,
+    }
+    
+    if customer:
+        intent_params['customer'] = customer
+        
+    if payment_method:
+        intent_params['payment_method'] = payment_method
+        intent_params['confirm'] = True
+        intent_params['confirmation_method'] = 'manual'
+        
+    if metadata:
+        intent_params['metadata'] = metadata
+    
+    # Create the payment intent
     try:
-        stripe.api_key = get_api_key()
+        payment_intent = stripe.PaymentIntent.create(**intent_params)
+        return payment_intent
+    except Exception as e:
+        logging.error(f"Error creating Stripe Payment Intent: {str(e)}")
+        raise
+
+def retrieve_checkout_session(session_id):
+    """
+    Retrieve a Stripe Checkout Session by ID.
+    
+    Args:
+        session_id (str): Stripe Checkout Session ID
         
-        # Prepare metadata
-        meta = {
-            'source': 'aloha_light_center'
-        }
-        
-        if metadata:
-            meta.update(metadata)
-            
-        # Create session parameters
-        params = {
-            'line_items': line_items,
-            'mode': 'payment',
-            'success_url': success_url,
-            'cancel_url': cancel_url,
-            'metadata': meta
-        }
-        
-        # Add client email if provided
-        if client_email:
-            params['customer_email'] = client_email
-            
-        session = stripe.checkout.Session.create(**params)
+    Returns:
+        dict: Stripe Checkout Session object
+    """
+    if not stripe.api_key:
+        raise ValueError("Stripe API key is missing. Please set STRIPE_SECRET_KEY environment variable.")
+    
+    try:
+        session = stripe.checkout.Session.retrieve(session_id)
         return session
     except Exception as e:
-        logger.error(f"Error creating checkout session: {str(e)}")
+        logging.error(f"Error retrieving Stripe Checkout Session: {str(e)}")
         raise
 
-def verify_webhook_signature(payload, sig_header, secret=None):
+def retrieve_payment_intent(intent_id):
     """
-    Verify the signature of a Stripe webhook.
+    Retrieve a Stripe Payment Intent by ID.
     
     Args:
-        payload (bytes): Raw request payload
-        sig_header (str): Stripe signature header
-        secret (str, optional): Webhook secret
+        intent_id (str): Stripe Payment Intent ID
         
     Returns:
-        dict: Verified event
+        dict: Stripe Payment Intent object
     """
+    if not stripe.api_key:
+        raise ValueError("Stripe API key is missing. Please set STRIPE_SECRET_KEY environment variable.")
+    
     try:
-        stripe.api_key = get_api_key()
-        webhook_secret = secret or STRIPE_WEBHOOK_SECRET
+        intent = stripe.PaymentIntent.retrieve(intent_id)
+        return intent
+    except Exception as e:
+        logging.error(f"Error retrieving Stripe Payment Intent: {str(e)}")
+        raise
+
+def create_customer(email, name=None, phone=None, metadata=None):
+    """
+    Create a Stripe Customer.
+    
+    Args:
+        email (str): Customer email
+        name (str, optional): Customer name
+        phone (str, optional): Customer phone
+        metadata (dict, optional): Additional metadata
         
-        if not webhook_secret:
-            logger.warning("No webhook secret found. Skipping signature verification.")
-            return stripe.Webhook.construct_event(
-                payload, sig_header, ""
-            )
-            
-        return stripe.Webhook.construct_event(
-            payload, sig_header, webhook_secret
+    Returns:
+        dict: Stripe Customer object
+    """
+    if not stripe.api_key:
+        raise ValueError("Stripe API key is missing. Please set STRIPE_SECRET_KEY environment variable.")
+    
+    # Prepare customer parameters
+    customer_params = {
+        'email': email,
+    }
+    
+    if name:
+        customer_params['name'] = name
+        
+    if phone:
+        customer_params['phone'] = phone
+        
+    if metadata:
+        customer_params['metadata'] = metadata
+    
+    # Create the customer
+    try:
+        customer = stripe.Customer.create(**customer_params)
+        return customer
+    except Exception as e:
+        logging.error(f"Error creating Stripe Customer: {str(e)}")
+        raise
+
+def construct_event_from_webhook(payload, sig_header, webhook_secret):
+    """
+    Construct a Stripe Event from webhook payload.
+    
+    Args:
+        payload (str): Request body payload
+        sig_header (str): Stripe signature header
+        webhook_secret (str): Stripe webhook secret
+        
+    Returns:
+        stripe.Event: Stripe Event object
+    """
+    if not stripe.api_key:
+        raise ValueError("Stripe API key is missing. Please set STRIPE_SECRET_KEY environment variable.")
+    
+    try:
+        event = stripe.Webhook.construct_event(
+            payload,
+            sig_header,
+            webhook_secret
         )
+        return event
     except stripe.error.SignatureVerificationError as e:
-        logger.error(f"Invalid signature: {str(e)}")
+        logging.error(f"Invalid Stripe webhook signature: {str(e)}")
         raise
     except Exception as e:
-        logger.error(f"Error verifying webhook: {str(e)}")
+        logging.error(f"Error constructing Stripe Event from webhook: {str(e)}")
         raise
+
+def format_stripe_timestamp(timestamp):
+    """
+    Format a Stripe timestamp (Unix timestamp) to a readable datetime.
+    
+    Args:
+        timestamp (int): Stripe timestamp in seconds
+        
+    Returns:
+        str: Formatted datetime string
+    """
+    dt = datetime.fromtimestamp(timestamp)
+    return dt.strftime('%Y-%m-%d %H:%M:%S')

@@ -12,7 +12,7 @@ app.register_blueprint(routes_calendly_sync.calendly_sync_bp)
 
 # Register the Stripe checkout blueprint
 from routes_stripe_checkout import stripe_checkout_bp
-app.register_blueprint(stripe_checkout_bp, url_prefix='/stripe')
+app.register_blueprint(stripe_checkout_bp)
 
 # Initialize the Calendly service sync module with app context
 with app.app_context():
