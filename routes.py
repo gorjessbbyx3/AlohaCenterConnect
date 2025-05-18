@@ -624,9 +624,16 @@ def appointment_details(appointment_id):
 def create_appointment():
     try:
         data = request.json
-        
+        if not data:
+            return jsonify({'error': 'No data provided in request body'}), 400
+            
         client_id = data.get('client_id')
+        if not client_id:
+            return jsonify({'error': 'Client ID is required'}), 400
+            
         room_id = data.get('room_id')
+        if not room_id:
+            return jsonify({'error': 'Room ID is required'}), 400
         
         # Safely parse dates with error handling
         start_time = None
@@ -1001,17 +1008,50 @@ def services():
 def create_service():
     try:
         name = request.form.get('name')
-        description = request.form.get('description')
-        price_str = request.form.get('price', '')
-        
-        # Check for NaN before conversion
-        if price_str.lower() == 'nan':
-            flash('Invalid price value', 'error')
+        if not name:
+            flash('Service name is required', 'error')
             return redirect(url_for('services'))
             
-        price = float(price_str)
-        duration = int(request.form.get('duration'))
+        description = request.form.get('description', '')
+        price_str = request.form.get('price', '')
+        
+        # Validate price
+        if not price_str:
+            flash('Price is required', 'error')
+            return redirect(url_for('services'))
+            
+        # Check for NaN or invalid price
+        try:
+            if price_str.lower() == 'nan':
+                flash('Invalid price value', 'error')
+                return redirect(url_for('services'))
+            price = float(price_str)
+            if price < 0:
+                flash('Price cannot be negative', 'error')
+                return redirect(url_for('services'))
+        except ValueError:
+            flash('Invalid price format. Please enter a valid number.', 'error')
+            return redirect(url_for('services'))
+        
+        # Validate duration
+        duration_str = request.form.get('duration')
+        if not duration_str:
+            flash('Duration is required', 'error')
+            return redirect(url_for('services'))
+            
+        try:
+            duration = int(duration_str)
+            if duration <= 0:
+                flash('Duration must be positive', 'error')
+                return redirect(url_for('services'))
+        except ValueError:
+            flash('Invalid duration format. Please enter a valid number.', 'error')
+            return redirect(url_for('services'))
+            
         category_id = request.form.get('category_id')
+        if not category_id:
+            flash('Service category is required', 'error')
+            return redirect(url_for('services'))
         
         service = Service(
             name=name,
