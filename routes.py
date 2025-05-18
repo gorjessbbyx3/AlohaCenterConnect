@@ -712,6 +712,21 @@ def create_appointment():
                     is_addon=False
                 )
                 db.session.add(app_service)
+                
+        # For group bookings, create the initial GroupRoomBooking entry for the primary client
+        if is_group_booking and seats_booked > 1:
+            # Create first seat booking for the primary client
+            group_booking = GroupRoomBooking(
+                parent_appointment_id=appointment.id,
+                client_id=client_id,
+                seat_number=1,  # Primary client gets first seat
+                status='confirmed',
+                notes='Primary booking client'
+            )
+            db.session.add(group_booking)
+            
+            # Log the group booking creation
+            app.logger.info(f"Created group room booking with {seats_booked} total seats for appointment {appointment.id}")
         
         # If add_blocks is enabled, add setup and cleanup blocks automatically
         if add_blocks:
