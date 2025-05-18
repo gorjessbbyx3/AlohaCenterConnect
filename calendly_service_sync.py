@@ -9,9 +9,10 @@ import os
 import logging
 import requests
 import json
+import re
 from datetime import datetime, timedelta
 from app import app, db
-from models import Service, Package, ServiceCategory
+from models import Service, Package, ServiceCategory, CalendlySyncLog
 from email_integration import send_appointment_reminder, send_payment_confirmation
 
 # Configure logging
