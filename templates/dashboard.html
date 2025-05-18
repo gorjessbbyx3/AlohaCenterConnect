@@ -793,10 +793,28 @@
         <!-- Add CSS for the new room status widget -->
         <style>
             .room-status-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-                gap: 8px;
+                display: flex;
+                flex-direction: row;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                gap: 12px;
                 padding: 10px;
+                scrollbar-width: thin;
+                scrollbar-color: #ddd #f5f5f5;
+            }
+            
+            .room-status-grid::-webkit-scrollbar {
+                height: 6px;
+            }
+            
+            .room-status-grid::-webkit-scrollbar-track {
+                background: #f5f5f5;
+                border-radius: 10px;
+            }
+            
+            .room-status-grid::-webkit-scrollbar-thumb {
+                background-color: #ddd;
+                border-radius: 10px;
             }
             
             .room-card {
@@ -806,6 +824,8 @@
                 overflow: hidden;
                 transition: all 0.2s ease;
                 border: 1px solid #e9ecef;
+                min-width: 180px;
+                flex: 0 0 auto;
             }
             
             .room-card:hover {
