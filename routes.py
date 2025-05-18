@@ -710,26 +710,54 @@ def update_appointment(appointment_id):
         appointment = Appointment.query.get_or_404(appointment_id)
         data = request.json
         
-        if 'room_id' in data:
+        if not data:
+            return jsonify({'success': False, 'error': 'No data provided'}), 400
+        
+        # Validate and update room
+        if 'room_id' in data and data['room_id']:
+            # Verify room exists
+            room = Room.query.get(data['room_id'])
+            if not room:
+                return jsonify({'success': False, 'error': f'Room with ID {data["room_id"]} not found'}), 404
             appointment.room_id = data['room_id']
             
+        # Validate and update start time
         if 'start_time' in data and data['start_time']:
             try:
-                appointment.start_time = parser.parse(data['start_time'])
+                new_start_time = parser.parse(data['start_time'])
+                appointment.start_time = new_start_time
             except Exception as e:
                 return jsonify({'success': False, 'error': f'Invalid start time format: {str(e)}'}), 400
             
+        # Validate and update end time
         if 'end_time' in data and data['end_time']:
             try:
-                appointment.end_time = parser.parse(data['end_time'])
+                new_end_time = parser.parse(data['end_time'])
+                # Verify end time is after start time
+                if 'start_time' in data and new_end_time <= appointment.start_time:
+                    return jsonify({'success': False, 'error': 'End time must be after start time'}), 400
+                appointment.end_time = new_end_time
             except Exception as e:
                 return jsonify({'success': False, 'error': f'Invalid end time format: {str(e)}'}), 400
             
+        # Validate and update status
         if 'status' in data:
+            valid_statuses = ['scheduled', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show']
+            if data['status'] not in valid_statuses:
+                return jsonify({
+                    'success': False, 
+                    'error': f'Invalid status value. Must be one of: {", ".join(valid_statuses)}'
+                }), 400
             appointment.status = data['status']
             
+        # Update notes
         if 'notes' in data:
-            appointment.notes = data['notes']
+            appointment.notes = data['notes'] if data['notes'] else ""
+                
+        # If appointment status is changed to completed, calculate duration 
+        # and record completion time if not already set
+        if 'status' in data and data['status'] == 'completed' and not appointment.completed_at:
+            appointment.completed_at = datetime.now()
             
         db.session.commit()
         
@@ -1862,32 +1890,72 @@ def settings():
 def manage_rooms():
     """Room management interface with capacity settings"""
     if request.method == 'POST':
-        action = request.form.get('action')
-        
-        if action == 'edit':
-            room_id = request.form.get('room_id', type=int)
-            room = Room.query.get_or_404(room_id)
+        try:
+            action = request.form.get('action')
+            if not action:
+                flash('No action specified', 'error')
+                return redirect(url_for('manage_rooms'))
             
-            room.name = request.form.get('name')
-            room.description = request.form.get('description')
-            room.capacity = request.form.get('capacity', type=int, default=1)
-            room.is_active = 'is_active' in request.form
-            
-            db.session.commit()
-            flash(f'Room "{room.name}" updated successfully.', 'success')
-            
-        elif action == 'delete':
-            room_id = request.form.get('room_id', type=int)
-            room = Room.query.get_or_404(room_id)
-            
-            # Check if room has appointments before deleting
-            appointments = Appointment.query.filter_by(room_id=room_id).count()
-            if appointments > 0:
-                flash(f'Cannot delete room "{room.name}" as it has {appointments} appointments. Consider deactivating it instead.', 'danger')
-            else:
-                db.session.delete(room)
+            if action == 'edit':
+                room_id = request.form.get('room_id', type=int)
+                if not room_id:
+                    flash('No room ID provided', 'error')
+                    return redirect(url_for('manage_rooms'))
+                    
+                room = Room.query.get_or_404(room_id)
+                
+                # Validate name (required)
+                name = request.form.get('name')
+                if not name or not name.strip():
+                    flash('Room name is required', 'error')
+                    return redirect(url_for('manage_rooms'))
+                
+                # Get and validate capacity
+                capacity_str = request.form.get('capacity')
+                try:
+                    capacity = int(capacity_str) if capacity_str else 1
+                    if capacity < 1:
+                        flash('Capacity must be at least 1', 'error')
+                        return redirect(url_for('manage_rooms'))
+                except ValueError:
+                    flash('Capacity must be a valid number', 'error')
+                    return redirect(url_for('manage_rooms'))
+                
+                room.name = name
+                room.description = request.form.get('description', '')
+                room.capacity = capacity
+                room.is_active = 'is_active' in request.form
+                
                 db.session.commit()
-                flash(f'Room "{room.name}" deleted successfully.', 'success')
+                flash(f'Room "{room.name}" updated successfully.', 'success')
+                
+            elif action == 'delete':
+                room_id = request.form.get('room_id', type=int)
+                if not room_id:
+                    flash('No room ID provided', 'error')
+                    return redirect(url_for('manage_rooms'))
+                    
+                room = Room.query.get_or_404(room_id)
+                
+                # Check if room has appointments before deleting
+                appointments = Appointment.query.filter_by(room_id=room_id).count()
+                if appointments > 0:
+                    flash(f'Cannot delete room "{room.name}" as it has {appointments} appointments. Consider deactivating it instead.', 'danger')
+                else:
+                    # Add an extra confirmation check for delete operations
+                    confirmation = request.form.get('confirm_delete')
+                    if not confirmation or confirmation.lower() != 'true':
+                        flash('Please confirm deletion', 'warning')
+                        return redirect(url_for('manage_rooms'))
+                        
+                    db.session.delete(room)
+                    db.session.commit()
+                    flash(f'Room "{room.name}" deleted successfully.', 'success')
+            else:
+                flash(f'Unknown action: {action}', 'error')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error: {str(e)}', 'error')
         
         return redirect(url_for('manage_rooms'))
     
