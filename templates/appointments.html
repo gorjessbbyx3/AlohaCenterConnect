@@ -500,6 +500,11 @@
                                     </div>
                                     <div class="appointment-client">
                                         <strong>{{ appointment.client.first_name }} {{ appointment.client.last_name }}</strong>
+                                        {% if appointment.is_group_booking and appointment.seats_booked > 1 %}
+                                            <span class="badge bg-info ms-1" data-bs-toggle="tooltip" title="Group booking - {{ appointment.seats_booked }} of {{ appointment.room.capacity }} seats booked">
+                                                <i class="fas fa-users"></i> {{ appointment.seats_booked }}
+                                            </span>
+                                        {% endif %}
                                     </div>
                                     <div class="appointment-service">
                                         {% for service in appointment.appointment_services[:1] %}
@@ -588,7 +593,14 @@
                                                                 </span>
                                                             {% endif %}
                                                         </span>
-                                                        <span>{{ appointment.client.first_name }} {{ appointment.client.last_name }}</span>
+                                                        <span>
+                                                            {{ appointment.client.first_name }} {{ appointment.client.last_name }}
+                                                            {% if appointment.is_group_booking and appointment.seats_booked > 1 %}
+                                                                <span class="badge bg-info ms-1" data-bs-toggle="tooltip" title="Group booking - {{ appointment.seats_booked }} of {{ appointment.room.capacity }} seats booked">
+                                                                    <i class="fas fa-users"></i> {{ appointment.seats_booked }}
+                                                                </span>
+                                                            {% endif %}
+                                                        </span>
                                                     </div>
                                                 </div>
                                                   
