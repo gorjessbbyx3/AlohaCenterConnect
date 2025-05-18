@@ -230,5 +230,4 @@ def handle_checkout_session_completed(session_object):
     except Exception as e:
         logger.error(f"Error handling checkout.session.completed: {str(e)}")
 
-# Register the blueprint with the app
-app.register_blueprint(stripe_checkout_bp, url_prefix='/stripe')
+# Blueprint will be registered in main.py
