@@ -3736,6 +3736,118 @@ def reschedule_appointment():
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
+# Route to add setup/cleanup blocks
+@app.route('/appointments/add-setup-cleanup', methods=['POST'])
+@login_required
+def add_setup_cleanup():
+    """Add setup and cleanup blocks for an appointment"""
+    try:
+        room_id = request.form.get('room_id')
+        time_slot_str = request.form.get('time_slot')
+        setup_duration = int(request.form.get('setup_duration', 10))
+        cleanup_duration = int(request.form.get('cleanup_duration', 10))
+        add_setup = request.form.get('add_setup') == 'true'
+        add_cleanup = request.form.get('add_cleanup') == 'true'
+        hide_from_invoice = request.form.get('hide_from_invoice') == 'true'
+        
+        if not room_id or not time_slot_str:
+            return jsonify({'error': 'Missing required parameters'}), 400
+        
+        # Parse the appointment time
+        appointment_time = datetime.strptime(time_slot_str, '%Y-%m-%d %H:%M')
+        
+        # Calculate setup and cleanup times
+        setup_start_time = appointment_time - timedelta(minutes=setup_duration) if add_setup else None
+        cleanup_end_time = appointment_time + timedelta(minutes=30 + cleanup_duration) if add_cleanup else None
+        
+        # Assume the main appointment is 30 minutes (standard appointment duration)
+        main_appointment = Appointment()
+        main_appointment.start_time = appointment_time
+        main_appointment.end_time = appointment_time + timedelta(minutes=30)
+        main_appointment.room_id = room_id
+        main_appointment.notes = "Created via scheduler right-click"
+        main_appointment.status = "scheduled"
+        
+        db.session.add(main_appointment)
+        
+        setup_block = None
+        cleanup_block = None
+        
+        # Add setup block if requested
+        if add_setup:
+            # Check for conflicts
+            conflicts = Appointment.query.filter(
+                Appointment.room_id == room_id,
+                Appointment.status != 'cancelled',
+                Appointment.start_time < appointment_time,
+                Appointment.end_time > setup_start_time
+            ).all()
+            
+            if not conflicts:
+                setup_block = Appointment()
+                setup_block.start_time = setup_start_time
+                setup_block.end_time = appointment_time
+                setup_block.room_id = room_id
+                setup_block.status = "scheduled"
+                setup_block.notes = "Room Setup"
+                setup_block.is_setup_block = True
+                setup_block.exclude_from_invoice = hide_from_invoice
+                setup_block.parent_appointment_id = main_appointment.id
+                
+                db.session.add(setup_block)
+        
+        # Add cleanup block if requested
+        if add_cleanup:
+            main_end_time = main_appointment.end_time
+            cleanup_start_time = main_end_time
+            
+            # Check for conflicts
+            conflicts = Appointment.query.filter(
+                Appointment.room_id == room_id,
+                Appointment.status != 'cancelled',
+                Appointment.start_time < cleanup_end_time,
+                Appointment.end_time > cleanup_start_time
+            ).all()
+            
+            if not conflicts:
+                cleanup_block = Appointment()
+                cleanup_block.start_time = cleanup_start_time
+                cleanup_block.end_time = cleanup_end_time
+                cleanup_block.room_id = room_id
+                cleanup_block.status = "scheduled"
+                cleanup_block.notes = "Room Cleanup"
+                cleanup_block.is_cleanup_block = True
+                cleanup_block.exclude_from_invoice = hide_from_invoice
+                cleanup_block.parent_appointment_id = main_appointment.id
+                
+                db.session.add(cleanup_block)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Setup/cleanup blocks added successfully',
+            'main_appointment': {
+                'id': main_appointment.id,
+                'start_time': main_appointment.start_time.strftime('%Y-%m-%d %H:%M'),
+                'end_time': main_appointment.end_time.strftime('%Y-%m-%d %H:%M')
+            },
+            'setup_block': None if not setup_block else {
+                'id': setup_block.id,
+                'start_time': setup_block.start_time.strftime('%Y-%m-%d %H:%M'),
+                'end_time': setup_block.end_time.strftime('%Y-%m-%d %H:%M')
+            },
+            'cleanup_block': None if not cleanup_block else {
+                'id': cleanup_block.id,
+                'start_time': cleanup_block.start_time.strftime('%Y-%m-%d %H:%M'),
+                'end_time': cleanup_block.end_time.strftime('%Y-%m-%d %H:%M')
+            }
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
 # Route to block time slots via right-click context menu
 @app.route('/appointments/block-time', methods=['POST'])
 @login_required

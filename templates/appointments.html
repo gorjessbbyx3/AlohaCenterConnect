@@ -1538,6 +1538,67 @@
             hideContextMenu();
         });
         
+        // Handle setup-cleanup save button
+        $('#save-setup-cleanup').on('click', function() {
+            const roomId = $('#setup-cleanup-room-id').val();
+            const timeSlot = $('#setup-cleanup-time-slot').val();
+            const setupDuration = $('#setup-duration').val();
+            const cleanupDuration = $('#cleanup-duration').val();
+            const addSetup = $('#add-setup').prop('checked');
+            const addCleanup = $('#add-cleanup').prop('checked');
+            const hideFromInvoice = $('#hide-from-invoice').prop('checked');
+            
+            // Validation
+            if (!addSetup && !addCleanup) {
+                showNotification('warning', 'No Blocks Selected', 'Please select at least one block (setup or cleanup) to add.');
+                return;
+            }
+            
+            // AJAX call to add setup/cleanup blocks
+            $.ajax({
+                url: '/appointments/add-setup-cleanup',
+                method: 'POST',
+                data: {
+                    room_id: roomId,
+                    time_slot: timeSlot,
+                    setup_duration: setupDuration,
+                    cleanup_duration: cleanupDuration,
+                    add_setup: addSetup.toString(),
+                    add_cleanup: addCleanup.toString(),
+                    hide_from_invoice: hideFromInvoice.toString()
+                },
+                success: function(response) {
+                    $('#setup-cleanup-modal').modal('hide');
+                    showNotification('success', 'Setup/Cleanup Added', 'The setup and cleanup blocks have been successfully added.');
+                    
+                    // Show blocks created
+                    let blocks = `Main appointment: ${response.main_appointment.start_time} - ${response.main_appointment.end_time}`;
+                    if (response.setup_block) {
+                        blocks += `<br>Setup block: ${response.setup_block.start_time} - ${response.setup_block.end_time}`;
+                    }
+                    if (response.cleanup_block) {
+                        blocks += `<br>Cleanup block: ${response.cleanup_block.start_time} - ${response.cleanup_block.end_time}`;
+                    }
+                    
+                    // Extended notification with details
+                    setTimeout(() => {
+                        showNotification('info', 'Blocks Created', blocks);
+                    }, 500);
+                    
+                    // Reload page after notification
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2500);
+                },
+                error: function(xhr) {
+                    showNotification('error', 'Error Adding Setup/Cleanup', 
+                        xhr.responseJSON && xhr.responseJSON.error 
+                            ? xhr.responseJSON.error 
+                            : 'There was a problem adding the setup/cleanup blocks.');
+                }
+            });
+        });
+        
         // Auto-update room status every 30 seconds
         setInterval(function() {
             console.log('Refreshing room status...');
@@ -1632,6 +1693,72 @@
 </div>
 
 <!-- Export Modal -->
+<div class="modal fade" id="setup-cleanup-modal" tabindex="-1" aria-labelledby="setupCleanupModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="setupCleanupModalLabel">Add Setup/Cleanup Blocks</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Add setup and cleanup time blocks for <span id="setup-cleanup-room-name" class="fw-bold"></span> at <span id="setup-cleanup-time" class="fw-bold"></span>.</p>
+                
+                <form id="setup-cleanup-form">
+                    <input type="hidden" id="setup-cleanup-room-id" name="room_id">
+                    <input type="hidden" id="setup-cleanup-time-slot" name="time_slot">
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="add-setup" name="add_setup" checked>
+                            <label class="form-check-label" for="add-setup">Add setup block before appointment</label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="setup-duration" class="form-label">Setup Duration (minutes)</label>
+                        <select class="form-select" id="setup-duration" name="setup_duration">
+                            <option value="5">5 minutes</option>
+                            <option value="10" selected>10 minutes</option>
+                            <option value="15">15 minutes</option>
+                            <option value="20">20 minutes</option>
+                            <option value="30">30 minutes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="add-cleanup" name="add_cleanup" checked>
+                            <label class="form-check-label" for="add-cleanup">Add cleanup block after appointment</label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="cleanup-duration" class="form-label">Cleanup Duration (minutes)</label>
+                        <select class="form-select" id="cleanup-duration" name="cleanup_duration">
+                            <option value="5">5 minutes</option>
+                            <option value="10" selected>10 minutes</option>
+                            <option value="15">15 minutes</option>
+                            <option value="20">20 minutes</option>
+                            <option value="30">30 minutes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="hide-from-invoice" name="hide_from_invoice" checked>
+                            <label class="form-check-label" for="hide-from-invoice">Hide setup/cleanup blocks from client invoice</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="save-setup-cleanup">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
