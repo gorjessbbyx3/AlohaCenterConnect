@@ -573,7 +573,7 @@
                     <input type="text" class="form-control" id="client-search" placeholder="Search clients...">
                     <div class="search-results" style="display: none;"></div>
                 </div>
-                <button class="btn btn-outline-primary" id="new-client-btn">New Client</button>
+                <a href="{{ url_for('new_client') }}" class="btn btn-outline-primary">New Client</a>
             </div>
             
             <div class="selected-client" style="display: none;">
