@@ -1,255 +1,412 @@
 """
 Stripe Checkout Routes for Aloha Light Center
 
-This module provides routes for Stripe Checkout integration,
-allowing for secure payment processing through Stripe's hosted checkout page.
+This module provides routes for Stripe Checkout integration to process payments.
 """
 
-from flask import Blueprint, request, jsonify, redirect, render_template, url_for, current_app
 import os
-import json
+import stripe
 import logging
 from datetime import datetime
+from flask import Blueprint, render_template, redirect, url_for, request, jsonify, flash, session
+from flask_login import login_required, current_user
 
 from app import app, db
-from models import Client, Transaction, TransactionItem, Service, Package
-import stripe_integration
+from models import Service, Package, Client, Transaction, TransactionItem
+import utils
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# Initialize Stripe
+stripe.api_key = os.environ.get('STRIPE_SECRET_KEY')
 
 # Create a blueprint for Stripe checkout routes
-stripe_checkout_bp = Blueprint('stripe_checkout', __name__, url_prefix='/stripe')
+stripe_checkout_bp = Blueprint('checkout', __name__, url_prefix='/checkout')
 
-@stripe_checkout_bp.route('/create-checkout-session', methods=['POST'])
-def create_checkout_session():
-    """Create a Stripe Checkout Session and redirect to the payment page"""
+@stripe_checkout_bp.route('/<service_id>', methods=['GET'])
+def checkout_service(service_id):
+    """
+    Create a checkout session for a service
+    """
     try:
-        # Get JSON data from request
-        data = request.get_json()
+        # Get the service
+        service = Service.query.get_or_404(service_id)
         
-        if not data:
-            return jsonify({'error': 'No data provided'}), 400
+        # Get domain for success and cancel URLs
+        YOUR_DOMAIN = request.host_url.rstrip('/')
         
-        # Get required parameters from the request
-        client_id = data.get('client_id')
-        items = data.get('items', [])
-        org_type = data.get('org_type', 'nonprofit')
-        
-        if not client_id or not items:
-            return jsonify({'error': 'Missing required parameters'}), 400
-        
-        # Get client information
-        client = Client.query.get(client_id)
-        if not client:
-            return jsonify({'error': 'Client not found'}), 404
-        
-        # Prepare client data for Stripe
-        stripe_client = {
-            'email': client.email,
-            'name': f"{client.first_name} {client.last_name}"
-        }
-        
-        # Set success and cancel URLs
-        success_url = url_for('stripe_checkout.success', _external=True)
-        cancel_url = url_for('stripe_checkout.cancel', _external=True)
-        
-        # Prepare metadata for the session
-        metadata = {
-            'client_id': client_id,
-            'org_type': org_type,
-            'transaction_type': 'services'
-        }
-        
-        # Create Stripe Checkout Session
-        checkout_session = stripe_integration.create_checkout_session(
-            items=items,
-            success_url=success_url,
-            cancel_url=cancel_url,
-            client=stripe_client,
-            metadata=metadata
+        # Create a checkout session with Stripe
+        checkout_session = stripe.checkout.Session.create(
+            line_items=[{
+                'price_data': {
+                    'currency': 'usd',
+                    'product_data': {
+                        'name': service.name,
+                        'description': service.description or '',
+                    },
+                    'unit_amount': int(service.price * 100),  # Convert to cents
+                },
+                'quantity': 1,
+            }],
+            mode='payment',
+            success_url=YOUR_DOMAIN + url_for('checkout.success') + '?session_id={CHECKOUT_SESSION_ID}',
+            cancel_url=YOUR_DOMAIN + url_for('checkout.cancel'),
+            metadata={
+                'service_id': service_id,
+                'service_name': service.name,
+                'type': 'service'
+            }
         )
         
-        # Return the checkout session URL
-        return jsonify({'url': checkout_session.url})
-    
+        # Redirect to Stripe checkout
+        return redirect(checkout_session.url)
     except Exception as e:
-        logging.error(f"Error creating Stripe Checkout Session: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        logger.error(f"Error creating checkout session: {str(e)}")
+        flash(f"Payment processing error: {str(e)}", "error")
+        return redirect(url_for('index'))
 
-@stripe_checkout_bp.route('/success')
+@stripe_checkout_bp.route('/package/<package_id>', methods=['GET'])
+def checkout_package(package_id):
+    """
+    Create a checkout session for a package
+    """
+    try:
+        # Get the package
+        package = Package.query.get_or_404(package_id)
+        
+        # Get domain for success and cancel URLs
+        YOUR_DOMAIN = request.host_url.rstrip('/')
+        
+        # Create a checkout session with Stripe
+        checkout_session = stripe.checkout.Session.create(
+            line_items=[{
+                'price_data': {
+                    'currency': 'usd',
+                    'product_data': {
+                        'name': package.name,
+                        'description': package.description or '',
+                    },
+                    'unit_amount': int(package.price * 100),  # Convert to cents
+                },
+                'quantity': 1,
+            }],
+            mode='payment',
+            success_url=YOUR_DOMAIN + url_for('checkout.success') + '?session_id={CHECKOUT_SESSION_ID}',
+            cancel_url=YOUR_DOMAIN + url_for('checkout.cancel'),
+            metadata={
+                'package_id': package_id,
+                'package_name': package.name,
+                'type': 'package'
+            }
+        )
+        
+        # Redirect to Stripe checkout
+        return redirect(checkout_session.url)
+    except Exception as e:
+        logger.error(f"Error creating checkout session: {str(e)}")
+        flash(f"Payment processing error: {str(e)}", "error")
+        return redirect(url_for('index'))
+
+@stripe_checkout_bp.route('/success', methods=['GET'])
 def success():
-    """Handle successful payments from Stripe Checkout"""
-    # Get the session ID from the URL
+    """
+    Handle successful checkout
+    """
     session_id = request.args.get('session_id')
     
-    # If no session ID is provided, show a generic success page
     if not session_id:
-        return render_template('checkout_success.html')
+        flash("No session ID provided", "error")
+        return redirect(url_for('index'))
     
     try:
         # Retrieve the checkout session from Stripe
-        session = stripe_integration.retrieve_checkout_session(session_id)
+        checkout_session = stripe.checkout.Session.retrieve(session_id)
         
-        # Get client ID from metadata
-        client_id = session.metadata.get('client_id')
+        # Get metadata
+        metadata = checkout_session.metadata
+        item_type = metadata.get('type') if metadata else None
         
-        # Get client information
-        client = Client.query.get(client_id)
-        if not client:
-            return render_template('checkout_success.html', error='Client not found')
-        
-        # Create a transaction record for this payment
-        transaction = Transaction(
-            client_id=client_id,
-            total_amount=session.amount_total / 100,  # Convert from cents to dollars
-            payment_method='card',
-            status='completed',
-            payment_id=session.payment_intent,
-            notes=f"Stripe Checkout Payment - Session ID: {session_id}",
-            transaction_type='services',
-            created_at=datetime.now()
-        )
-        db.session.add(transaction)
-        db.session.flush()  # Get the transaction ID
-        
-        # Create transaction items for the line items
-        for item in session.line_items.data:
-            # Extract item details from the Stripe line item
-            product_data = item.price.product
-            name = product_data.name
-            price = item.price.unit_amount / 100  # Convert from cents to dollars
-            quantity = item.quantity
+        # Create a transaction record
+        if item_type == 'service':
+            service_id = metadata.get('service_id')
+            service = Service.query.get(service_id)
             
-            # Try to find the service or package
-            service = Service.query.filter_by(name=name).first()
-            package = None if service else Package.query.filter_by(name=name).first()
+            # Check if service exists
+            if not service:
+                flash("Service not found", "error")
+                return redirect(url_for('index'))
             
-            # Create the transaction item
-            transaction_item = TransactionItem(
-                transaction_id=transaction.id,
-                name=name,
-                price=price,
-                quantity=quantity,
-                service_id=service.id if service else None,
-                package_id=package.id if package else None,
-                item_type='service' if service else 'package' if package else 'other'
-            )
+            # Create transaction
+            transaction = Transaction()
+            transaction.amount = service.price
+            transaction.tax = utils.calculate_tax(service.price)
+            transaction.total = service.price + utils.calculate_tax(service.price)
+            transaction.payment_method = 'credit_card'
+            transaction.status = 'completed'
+            transaction.stripe_payment_intent_id = checkout_session.payment_intent
+            transaction.payment_date = datetime.now()
+            transaction.client_id = current_user.id if hasattr(current_user, 'id') else None
+            
+            db.session.add(transaction)
+            db.session.flush()
+            
+            # Create transaction item
+            transaction_item = TransactionItem()
+            transaction_item.transaction_id = transaction.id
+            transaction_item.item_type = 'service'
+            transaction_item.item_id = service.id
+            transaction_item.name = service.name
+            transaction_item.price = service.price
+            transaction_item.quantity = 1
+            
             db.session.add(transaction_item)
+            db.session.commit()
+            
+            flash(f"Payment for {service.name} completed successfully", "success")
+            
+        elif item_type == 'package':
+            package_id = metadata.get('package_id')
+            package = Package.query.get(package_id)
+            
+            # Check if package exists
+            if not package:
+                flash("Package not found", "error")
+                return redirect(url_for('index'))
+            
+            # Create transaction
+            transaction = Transaction()
+            transaction.amount = package.price
+            transaction.tax = utils.calculate_tax(package.price)
+            transaction.total = package.price + utils.calculate_tax(package.price)
+            transaction.payment_method = 'credit_card'
+            transaction.status = 'completed'
+            transaction.stripe_payment_intent_id = checkout_session.payment_intent
+            transaction.payment_date = datetime.now()
+            transaction.client_id = current_user.id if hasattr(current_user, 'id') else None
+            
+            db.session.add(transaction)
+            db.session.flush()
+            
+            # Create transaction item
+            transaction_item = TransactionItem()
+            transaction_item.transaction_id = transaction.id
+            transaction_item.item_type = 'package'
+            transaction_item.item_id = package.id
+            transaction_item.name = package.name
+            transaction_item.price = package.price
+            transaction_item.quantity = 1
+            
+            db.session.add(transaction_item)
+            db.session.commit()
+            
+            flash(f"Payment for {package.name} completed successfully", "success")
         
-        # Commit the transaction to the database
-        db.session.commit()
-        
-        # Render the success page with transaction details
-        return render_template('checkout_success.html', 
-                              transaction=transaction,
-                              client=client)
+        return render_template('checkout/success.html', session=checkout_session)
     
     except Exception as e:
-        logging.error(f"Error handling Stripe Checkout success: {str(e)}")
-        # If there was an error, still show the success page but with an error message
-        return render_template('checkout_success.html', error=str(e))
+        logger.error(f"Error processing successful checkout: {str(e)}")
+        flash(f"Error processing payment: {str(e)}", "error")
+        return redirect(url_for('index'))
 
-@stripe_checkout_bp.route('/cancel')
+@stripe_checkout_bp.route('/cancel', methods=['GET'])
 def cancel():
-    """Handle cancelled payments from Stripe Checkout"""
-    return render_template('checkout_cancel.html')
+    """
+    Handle cancelled checkout
+    """
+    flash("Payment cancelled", "warning")
+    return render_template('checkout/cancel.html')
 
 @stripe_checkout_bp.route('/webhook', methods=['POST'])
-def webhook_received():
-    """Webhook endpoint to receive Stripe events"""
-    # Get the webhook payload and signature header
+def webhook():
+    """
+    Handle Stripe webhook events
+    """
     payload = request.data
     sig_header = request.headers.get('Stripe-Signature')
     webhook_secret = os.environ.get('STRIPE_WEBHOOK_SECRET')
     
-    if not sig_header or not webhook_secret:
-        return jsonify({'error': 'Missing webhook signature or secret'}), 400
+    if not webhook_secret:
+        logger.warning("STRIPE_WEBHOOK_SECRET is not set")
+        return jsonify({'error': 'Webhook secret not configured'}), 500
     
     try:
-        # Construct the event
-        event = stripe_integration.construct_event_from_webhook(
+        event = stripe.Webhook.construct_event(
             payload, sig_header, webhook_secret
         )
-        
-        # Handle the event based on its type
-        if event.type == 'checkout.session.completed':
-            # Handle checkout session completed
-            session = event.data.object
-            handle_checkout_session_completed(session)
-        # Add more event handlers as needed
-        
-        return jsonify({'status': 'success'})
+    except ValueError as e:
+        # Invalid payload
+        logger.error(f"Invalid payload: {str(e)}")
+        return jsonify({'error': 'Invalid payload'}), 400
+    except stripe.error.SignatureVerificationError as e:
+        # Invalid signature
+        logger.error(f"Invalid signature: {str(e)}")
+        return jsonify({'error': 'Invalid signature'}), 400
     
-    except Exception as e:
-        logging.error(f"Error handling Stripe webhook: {str(e)}")
-        return jsonify({'error': str(e)}), 400
+    # Handle different event types
+    if event['type'] == 'checkout.session.completed':
+        # Payment was successful
+        session = event['data']['object']
+        handle_completed_checkout(session)
+    elif event['type'] == 'payment_intent.succeeded':
+        # Payment intent succeeded (backup handler)
+        payment_intent = event['data']['object']
+        handle_successful_payment(payment_intent)
+    
+    return jsonify({'status': 'success'})
 
-def handle_checkout_session_completed(session_object):
-    """Handle a completed checkout session event from Stripe"""
-    # Get client ID from metadata
-    client_id = session_object.metadata.get('client_id')
-    
-    # Check if we've already processed this session
-    existing_transaction = Transaction.query.filter_by(
-        payment_id=session_object.payment_intent
-    ).first()
-    
-    if existing_transaction:
-        # We've already processed this session, no need to do it again
-        return
-    
-    # Get client information
-    client = Client.query.get(client_id)
-    if not client:
-        logging.error(f"Client not found for ID: {client_id}")
-        return
-    
+def handle_completed_checkout(session):
+    """
+    Handle completed checkout session
+    """
     try:
-        # Create a transaction record for this payment
-        transaction = Transaction(
-            client_id=client_id,
-            total_amount=session_object.amount_total / 100,  # Convert from cents to dollars
-            payment_method='card',
-            status='completed',
-            payment_id=session_object.payment_intent,
-            notes=f"Stripe Checkout Payment (Webhook) - Session ID: {session_object.id}",
-            transaction_type='services',
-            created_at=datetime.now()
-        )
-        db.session.add(transaction)
-        db.session.flush()  # Get the transaction ID
+        logger.info(f"Processing completed checkout: {session.id}")
         
-        # Retrieve the checkout session with line items expanded
-        session = stripe_integration.retrieve_checkout_session(session_object.id)
+        # Check if we've already processed this session
+        existing_transaction = Transaction.query.filter_by(
+            stripe_payment_intent_id=session.payment_intent
+        ).first()
         
-        # Create transaction items for the line items
-        for item in session.line_items.data:
-            # Extract item details from the Stripe line item
-            product_data = item.price.product
-            name = product_data.name
-            price = item.price.unit_amount / 100  # Convert from cents to dollars
-            quantity = item.quantity
+        if existing_transaction:
+            logger.info(f"Checkout session {session.id} already processed")
+            return
+        
+        # Get metadata
+        metadata = session.metadata
+        item_type = metadata.get('type') if metadata else None
+        
+        # Process based on item type
+        if item_type == 'service':
+            service_id = metadata.get('service_id')
+            service = Service.query.get(service_id)
             
-            # Try to find the service or package
-            service = Service.query.filter_by(name=name).first()
-            package = None if service else Package.query.filter_by(name=name).first()
+            if not service:
+                logger.error(f"Service {service_id} not found")
+                return
             
-            # Create the transaction item
-            transaction_item = TransactionItem(
-                transaction_id=transaction.id,
-                name=name,
-                price=price,
-                quantity=quantity,
-                service_id=service.id if service else None,
-                package_id=package.id if package else None,
-                item_type='service' if service else 'package' if package else 'other'
-            )
+            # Find or create client
+            customer_email = session.customer_details.email
+            client = Client.query.filter_by(email=customer_email).first()
+            
+            if not client:
+                # Create a new client record
+                client = Client()
+                client.email = customer_email
+                client.first_name = session.customer_details.name.split(' ')[0] if session.customer_details.name else ''
+                client.last_name = ' '.join(session.customer_details.name.split(' ')[1:]) if session.customer_details.name and len(session.customer_details.name.split(' ')) > 1 else ''
+                client.phone = session.customer_details.phone or ''
+                client.stripe_customer_id = session.customer
+                
+                db.session.add(client)
+                db.session.flush()
+            
+            # Create transaction
+            transaction = Transaction()
+            transaction.amount = service.price
+            transaction.tax = utils.calculate_tax(service.price)
+            transaction.total = service.price + utils.calculate_tax(service.price)
+            transaction.payment_method = 'credit_card'
+            transaction.status = 'completed'
+            transaction.stripe_payment_intent_id = session.payment_intent
+            transaction.payment_date = datetime.now()
+            transaction.client_id = client.id
+            
+            db.session.add(transaction)
+            db.session.flush()
+            
+            # Create transaction item
+            transaction_item = TransactionItem()
+            transaction_item.transaction_id = transaction.id
+            transaction_item.item_type = 'service'
+            transaction_item.item_id = service.id
+            transaction_item.name = service.name
+            transaction_item.price = service.price
+            transaction_item.quantity = 1
+            
             db.session.add(transaction_item)
-        
-        # Commit the transaction to the database
-        db.session.commit()
-        
-        logging.info(f"Successfully processed webhook for session ID: {session_object.id}")
+            db.session.commit()
+            
+            logger.info(f"Created transaction {transaction.id} for service {service.name}")
+            
+        elif item_type == 'package':
+            package_id = metadata.get('package_id')
+            package = Package.query.get(package_id)
+            
+            if not package:
+                logger.error(f"Package {package_id} not found")
+                return
+            
+            # Find or create client
+            customer_email = session.customer_details.email
+            client = Client.query.filter_by(email=customer_email).first()
+            
+            if not client:
+                # Create a new client record
+                client = Client()
+                client.email = customer_email
+                client.first_name = session.customer_details.name.split(' ')[0] if session.customer_details.name else ''
+                client.last_name = ' '.join(session.customer_details.name.split(' ')[1:]) if session.customer_details.name and len(session.customer_details.name.split(' ')) > 1 else ''
+                client.phone = session.customer_details.phone or ''
+                client.stripe_customer_id = session.customer
+                
+                db.session.add(client)
+                db.session.flush()
+            
+            # Create transaction
+            transaction = Transaction()
+            transaction.amount = package.price
+            transaction.tax = utils.calculate_tax(package.price)
+            transaction.total = package.price + utils.calculate_tax(package.price)
+            transaction.payment_method = 'credit_card'
+            transaction.status = 'completed'
+            transaction.stripe_payment_intent_id = session.payment_intent
+            transaction.payment_date = datetime.now()
+            transaction.client_id = client.id
+            
+            db.session.add(transaction)
+            db.session.flush()
+            
+            # Create transaction item
+            transaction_item = TransactionItem()
+            transaction_item.transaction_id = transaction.id
+            transaction_item.item_type = 'package'
+            transaction_item.item_id = package.id
+            transaction_item.name = package.name
+            transaction_item.price = package.price
+            transaction_item.quantity = 1
+            
+            db.session.add(transaction_item)
+            db.session.commit()
+            
+            logger.info(f"Created transaction {transaction.id} for package {package.name}")
     
     except Exception as e:
         db.session.rollback()
-        logging.error(f"Error processing webhook: {str(e)}")
-        raise
+        logger.error(f"Error handling completed checkout: {str(e)}")
+
+def handle_successful_payment(payment_intent):
+    """
+    Handle successful payment intent
+    """
+    try:
+        logger.info(f"Processing successful payment: {payment_intent.id}")
+        
+        # Check if we've already processed this payment
+        existing_transaction = Transaction.query.filter_by(
+            stripe_payment_intent_id=payment_intent.id
+        ).first()
+        
+        if existing_transaction:
+            logger.info(f"Payment intent {payment_intent.id} already processed")
+            return
+        
+        # This is a backup handler, so we might not have all the details
+        # Log the intent and wait for the checkout.session.completed event
+        logger.info(f"Payment intent successful: {payment_intent.id} - Waiting for checkout.session.completed event")
+    
+    except Exception as e:
+        logger.error(f"Error handling successful payment: {str(e)}")
+
+# Register the blueprint (this is also done in main.py)
+# app.register_blueprint(stripe_checkout_bp)
