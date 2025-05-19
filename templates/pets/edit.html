@@ -271,6 +271,11 @@
         // Initial state
         updateOwnerSelections();
         
+        // Make sure owner client selection is always visible if owner_type is client
+        if (ownerClientRadio.checked) {
+            clientSelection.style.display = 'block';
+        }
+        
         // Photo preview
         const photoInput = document.getElementById('photo');
         const photoPreview = document.getElementById('photoPreview');
