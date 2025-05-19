@@ -785,6 +785,9 @@
                                                 <div class="input-group">
                                                     <span class="input-group-text">$</span>
                                                     <input type="number" class="form-control payment-amount" min="0.01" step="0.01">
+                                                    <button class="btn btn-outline-secondary" type="button" data-show-keypad="true" data-target="payment-amount" data-keypad-type="amount">
+                                                        <i class="fas fa-calculator"></i>
+                                                    </button>
                                                 </div>
                                             </div>
                                         </div>
@@ -1886,4 +1889,171 @@
 
 <!-- Enhanced POS features script -->
 <script src="{{ url_for('static', filename='js/pos_enhanced.js') }}"></script>
+
+<!-- Keypad functionality -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Initializing numeric keypad functionality');
+        
+        const keypadModal = document.getElementById('keypad-modal');
+        const keypadBtns = document.querySelectorAll('.keypad-btn');
+        const keypadDeleteBtn = document.querySelector('.keypad-delete');
+        const keypadDisplay = document.getElementById('keypad-display');
+        const keypadApplyBtn = document.getElementById('keypad-apply-btn');
+        const quickAmountBtns = document.querySelectorAll('[data-quick-amount]');
+        
+        let currentTargetInput = null;
+        let keypadType = 'amount'; // 'amount', 'card', 'discount', etc.
+        let keypadTitle = document.getElementById('keypad-title');
+        let keypadLabel = document.getElementById('keypad-label');
+        let keypadPrefix = document.getElementById('keypad-prefix');
+        
+        // Initialize keypad triggers
+        initializeKeypadTriggers();
+        
+        function initializeKeypadTriggers() {
+            // Show keypad button for donation amount
+            const showKeypadBtn = document.getElementById('show-keypad-btn');
+            if (showKeypadBtn) {
+                showKeypadBtn.addEventListener('click', function() {
+                    // Get target input ID
+                    const targetInputId = this.dataset.target || 'custom-tip-amount';
+                    currentTargetInput = document.getElementById(targetInputId);
+                    
+                    // Set keypad type
+                    keypadType = 'amount';
+                    configureKeypad(keypadType);
+                    
+                    // Set initial value in keypad display
+                    keypadDisplay.value = currentTargetInput.value || '';
+                    
+                    // Show the keypad modal
+                    const keypadModalInstance = new bootstrap.Modal(keypadModal);
+                    keypadModalInstance.show();
+                });
+            }
+            
+            // Add keypad triggers for any other inputs that need the keypad
+            // This could be added by specifying data-show-keypad and data-target attributes
+            document.querySelectorAll('[data-show-keypad]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const targetInputId = this.dataset.target;
+                    if (!targetInputId) return;
+                    
+                    currentTargetInput = document.getElementById(targetInputId);
+                    if (!currentTargetInput) return;
+                    
+                    // Set keypad type based on button data attribute
+                    keypadType = this.dataset.keypadType || 'amount';
+                    configureKeypad(keypadType);
+                    
+                    // Set initial value in keypad display
+                    keypadDisplay.value = currentTargetInput.value || '';
+                    
+                    // Show the keypad modal
+                    const keypadModalInstance = new bootstrap.Modal(keypadModal);
+                    keypadModalInstance.show();
+                });
+            });
+        }
+        
+        // Configure keypad based on type
+        function configureKeypad(type) {
+            switch(type) {
+                case 'amount':
+                    keypadTitle.textContent = 'Enter Amount';
+                    keypadLabel.textContent = 'Amount';
+                    keypadPrefix.textContent = '$';
+                    document.querySelector('.keypad-quick-amounts').style.display = 'flex';
+                    break;
+                case 'card':
+                    keypadTitle.textContent = 'Enter Card Number';
+                    keypadLabel.textContent = 'Card Number';
+                    keypadPrefix.textContent = '';
+                    document.querySelector('.keypad-quick-amounts').style.display = 'none';
+                    break;
+                case 'discount':
+                    keypadTitle.textContent = 'Enter Discount';
+                    keypadLabel.textContent = 'Discount Amount';
+                    keypadPrefix.textContent = '$';
+                    document.querySelector('.keypad-quick-amounts').style.display = 'flex';
+                    break;
+                default:
+                    keypadTitle.textContent = 'Numeric Keypad';
+                    keypadLabel.textContent = 'Enter Value';
+                    keypadPrefix.textContent = '';
+                    document.querySelector('.keypad-quick-amounts').style.display = 'none';
+            }
+        }
+        
+        // Set up keypad number buttons
+        keypadBtns.forEach(btn => {
+            if (!btn.classList.contains('keypad-delete')) {
+                btn.addEventListener('click', function() {
+                    const value = this.dataset.value;
+                    
+                    // Special handling for decimal point
+                    if (value === '.' && keypadDisplay.value.includes('.')) {
+                        return; // Don't allow multiple decimal points
+                    }
+                    
+                    // Special handling for card numbers
+                    if (keypadType === 'card') {
+                        // Add space after every 4 digits for card numbers
+                        if (keypadDisplay.value.replace(/\s/g, '').length % 4 === 0 && 
+                            keypadDisplay.value.length > 0 && 
+                            value !== '.') {
+                            keypadDisplay.value += ' ';
+                        }
+                        
+                        // Only allow numbers for card input
+                        if (value === '.') return;
+                    }
+                    
+                    keypadDisplay.value += value;
+                });
+            }
+        });
+        
+        // Keypad delete button
+        if (keypadDeleteBtn) {
+            keypadDeleteBtn.addEventListener('click', function() {
+                keypadDisplay.value = keypadDisplay.value.slice(0, -1);
+            });
+        }
+        
+        // Quick amount buttons
+        quickAmountBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const amount = parseFloat(this.dataset.quickAmount);
+                keypadDisplay.value = amount.toFixed(2);
+            });
+        });
+        
+        // Apply button
+        if (keypadApplyBtn) {
+            keypadApplyBtn.addEventListener('click', function() {
+                if (currentTargetInput) {
+                    currentTargetInput.value = keypadDisplay.value;
+                    
+                    // Trigger change event on the target input
+                    const event = new Event('change', { bubbles: true });
+                    currentTargetInput.dispatchEvent(event);
+                    
+                    // Handle specific inputs
+                    if (currentTargetInput.id === 'custom-tip-amount') {
+                        // If there's a donation preview update function, call it
+                        if (typeof updateDonationPreview === 'function') {
+                            updateDonationPreview();
+                        }
+                    }
+                }
+                
+                // Close the modal
+                const keypadModalInstance = bootstrap.Modal.getInstance(keypadModal);
+                keypadModalInstance.hide();
+            });
+        }
+    });
+</script>
 {% endblock %}
