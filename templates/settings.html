@@ -17,7 +17,7 @@
                 <a href="#user-management" class="list-group-item list-group-item-action" data-bs-toggle="list">User Management</a>
             </div>
         </div>
-        
+
         <div class="col-md-9">
             <div class="tab-content">
                 <!-- General Settings -->
@@ -27,7 +27,7 @@
                             <h5 class="card-title mb-0">General Settings</h5>
                         </div>
                         <div class="card-body">
-                            <form action="{{ url_for('settings') }}" method="POST">
+                            <form action="{{ url_for('settings') }}" method="POST" class="needs-validation" novalidate>
                                 <input type="hidden" name="action" value="general">
                                 <div class="mb-3">
                                     <label for="center_name" class="form-label">Center Name</label>
@@ -50,7 +50,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Room Management -->
                 <div class="tab-pane fade" id="rooms">
                     <div class="card">
@@ -59,13 +59,13 @@
                         </div>
                         <div class="card-body">
                             <p>Manage your treatment rooms and set their capacity limits for scheduling.</p>
-                            
+
                             <div class="mb-3">
                                 <a href="{{ url_for('manage_rooms') }}" class="btn btn-success">
                                     <i class="fas fa-door-open me-2"></i> Manage Rooms and Occupancy
                                 </a>
                             </div>
-                            
+
                             <h6 class="mt-4">Current Rooms</h6>
                             <div class="table-responsive">
                                 <table class="table table-striped">
@@ -93,7 +93,7 @@
                                     </tbody>
                                 </table>
                             </div>
-                            
+
                             <div class="mt-3">
                                 <form action="{{ url_for('create_room') }}" method="POST" class="row g-3">
                                     <div class="col-md-4">
@@ -113,7 +113,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Invoice Editor -->
                 <div class="tab-pane fade" id="invoice-editor">
                     <div class="card">
@@ -123,7 +123,7 @@
                         <div class="card-body">
                             <form action="{{ url_for('settings') }}" method="POST">
                                 <input type="hidden" name="action" value="invoice_template">
-                                
+
                                 <div class="alert alert-info">
                                     <i class="fas fa-info-circle me-2"></i> 
                                     Customize your invoice template to reflect your brand identity. Changes will affect all future invoices.
@@ -136,18 +136,18 @@
                                             <input type="text" class="form-control" id="header_text" name="header_text" 
                                                 value="{{ invoice_settings.get('header_text', 'Aloha Light Center - Invoice') }}">
                                         </div>
-                                        
+
                                         <div class="mb-3">
                                             <label for="invoice_footer" class="form-label">Invoice Footer Text</label>
                                             <textarea class="form-control" id="invoice_footer" name="invoice_footer" rows="2">{{ invoice_settings.get('footer_text', 'Thank you for your business!') }}</textarea>
                                         </div>
-                                        
+
                                         <div class="mb-3">
                                             <label for="invoice_color" class="form-label">Primary Color</label>
                                             <input type="color" class="form-control form-control-color" id="invoice_color" name="invoice_color" value="{{ invoice_settings.get('primary_color', '#4f46e5') }}">
                                         </div>
                                     </div>
-                                    
+
                                     <div class="col-md-6">
                                         <div class="mb-3">
                                             <label for="include_logo" class="form-check-label">Invoice Elements</label>
@@ -173,21 +173,21 @@
                                                 </label>
                                             </div>
                                         </div>
-                                        
+
                                         <div class="mb-3">
                                             <label for="payment_methods" class="form-label">Accepted Payment Methods</label>
                                             <textarea class="form-control" id="payment_methods" name="payment_methods" rows="3">{{ invoice_settings.get('payment_methods', 'Cash, Check, Credit Card, Gift Card') }}</textarea>
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <div class="mb-4">
                                     <label for="custom_css" class="form-label">Custom CSS (Advanced)</label>
                                     <textarea class="form-control font-monospace" id="custom_css" name="custom_css" rows="5" style="font-size: 0.85rem;">{{ invoice_settings.get('custom_css', '.invoice-header { font-weight: bold; }
 .invoice-item { border-bottom: 1px solid #eee; }
 .invoice-total { font-size: 1.2em; font-weight: bold; }') }}</textarea>
                                 </div>
-                                
+
                                 <div class="d-flex justify-content-between align-items-center">
                                     <button type="button" class="btn btn-secondary">Preview Invoice</button>
                                     <button type="submit" class="btn btn-primary">Save Invoice Settings</button>
@@ -196,7 +196,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Appointment Views -->
                 <div class="tab-pane fade" id="appointment-views">
                     <div class="card">
@@ -206,7 +206,7 @@
                         <div class="card-body">
                             <form action="{{ url_for('settings') }}" method="POST">
                                 <input type="hidden" name="action" value="appointment_view">
-                                
+
                                 <div class="mb-3">
                                     <label class="form-label">Default Appointment View Type</label>
                                     {% for view_type in appointment_view_types %}
@@ -219,7 +219,7 @@
                                     </div>
                                     {% endfor %}
                                 </div>
-                                
+
                                 <div class="mb-3">
                                     <label for="start_hour" class="form-label">Business Hours Start</label>
                                     <select class="form-select" id="start_hour" name="start_hour">
@@ -228,7 +228,7 @@
                                         {% endfor %}
                                     </select>
                                 </div>
-                                
+
                                 <div class="mb-3">
                                     <label for="end_hour" class="form-label">Business Hours End</label>
                                     <select class="form-select" id="end_hour" name="end_hour">
@@ -237,7 +237,7 @@
                                         {% endfor %}
                                     </select>
                                 </div>
-                                
+
                                 <div class="mb-3">
                                     <label class="form-label">Color Scheme for Appointment Status</label>
                                     <div class="row">
@@ -259,13 +259,13 @@
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <button type="submit" class="btn btn-info">Save Appointment View Settings</button>
                             </form>
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- User Management -->
                 <div class="tab-pane fade" id="user-management">
                     <div class="card">
@@ -300,7 +300,7 @@
                                     </tbody>
                                 </table>
                             </div>
-                            
+
                             <div class="mt-3">
                                 <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addUserModal">
                                     <i class="fas fa-user-plus me-2"></i> Add New User
