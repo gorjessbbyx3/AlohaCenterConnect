@@ -51,6 +51,7 @@ class Client(db.Model):
     zip_code = db.Column(db.String(20))
     notes = db.Column(db.Text)
     loyalty_points = db.Column(db.Integer, default=0)
+    stripe_customer_id = db.Column(db.String(120), unique=True, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
