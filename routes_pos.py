@@ -20,7 +20,7 @@ from utils import calculate_tax, format_currency
 import stripe_integration
 
 # POS main view
-@app.route('/pos', methods=['GET'])
+@app.route('/pos/enhanced', methods=['GET'])
 @login_required
 def pos_main():
     """Render the main POS view"""
