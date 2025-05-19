@@ -90,6 +90,21 @@ function setupNavigationButtons() {
 }
 
 function setupViewTypeSwitching() {
+    // Handle next/previous day navigation
+    document.querySelectorAll('.prev-day-btn, .next-day-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const isNext = this.classList.contains('next-day-btn');
+            const currentDate = new Date(document.querySelector('.day-title h4').textContent);
+            
+            // Add or subtract one day
+            currentDate.setDate(currentDate.getDate() + (isNext ? 1 : -1));
+            
+            // Format date for URL
+            const dateStr = currentDate.toISOString().split('T')[0].replace(/-/g, '');
+            window.location.href = `/appointments?start_date=${dateStr}`;
+        });
+    });
+
     // Handle view type switching
     document.querySelectorAll('.view-type-option').forEach(option => {
         option.addEventListener('click', function(e) {
