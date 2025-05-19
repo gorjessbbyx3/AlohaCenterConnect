@@ -158,7 +158,7 @@
                                             <label for="client_search" class="form-label">Search Client</label>
                                             <div class="input-group">
                                                 <input type="text" class="form-control" id="client_search" placeholder="Type client name to search..." 
-                                                       {% if pet.client_id and owner_type == 'client' %}
+                                                       {% if pet.client_id and owner_type == 'client' and pet.client %}
                                                            value="{{ pet.client.last_name }}, {{ pet.client.first_name }}"
                                                        {% endif %}>
                                                 <input type="hidden" id="client_id" name="client_id" 
@@ -278,11 +278,16 @@
             clientSelection.style.display = 'block';
         }
         
-        // Client search functionality
+        // Client search functionality - Enhanced to work for all pet IDs
         const clientSearchInput = document.getElementById('client_search');
         const clientSearchResults = document.getElementById('clientSearchResults');
         const clientIdInput = document.getElementById('client_id');
         const clearClientBtn = document.getElementById('clearClientBtn');
+        
+        // Make sure all elements are found before setting up event listeners
+        if (!clientSearchInput || !clientSearchResults || !clientIdInput || !clearClientBtn) {
+            console.error('One or more client search elements not found!');
+        }
         
         let searchTimeout;
 
