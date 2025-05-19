@@ -10,7 +10,12 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(64), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
-    role = db.Column(db.String(20), nullable=False, default='staff')  # admin, staff
+    role = db.Column(db.String(20), nullable=False, default='staff')  # admin, staff, practitioner
+    employment_type = db.Column(db.String(20), default='staff')  # staff, volunteer, contractor
+    specialty = db.Column(db.String(64))
+    phone = db.Column(db.String(20))
+    profile_image_url = db.Column(db.String(256))
+    schedule_json = db.Column(db.Text, default='{}')  # For work schedule
     preferences_json = db.Column(db.Text, default='{}')  # For user preferences including sticky notes
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
