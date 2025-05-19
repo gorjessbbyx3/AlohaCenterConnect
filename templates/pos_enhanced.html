@@ -708,6 +708,23 @@
                     </div>
                 </div>
                 
+                <!-- Dual Payment Buttons -->
+                <div class="payment-buttons d-flex gap-2 mt-3">
+                    <button id="pay-button" class="btn btn-success btn-lg w-75">
+                        <i class="fas fa-credit-card me-2"></i> Pay Now
+                    </button>
+                    <button id="split-payment-button" class="btn btn-primary btn-lg w-25" data-bs-toggle="modal" data-bs-target="#split-payment-modal">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </button>
+                </div>
+                
+                <!-- Refund Button -->
+                <div class="mt-2 mb-3">
+                    <button id="refund-button" class="btn btn-outline-danger w-100">
+                        <i class="fas fa-undo me-2"></i> Process Refund
+                    </button>
+                </div>
+                
                 <!-- Keypad for numeric entry -->
                 <div class="keypad-container mt-3" id="payment-keypad">
                     <div class="keypad-amount-display">
