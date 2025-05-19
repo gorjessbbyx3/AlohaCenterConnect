@@ -3028,6 +3028,158 @@
                 updateSavedPaymentMethods(clientId);
             }
         });
+        
+        // Handle card entry mode selection (manual vs B250 reader)
+        $('#manual-card-entry').on('click', function() {
+            $(this).addClass('active');
+            $('#b250-reader-entry').removeClass('active');
+            window.cardEntryMode = 'manual';
+        });
+        
+        $('#b250-reader-entry').on('click', function() {
+            $(this).addClass('active');
+            $('#manual-card-entry').removeClass('active');
+            window.cardEntryMode = 'b250';
+        });
+        
+        // Initialize card entry mode
+        window.cardEntryMode = 'manual'; // Default to manual entry
+        
+        // Modal card entry mode selection
+        $('#modal-manual-entry-btn').on('click', function() {
+            $(this).addClass('active');
+            $('#modal-b250-reader-btn').removeClass('active');
+            $('#manual-card-form').show();
+            $('#b250-reader-interface').hide();
+        });
+        
+        $('#modal-b250-reader-btn').on('click', function() {
+            $(this).addClass('active');
+            $('#modal-manual-entry-btn').removeClass('active');
+            $('#manual-card-form').hide();
+            $('#b250-reader-interface').show();
+            $('#reader-instructions').show();
+        });
+        
+        // B250 reader connection button
+        $('#connect-reader-btn').on('click', function() {
+            // Simulate connecting to the B250 reader (in production, this would use the device's Bluetooth API)
+            $(this).prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Connecting...');
+            
+            // Simulate connection process
+            setTimeout(() => {
+                $('#reader-status').html('<span class="badge bg-success">Connected</span>');
+                $(this).html('<i class="fas fa-check me-2"></i> Connected');
+                $('#reader-instructions').show();
+            }, 2000);
+        });
+        
+        // Process card payment button in modal
+        $('#process-card-payment-btn').on('click', function() {
+            const cardPaymentModal = bootstrap.Modal.getInstance(document.getElementById('card-payment-modal'));
+            
+            if (window.cardEntryMode === 'manual' || $('#modal-manual-entry-btn').hasClass('active')) {
+                // Collect card details from manual entry form
+                const cardData = {
+                    number: $('#card-number').val(),
+                    expiry: $('#card-expiry').val(),
+                    cvv: $('#card-cvv').val(),
+                    zip: $('#card-zip').val()
+                };
+                
+                // Validate card details (basic validation)
+                if (!cardData.number || cardData.number.replace(/\s/g, '').length < 13) {
+                    alert('Please enter a valid card number');
+                    return;
+                }
+                
+                if (!cardData.expiry || !cardData.expiry.match(/^\d{2}\/\d{2}$/)) {
+                    alert('Please enter a valid expiration date (MM/YY)');
+                    return;
+                }
+                
+                if (!cardData.cvv || cardData.cvv.length < 3) {
+                    alert('Please enter a valid CVV');
+                    return;
+                }
+                
+                // In production, you would send this to your payment processor
+                console.log('Processing manual card entry:', cardData);
+                
+                // Close the modal and proceed with payment
+                cardPaymentModal.hide();
+                processPaymentWithOrganization(window.selectedOrganization);
+            } else {
+                // B250 reader flow
+                if ($('#reader-status .badge').hasClass('bg-success')) {
+                    // Reader is connected, simulate payment processing
+                    $(this).prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Processing...');
+                    
+                    // Simulate card read and processing
+                    setTimeout(() => {
+                        // Close the modal and proceed with payment
+                        cardPaymentModal.hide();
+                        $(this).prop('disabled', false).html('Process Payment');
+                        processPaymentWithOrganization(window.selectedOrganization);
+                    }, 2000);
+                } else {
+                    alert('Please connect the B250 card reader first');
+                }
+            }
+        });
+        
+        // Payment and checkout handling for pay buttons
+        $('#pay-button-wellness, #pay-button-foundation').on('click', function() {
+            // Store the clicked button organization for later
+            window.selectedOrganization = $(this).data('organization');
+            
+            // If credit card is selected as payment method, show the card payment modal
+            if (selectedPaymentMethod === 'card') {
+                // Set the amount in the card payment modal
+                const total = parseFloat($('#total').text().replace('$', ''));
+                $('#card-payment-amount').text('$' + total.toFixed(2));
+                
+                // Show the appropriate card entry interface based on user's selection
+                if (window.cardEntryMode === 'manual') {
+                    $('#modal-manual-entry-btn').click();
+                } else {
+                    $('#modal-b250-reader-btn').click();
+                }
+                
+                // Show the card payment modal
+                const cardPaymentModal = new bootstrap.Modal(document.getElementById('card-payment-modal'));
+                cardPaymentModal.show();
+            } else {
+                // For other payment methods, process directly
+                processPaymentWithOrganization(window.selectedOrganization);
+            }
+        });
+        
+        // Function to process payment with the selected organization
+        function processPaymentWithOrganization(organization) {
+            if (!validateCheckout()) {
+                return;
+            }
+            
+            // Get the current cart total from the DOM
+            const total = parseFloat($('#total').text().replace('$', ''));
+            
+            // Create a transaction object with all the cart data
+            const transaction = {
+                client_id: selectedClientId,
+                items: cartItems,
+                payment_method: selectedPaymentMethod,
+                organization: organization,
+                total: total,
+                subtotal: parseFloat($('#subtotal').text().replace('$', '')),
+                tax: parseFloat($('#tax').text().replace('$', '')) || 0,
+                donation: parseFloat($('#donation').text().replace('$', '')) || 0,
+                loyalty_discount: parseFloat($('#loyalty-discount').text().replace('$', '')) || 0
+            };
+            
+            // Process the transaction
+            processPayment(organization);
+        }
     });
 </script>
 
