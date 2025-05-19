@@ -2848,6 +2848,193 @@
         document.getElementById('transfer-cart-btn').addEventListener('click', showTransferCartModal);
         
         console.log("Enhanced POS system initialized");
+        
+        // Setup payment method selection
+        let selectedPaymentMethod = 'card'; // Default payment method
+        
+        // Update the payment method display
+        function updatePaymentMethodDisplay(method) {
+            let displayText = 'Credit Card';
+            let badgeClass = 'bg-primary';
+            
+            switch(method) {
+                case 'card':
+                    displayText = 'Credit Card';
+                    badgeClass = 'bg-primary';
+                    break;
+                case 'cash':
+                    displayText = 'Cash';
+                    badgeClass = 'bg-success';
+                    break;
+                case 'check':
+                    displayText = 'Check';
+                    badgeClass = 'bg-secondary';
+                    break;
+                case 'gift_card':
+                    displayText = 'Gift Card';
+                    badgeClass = 'bg-warning';
+                    break;
+                case 'venmo':
+                    displayText = 'Venmo';
+                    badgeClass = 'bg-info';
+                    break;
+                case 'llc_comp':
+                    displayText = 'LLC Comp';
+                    badgeClass = 'bg-success';
+                    break;
+                case 'foundation':
+                    displayText = 'Foundation Pay';
+                    badgeClass = 'bg-info';
+                    break;
+                default:
+                    displayText = method;
+                    badgeClass = 'bg-dark';
+            }
+            
+            $('#selected-payment-method-display')
+                .text(displayText)
+                .removeClass()
+                .addClass('badge px-3 py-2 ' + badgeClass);
+                
+            selectedPaymentMethod = method;
+            
+            // Close the modal
+            $('#payment-method-modal').modal('hide');
+        }
+        
+        // Setup event handlers for payment method buttons
+        $('.payment-method-option').on('click', function() {
+            const method = $(this).data('method');
+            updatePaymentMethodDisplay(method);
+        });
+        
+        // Custom payment method button
+        $('#custom-payment-btn').on('click', function() {
+            const customMethod = $('#custom-payment-method').val().trim();
+            if (customMethod) {
+                updatePaymentMethodDisplay(customMethod);
+            }
+        });
+        
+        // When a client is selected, check for saved payment methods
+        function updateSavedPaymentMethods(clientId) {
+            if (!clientId) {
+                $('.saved-payment-methods').hide();
+                return;
+            }
+            
+            // Make AJAX call to get saved payment methods
+            $.ajax({
+                url: '/api/clients/' + clientId + '/payment-methods',
+                method: 'GET',
+                success: function(response) {
+                    if (response.payment_methods && response.payment_methods.length > 0) {
+                        // Populate saved methods
+                        const methodsList = $('.saved-methods-list');
+                        methodsList.empty();
+                        
+                        response.payment_methods.forEach(method => {
+                            const card = $('<button>')
+                                .addClass('btn btn-outline-primary payment-method-saved m-1')
+                                .attr('data-method', 'saved_' + method.id)
+                                .html(`<i class="fas fa-credit-card me-1"></i> ${method.card_brand} •••• ${method.last4}`);
+                                
+                            methodsList.append(card);
+                        });
+                        
+                        // Show the section
+                        $('.saved-payment-methods').show();
+                        
+                        // Add click handlers for saved methods
+                        $('.payment-method-saved').on('click', function() {
+                            const method = $(this).data('method');
+                            updatePaymentMethodDisplay(method);
+                        });
+                    } else {
+                        $('.saved-payment-methods').hide();
+                    }
+                },
+                error: function() {
+                    $('.saved-payment-methods').hide();
+                }
+            });
+        }
+        
+        // When selecting a client, check for saved payment methods
+        $('#quick-search-results').on('click', '.client-item', function() {
+            const clientId = $(this).data('id');
+            if (clientId) {
+                updateSavedPaymentMethods(clientId);
+            }
+        });
     });
 </script>
+
+<!-- Payment Method Selection Modal -->
+<div class="modal fade" id="payment-method-modal" tabindex="-1" aria-labelledby="paymentMethodModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="paymentMethodModalLabel">Select Payment Method</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Standard Payment Methods -->
+                <div class="mb-4">
+                    <h6 class="mb-3">Standard Payment Methods</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary payment-method-option" data-method="card">
+                            <i class="fas fa-credit-card me-1"></i> Credit Card
+                        </button>
+                        <button class="btn btn-outline-primary payment-method-option" data-method="cash">
+                            <i class="fas fa-money-bill-wave me-1"></i> Cash
+                        </button>
+                        <button class="btn btn-outline-primary payment-method-option" data-method="check">
+                            <i class="fas fa-money-check me-1"></i> Check
+                        </button>
+                        <button class="btn btn-outline-primary payment-method-option" data-method="gift_card">
+                            <i class="fas fa-gift me-1"></i> Gift Card
+                        </button>
+                        <button class="btn btn-outline-primary payment-method-option" data-method="venmo">
+                            <i class="fab fa-venmo me-1"></i> Venmo
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Saved Payment Methods (if client has any) -->
+                <div class="mb-4 saved-payment-methods" style="display: none;">
+                    <h6 class="mb-3">Client's Saved Payment Methods</h6>
+                    <div class="saved-methods-list">
+                        <!-- Will be populated dynamically when a client is selected -->
+                    </div>
+                </div>
+                
+                <!-- Special Payment Options -->
+                <div class="mb-4">
+                    <h6 class="mb-3">Special Payment Options</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-success payment-method-option" data-method="llc_comp">
+                            <i class="fas fa-building me-1"></i> LLC Comp
+                        </button>
+                        <button class="btn btn-outline-info payment-method-option" data-method="foundation">
+                            <i class="fas fa-hands-helping me-1"></i> Foundation Pay
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Custom/Other Payment Method -->
+                <div class="mb-3">
+                    <h6 class="mb-3">Other Payment Method</h6>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="custom-payment-method" placeholder="Enter payment method...">
+                        <button class="btn btn-outline-secondary" id="custom-payment-btn">Use This</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

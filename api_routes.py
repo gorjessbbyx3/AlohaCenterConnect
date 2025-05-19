@@ -312,6 +312,42 @@ def stripe_webhook():
         logger.error(f"Webhook error: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
+@api.route('/clients/<int:client_id>/payment-methods', methods=['GET'])
+def get_client_payment_methods(client_id):
+    """API endpoint to get a client's saved payment methods"""
+    try:
+        # Get the client
+        client = Client.query.get_or_404(client_id)
+        
+        # Check if the client has a Stripe customer ID
+        if not client.stripe_customer_id:
+            return jsonify({'payment_methods': []})
+        
+        # Get saved payment methods from Stripe
+        payment_methods = stripe.PaymentMethod.list(
+            customer=client.stripe_customer_id,
+            type='card'
+        )
+        
+        # Format payment methods for frontend
+        formatted_methods = []
+        for method in payment_methods.data:
+            formatted_methods.append({
+                'id': method.id,
+                'card_brand': method.card.brand.title(),
+                'last4': method.card.last4,
+                'exp_month': method.card.exp_month,
+                'exp_year': method.card.exp_year
+            })
+        
+        return jsonify({
+            'payment_methods': formatted_methods
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting payment methods: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
 # Register the blueprint in main routes.py using:
 # from api_routes import api
 # app.register_blueprint(api)
