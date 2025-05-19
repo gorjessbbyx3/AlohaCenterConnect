@@ -3910,3 +3910,61 @@ def update_auto_reminders_setting():
             'success': False,
             'error': f"Error updating auto-reminders setting: {str(e)}"
         }), 500
+
+
+@app.route('/businesses')
+@login_required
+def businesses():
+    """Display a list of all businesses"""
+    # Get query parameters for searching and filtering
+    search = request.args.get('search', '')
+    business_type = request.args.get('business_type', 'all')
+    sort = request.args.get('sort', 'name')
+    
+    # Base query
+    query = Business.query
+    
+    # Apply search filter if provided
+    if search:
+        query = query.filter(
+            (Business.name.ilike(f'%{search}%')) |
+            (Business.contact_person.ilike(f'%{search}%')) |
+            (Business.email.ilike(f'%{search}%')) |
+            (Business.phone.ilike(f'%{search}%'))
+        )
+    
+    # Apply business type filter if provided
+    if business_type != 'all':
+        query = query.filter(Business.business_type == business_type)
+    
+    # Apply sorting
+    if sort == 'name':
+        query = query.order_by(Business.name.asc())
+    elif sort == 'name_desc':
+        query = query.order_by(Business.name.desc())
+    elif sort == 'created_at':
+        query = query.order_by(Business.created_at.asc())
+    elif sort == 'created_at_desc':
+        query = query.order_by(Business.created_at.desc())
+    
+    # Execute query and get businesses
+    businesses = query.all()
+    
+    # Get business counts for statistics
+    business_count = Business.query.count()
+    corporate_count = Business.query.filter_by(business_type='corporate').count()
+    nonprofit_count = Business.query.filter_by(business_type='nonprofit').count()
+    other_count = Business.query.filter(
+        (Business.business_type.is_(None)) | 
+        (Business.business_type == '') |
+        (Business.business_type == 'other')
+    ).count()
+    
+    return render_template(
+        'businesses.html',
+        businesses=businesses,
+        business_count=business_count,
+        corporate_count=corporate_count,
+        nonprofit_count=nonprofit_count,
+        other_count=other_count
+    )
