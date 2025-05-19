@@ -698,24 +698,17 @@
                     </div>
                 </div>
                 
-                <!-- Payment Methods Selection -->
-                <div class="payment-methods mt-3">
-                    <div class="payment-method-title mb-2">
-                        <label>Payment Method:</label>
-                    </div>
-                    <div class="btn-group w-100" role="group" aria-label="Payment methods">
-                        <input type="radio" class="btn-check" name="payment-method" id="payment-card" value="card" autocomplete="off" checked>
-                        <label class="btn btn-outline-primary" for="payment-card">Credit Card</label>
-                        
-                        <input type="radio" class="btn-check" name="payment-method" id="payment-cash" value="cash" autocomplete="off">
-                        <label class="btn btn-outline-primary" for="payment-cash">Cash</label>
-                        
-                        <input type="radio" class="btn-check" name="payment-method" id="payment-check" value="check" autocomplete="off">
-                        <label class="btn btn-outline-primary" for="payment-check">Check</label>
-                        
-                        <input type="radio" class="btn-check" name="payment-method" id="payment-gift" value="gift_card" autocomplete="off">
-                        <label class="btn btn-outline-primary" for="payment-gift">Gift Card</label>
-                    </div>
+                <!-- Payment Method Selection - Dropdown -->
+                <div class="form-group mt-3 mb-3">
+                    <label for="payment-method-select" class="form-label"><i class="fas fa-money-bill-wave me-1"></i> Select Payment Method</label>
+                    <select class="form-select form-select-lg" id="payment-method-select" name="payment-method">
+                        <option value="card">Credit/Debit Card</option>
+                        <option value="cash">Cash</option>
+                        <option value="check">Check</option>
+                        <option value="gift_card">Gift Card</option>
+                        <option value="venmo">Venmo</option>
+                        <option value="other">Other</option>
+                    </select>
                 </div>
                 
                 <!-- Dual Entity Payment Buttons -->
