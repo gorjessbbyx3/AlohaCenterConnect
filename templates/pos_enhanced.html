@@ -519,8 +519,8 @@
             <div class="pos-actions mb-3">
                 <div class="row g-2">
                     <div class="col-4">
-                        <button class="btn btn-primary w-100" id="add-service-btn" data-bs-toggle="modal" data-bs-target="#service-modal">
-                            <i class="fas fa-plus-circle"></i> Add Service
+                        <button class="btn btn-primary w-100" id="select-payment-method-btn" data-bs-toggle="modal" data-bs-target="#payment-method-modal">
+                            <i class="fas fa-credit-card"></i> Payment Method
                         </button>
                     </div>
                     <div class="col-4">
@@ -720,17 +720,12 @@
                     </div>
                 </div>
                 
-                <!-- Payment Method Selection - Dropdown -->
+                <!-- Payment Method Selection (Click button to open modal) -->
                 <div class="form-group mt-3 mb-3">
-                    <label for="payment-method-select" class="form-label"><i class="fas fa-money-bill-wave me-1"></i> Select Payment Method</label>
-                    <select class="form-select form-select-lg" id="payment-method-select" name="payment-method">
-                        <option value="card">Credit/Debit Card</option>
-                        <option value="cash">Cash</option>
-                        <option value="check">Check</option>
-                        <option value="gift_card">Gift Card</option>
-                        <option value="venmo">Venmo</option>
-                        <option value="other">Other</option>
-                    </select>
+                    <div class="d-flex align-items-center justify-content-between">
+                        <label class="form-label mb-0"><i class="fas fa-money-bill-wave me-1"></i> Payment Method:</label>
+                        <span id="selected-payment-method-display" class="badge bg-primary px-3 py-2">Credit Card</span>
+                    </div>
                 </div>
                 
                 <!-- Dual Entity Payment Buttons -->
