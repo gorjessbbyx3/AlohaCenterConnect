@@ -1,13 +1,15 @@
 {% extends 'base.html' %}
-
+```
+```html
 {% block title %}Reports{% endblock %}
-
+```
+```html
 {% block content %}
 <div class="container py-4">
     <div class="row mb-4">
         <div class="col">
             <h1 class="mb-3">Reports</h1>
-            
+
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
                     {% for category, message in messages %}
@@ -17,289 +19,97 @@
             {% endwith %}
         </div>
     </div>
-    
-    <div class="row row-cols-1 row-cols-md-2 g-4 mb-5">
-        <!-- Financial Reports -->
-        <div class="col">
+
+    <div class="row mb-4">
+        <div class="col-md-6">
             <div class="card h-100">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Financial Reports</h5>
+                <div class="card-header">
+                    <h5 class="mb-0">Financial Summary</h5>
                 </div>
                 <div class="card-body">
-                    <form action="{{ url_for('generate_financial_report') }}" method="POST" class="mb-4">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="start_date" class="form-label">Start Date</label>
-                                <input type="date" class="form-control" id="start_date" name="start_date" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="end_date" class="form-label">End Date</label>
-                                <input type="date" class="form-control" id="end_date" name="end_date" required>
-                            </div>
-                            <div class="col-12">
-                                <label for="report_type" class="form-label">Report Type</label>
-                                <select class="form-select" id="report_type" name="report_type" required>
-                                    <option value="">Select a report type</option>
-                                    <option value="revenue_summary">Revenue Summary</option>
-                                    <option value="sales_by_service">Sales by Service</option>
-                                    <option value="sales_by_package">Sales by Package</option>
-                                    <option value="payment_methods">Payment Methods</option>
-                                    <option value="daily_revenue">Daily Revenue</option>
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <label for="format" class="form-label">Format</label>
-                                <select class="form-select" id="format" name="format" required>
-                                    <option value="pdf">PDF</option>
-                                    <option value="csv">CSV</option>
-                                    <option value="excel">Excel</option>
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-file-download"></i> Generate Report
-                                </button>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="border rounded p-3">
+                                <h6 class="text-muted">Total Revenue</h6>
+                                <h4>{{ format_currency(total_revenue) }}</h4>
                             </div>
                         </div>
-                    </form>
-                    
-                    <h6 class="mb-3">Recent Reports</h6>
-                    <div class="list-group">
-                        {% for report in financial_reports[:5] %}
-                        <a href="{{ url_for('download_report', report_id=report.id) }}" class="list-group-item list-group-item-action">
-                            <div class="d-flex w-100 justify-content-between">
-                                <h6 class="mb-1">{{ report.name }}</h6>
-                                <small>{{ report.created_at.strftime('%m/%d/%Y') }}</small>
+                        <div class="col-6">
+                            <div class="border rounded p-3">
+                                <h6 class="text-muted">Average Transaction</h6>
+                                <h4>{{ format_currency(avg_transaction) }}</h4>
                             </div>
-                            <p class="mb-1 small text-muted">
-                                {{ report.description }}
-                            </p>
-                            <small>{{ report.format.upper() }} • {{ report.file_size }}</small>
-                        </a>
-                        {% else %}
-                        <div class="list-group-item text-center text-muted">
-                            No recent reports
                         </div>
-                        {% endfor %}
                     </div>
                 </div>
             </div>
         </div>
-        
-        <!-- Appointment Reports -->
-        <div class="col">
+
+        <div class="col-md-6">
             <div class="card h-100">
-                <div class="card-header bg-success text-white">
-                    <h5 class="mb-0">Appointment Reports</h5>
+                <div class="card-header">
+                    <h5 class="mb-0">Grant Funding</h5>
                 </div>
                 <div class="card-body">
-                    <form action="{{ url_for('generate_appointment_report') }}" method="POST" class="mb-4">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="appointment_start_date" class="form-label">Start Date</label>
-                                <input type="date" class="form-control" id="appointment_start_date" name="start_date" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="appointment_end_date" class="form-label">End Date</label>
-                                <input type="date" class="form-control" id="appointment_end_date" name="end_date" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="appointment_report_type" class="form-label">Report Type</label>
-                                <select class="form-select" id="appointment_report_type" name="report_type" required>
-                                    <option value="">Select a report type</option>
-                                    <option value="appointment_summary">Appointment Summary</option>
-                                    <option value="no_shows">No Shows</option>
-                                    <option value="cancellations">Cancellations</option>
-                                    <option value="appointment_by_room">Appointments by Room</option>
-                                    <option value="appointment_by_service">Appointments by Service</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="appointment_format" class="form-label">Format</label>
-                                <select class="form-select" id="appointment_format" name="format" required>
-                                    <option value="pdf">PDF</option>
-                                    <option value="csv">CSV</option>
-                                    <option value="excel">Excel</option>
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-success">
-                                    <i class="fas fa-file-download"></i> Generate Report
-                                </button>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="border rounded p-3">
+                                <h6 class="text-muted">Active Grants</h6>
+                                <h4>{{ active_grants|length }}</h4>
                             </div>
                         </div>
-                    </form>
-                    
-                    <h6 class="mb-3">Recent Reports</h6>
-                    <div class="list-group">
-                        {% for report in appointment_reports[:5] %}
-                        <a href="{{ url_for('download_report', report_id=report.id) }}" class="list-group-item list-group-item-action">
-                            <div class="d-flex w-100 justify-content-between">
-                                <h6 class="mb-1">{{ report.name }}</h6>
-                                <small>{{ report.created_at.strftime('%m/%d/%Y') }}</small>
+                        <div class="col-6">
+                            <div class="border rounded p-3">
+                                <h6 class="text-muted">Total Funding</h6>
+                                <h4>{{ format_currency(total_grant_funding) }}</h4>
                             </div>
-                            <p class="mb-1 small text-muted">
-                                {{ report.description }}
-                            </p>
-                            <small>{{ report.format.upper() }} • {{ report.file_size }}</small>
-                        </a>
-                        {% else %}
-                        <div class="list-group-item text-center text-muted">
-                            No recent reports
                         </div>
-                        {% endfor %}
                     </div>
                 </div>
             </div>
         </div>
-        
-        <!-- Grant Reports -->
-        <div class="col">
-            <div class="card h-100">
-                <div class="card-header bg-info text-white">
-                    <h5 class="mb-0">Grant Reports</h5>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Recent Transactions</h5>
                 </div>
                 <div class="card-body">
-                    <form action="{{ url_for('generate_grant_report') }}" method="POST" class="mb-4">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="grant_select" class="form-label">Grant</label>
-                                <select class="form-select" id="grant_select" name="grant_id">
-                                    <option value="">All Grants</option>
-                                    {% for grant in grants %}
-                                    <option value="{{ grant.id }}">{{ grant.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="grant_report_type" class="form-label">Report Type</label>
-                                <select class="form-select" id="grant_report_type" name="report_type" required>
-                                    <option value="">Select a report type</option>
-                                    <option value="grant_summary">Grant Summary</option>
-                                    <option value="goal_progress">Goal Progress</option>
-                                    <option value="grant_expenses">Grant Expenses</option>
-                                    <option value="accomplishments">Accomplishments</option>
-                                    <option value="testimonials">Testimonials</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="grant_period" class="form-label">Reporting Period</label>
-                                <select class="form-select" id="grant_period" name="period">
-                                    <option value="current">Current Quarter</option>
-                                    <option value="previous">Previous Quarter</option>
-                                    <option value="year_to_date">Year to Date</option>
-                                    <option value="all_time">All Time</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="grant_format" class="form-label">Format</label>
-                                <select class="form-select" id="grant_format" name="format" required>
-                                    <option value="pdf">PDF</option>
-                                    <option value="docx">Word (DOCX)</option>
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-info text-white">
-                                    <i class="fas fa-file-download"></i> Generate Report
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                    
-                    <h6 class="mb-3">Recent Reports</h6>
-                    <div class="list-group">
-                        {% for report in grant_reports[:5] %}
-                        <a href="{{ url_for('download_report', report_id=report.id) }}" class="list-group-item list-group-item-action">
-                            <div class="d-flex w-100 justify-content-between">
-                                <h6 class="mb-1">{{ report.name }}</h6>
-                                <small>{{ report.created_at.strftime('%m/%d/%Y') }}</small>
-                            </div>
-                            <p class="mb-1 small text-muted">
-                                {{ report.description }}
-                            </p>
-                            <small>{{ report.format.upper() }} • {{ report.file_size }}</small>
-                        </a>
-                        {% else %}
-                        <div class="list-group-item text-center text-muted">
-                            No recent reports
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Fundraising Reports -->
-        <div class="col">
-            <div class="card h-100">
-                <div class="card-header bg-warning text-dark">
-                    <h5 class="mb-0">Fundraising Reports</h5>
-                </div>
-                <div class="card-body">
-                    <form action="{{ url_for('generate_fundraising_report') }}" method="POST" class="mb-4">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="campaign_select" class="form-label">Campaign</label>
-                                <select class="form-select" id="campaign_select" name="campaign_id">
-                                    <option value="">All Campaigns</option>
-                                    {% for campaign in campaigns %}
-                                    <option value="{{ campaign.id }}">{{ campaign.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="fundraising_report_type" class="form-label">Report Type</label>
-                                <select class="form-select" id="fundraising_report_type" name="report_type" required>
-                                    <option value="">Select a report type</option>
-                                    <option value="campaign_summary">Campaign Summary</option>
-                                    <option value="donor_list">Donor List</option>
-                                    <option value="donation_history">Donation History</option>
-                                    <option value="donor_demographics">Donor Demographics</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="fundraising_date_range" class="form-label">Date Range</label>
-                                <select class="form-select" id="fundraising_date_range" name="date_range">
-                                    <option value="last_30_days">Last 30 Days</option>
-                                    <option value="last_quarter">Last Quarter</option>
-                                    <option value="year_to_date">Year to Date</option>
-                                    <option value="all_time">All Time</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="fundraising_format" class="form-label">Format</label>
-                                <select class="form-select" id="fundraising_format" name="format" required>
-                                    <option value="pdf">PDF</option>
-                                    <option value="csv">CSV</option>
-                                    <option value="excel">Excel</option>
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-warning text-dark">
-                                    <i class="fas fa-file-download"></i> Generate Report
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                    
-                    <h6 class="mb-3">Recent Reports</h6>
-                    <div class="list-group">
-                        {% for report in fundraising_reports[:5] %}
-                        <a href="{{ url_for('download_report', report_id=report.id) }}" class="list-group-item list-group-item-action">
-                            <div class="d-flex w-100 justify-content-between">
-                                <h6 class="mb-1">{{ report.name }}</h6>
-                                <small>{{ report.created_at.strftime('%m/%d/%Y') }}</small>
-                            </div>
-                            <p class="mb-1 small text-muted">
-                                {{ report.description }}
-                            </p>
-                            <small>{{ report.format.upper() }} • {{ report.file_size }}</small>
-                        </a>
-                        {% else %}
-                        <div class="list-group-item text-center text-muted">
-                            No recent reports
-                        </div>
-                        {% endfor %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Client</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in transactions %}
+                                <tr>
+                                    <td>{{ transaction.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        {% if transaction.client %}
+                                            {{ transaction.client.first_name }} {{ transaction.client.last_name }}
+                                        {% else %}
+                                            Anonymous
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ format_currency(transaction.total_amount) }}</td>
+                                    <td>
+                                        <span class="badge bg-success">Completed</span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center">No transactions found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -307,34 +117,10 @@
     </div>
 </div>
 {% endblock %}
+```
 
-{% block scripts %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Set default dates (current month)
-    const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    
-    // Format dates as YYYY-MM-DD for input fields
-    const formatDate = (date) => {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    };
-    
-    // Set default date ranges for all date pickers
-    const startDateInputs = document.querySelectorAll('input[name="start_date"]');
-    const endDateInputs = document.querySelectorAll('input[name="end_date"]');
-    
-    startDateInputs.forEach(input => {
-        input.value = formatDate(firstDay);
-    });
-    
-    endDateInputs.forEach(input => {
-        input.value = formatDate(lastDay);
-    });
-});
-</script>
-{% endblock %}
+```html
+
+```
+```html
+</replit_final_file>

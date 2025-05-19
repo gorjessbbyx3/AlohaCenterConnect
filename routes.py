@@ -556,19 +556,34 @@ def reports():
     """
     Render financial reports and analytics page
     """
-    # Get transactions for financial reports
-    transactions = Transaction.query.order_by(Transaction.created_at.desc()).limit(50).all()
-    
-    # Calculate some basic statistics
-    total_revenue = sum(t.total_amount for t in transactions)
-    avg_transaction = total_revenue / len(transactions) if transactions else 0
-    
-    return render_template(
-        'reports.html',
-        transactions=transactions,
-        total_revenue=total_revenue,
-        avg_transaction=avg_transaction
-    )
+    try:
+        # Get transactions for financial reports
+        transactions = Transaction.query.order_by(Transaction.created_at.desc()).limit(50).all()
+        
+        # Calculate statistics
+        total_revenue = sum(t.total_amount for t in transactions) if transactions else 0
+        avg_transaction = total_revenue / len(transactions) if transactions else 0
+        
+        # Get recent financial activity
+        financial_reports = FundraisingDonation.query.order_by(FundraisingDonation.created_at.desc()).limit(5).all()
+        
+        # Get grant-related metrics 
+        active_grants = Grant.query.filter_by(status='active').all()
+        total_grant_funding = sum(float(g.amount or 0) for g in active_grants)
+        
+        return render_template(
+            'reports.html',
+            transactions=transactions,
+            total_revenue=total_revenue,
+            avg_transaction=avg_transaction,
+            financial_reports=financial_reports,
+            active_grants=active_grants,
+            total_grant_funding=total_grant_funding,
+            format_currency=format_currency
+        )
+    except Exception as e:
+        flash(f'Error loading reports: {str(e)}', 'error')
+        return render_template('reports.html')
 
 # Save sticky note
 @app.route('/save-note', methods=['POST'])
