@@ -1,0 +1,333 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ business.name }} - Business Details{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('businesses') }}">Businesses</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ business.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0">{{ business.name }}</h1>
+        <div>
+            <a href="{{ url_for('new_appointment', business_id=business.id) }}" class="btn btn-primary me-2">
+                <i class="fas fa-calendar-plus"></i> Book Appointment
+            </a>
+            <a href="{{ url_for('edit_business', business_id=business.id) }}" class="btn btn-outline-primary">
+                <i class="fas fa-edit"></i> Edit Business
+            </a>
+        </div>
+    </div>
+
+    <!-- Business overview card -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5 class="card-title">Business Information</h5>
+                    <div class="mb-3">
+                        <span class="badge bg-secondary rounded-pill">Business</span>
+                        {% if business.business_type %}
+                        <span class="badge bg-light text-dark rounded-pill">{{ business.business_type }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-2">
+                        <strong>Contact Person:</strong> {{ business.contact_person }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Email:</strong> <a href="mailto:{{ business.email }}">{{ business.email }}</a>
+                    </div>
+                    {% if business.phone %}
+                    <div class="mb-2">
+                        <strong>Phone:</strong> <a href="tel:{{ business.phone }}">{{ business.phone }}</a>
+                    </div>
+                    {% endif %}
+                    {% if business.address %}
+                    <div class="mb-2">
+                        <strong>Address:</strong> {{ business.address }}
+                        {% if business.city or business.state or business.zip_code %}
+                        <br>
+                        {{ business.city }}{% if business.city and business.state %}, {% endif %}
+                        {{ business.state }} {{ business.zip_code }}
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="mb-2">
+                        <strong>Created:</strong> {{ business.created_at.strftime('%m/%d/%Y') }}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    {% if business.notes %}
+                    <h5 class="card-title">Notes</h5>
+                    <div class="card">
+                        <div class="card-body bg-light">
+                            <p class="mb-0">{{ business.notes | nl2br }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs for other sections -->
+    <ul class="nav nav-tabs mb-4" id="businessDetailTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="pets-tab" data-bs-toggle="tab" data-bs-target="#pets-tab-content" type="button" role="tab" aria-controls="pets-tab-content" aria-selected="true">
+                <i class="fas fa-paw me-2"></i> Pets ({{ pets|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="appointments-tab" data-bs-toggle="tab" data-bs-target="#appointments-tab-content" type="button" role="tab" aria-controls="appointments-tab-content" aria-selected="false">
+                <i class="fas fa-calendar-alt me-2"></i> Appointments ({{ appointments|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="transactions-tab" data-bs-toggle="tab" data-bs-target="#transactions-tab-content" type="button" role="tab" aria-controls="transactions-tab-content" aria-selected="false">
+                <i class="fas fa-receipt me-2"></i> Transactions ({{ transactions|length }})
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="businessDetailTabsContent">
+        <!-- Pets Tab -->
+        <div class="tab-pane fade show active" id="pets-tab-content" role="tabpanel" aria-labelledby="pets-tab">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Registered Pets</h5>
+                    <a href="{{ url_for('pets.add_pet', business_id=business.id) }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus"></i> Add Pet
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    {% if pets %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Pet Name</th>
+                                    <th>Species</th>
+                                    <th>Breed</th>
+                                    <th>Age</th>
+                                    <th>Vaccination Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pet in pets %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="pet-avatar me-2">
+                                                {% if pet.photo_url %}
+                                                <img src="{{ pet.photo_url }}" alt="{{ pet.name }}" class="rounded-circle" width="32" height="32">
+                                                {% else %}
+                                                <div class="avatar-circle bg-secondary" style="width: 32px; height: 32px;">
+                                                    <span class="avatar-text" style="font-size: 14px;">{{ pet.name[0]|upper }}</span>
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="fw-bold text-decoration-none">{{ pet.name }}</a>
+                                        </div>
+                                    </td>
+                                    <td>{{ pet.species or 'N/A' }}</td>
+                                    <td>{{ pet.breed or 'N/A' }}</td>
+                                    <td>{{ pet.age or 'N/A' }}</td>
+                                    <td>
+                                        {% if pet.vaccination_status == 'up-to-date' %}
+                                        <span class="badge bg-success">Up-to-date</span>
+                                        {% elif pet.vaccination_status == 'expired' %}
+                                        <span class="badge bg-danger">Expired</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Unknown</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('pets.edit_pet', pet_id=pet.id) }}" class="btn btn-sm btn-outline-secondary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="p-4 text-center">
+                        <p class="mb-3"><i class="fas fa-paw fa-2x text-muted"></i></p>
+                        <h6>No pets registered for this business</h6>
+                        <p class="text-muted mb-3">Register pets for this business to track their healing journey.</p>
+                        <a href="{{ url_for('pets.add_pet', business_id=business.id) }}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add a Pet
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Appointments Tab -->
+        <div class="tab-pane fade" id="appointments-tab-content" role="tabpanel" aria-labelledby="appointments-tab">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Appointment History</h5>
+                    <a href="{{ url_for('new_appointment', business_id=business.id) }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus"></i> New Appointment
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    {% if appointments %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date/Time</th>
+                                    <th>Service</th>
+                                    <th>Room</th>
+                                    <th>Status</th>
+                                    <th>Pet</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appt in appointments %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">{{ appt.start_time.strftime('%m/%d/%Y') }}</div>
+                                        <div class="small text-muted">{{ appt.start_time.strftime('%I:%M %p') }} - {{ appt.end_time.strftime('%I:%M %p') }}</div>
+                                    </td>
+                                    <td>
+                                        {% if appt.service %}
+                                        {{ appt.service.name }}
+                                        {% else %}
+                                        <span class="text-muted">Custom</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ appt.room.name if appt.room else "N/A" }}</td>
+                                    <td>
+                                        {% if appt.status == 'scheduled' %}
+                                        <span class="badge bg-info">Scheduled</span>
+                                        {% elif appt.status == 'checked_in' %}
+                                        <span class="badge bg-warning">Checked In</span>
+                                        {% elif appt.status == 'completed' %}
+                                        <span class="badge bg-success">Completed</span>
+                                        {% elif appt.status == 'canceled' %}
+                                        <span class="badge bg-danger">Canceled</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">{{ appt.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if appt.pet %}
+                                        <a href="{{ url_for('pets.pet_detail', pet_id=appt.pet.id) }}" class="text-decoration-none">{{ appt.pet.name }}</a>
+                                        {% else %}
+                                        <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('appointment_detail', appointment_id=appt.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="p-4 text-center">
+                        <p class="mb-3"><i class="fas fa-calendar-alt fa-2x text-muted"></i></p>
+                        <h6>No appointments found</h6>
+                        <p class="text-muted mb-3">Schedule an appointment for this business.</p>
+                        <a href="{{ url_for('new_appointment', business_id=business.id) }}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Schedule Appointment
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Tab -->
+        <div class="tab-pane fade" id="transactions-tab-content" role="tabpanel" aria-labelledby="transactions-tab">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Transaction History</h5>
+                    <a href="{{ url_for('point_of_sale', business_id=business.id) }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-cash-register"></i> New Transaction
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    {% if transactions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Transaction ID</th>
+                                    <th>Items</th>
+                                    <th>Total</th>
+                                    <th>Payment Method</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for txn in transactions %}
+                                <tr>
+                                    <td>{{ txn.created_at.strftime('%m/%d/%Y %I:%M %p') }}</td>
+                                    <td>{{ txn.transaction_number }}</td>
+                                    <td>{{ txn.items|length }}</td>
+                                    <td>${{ "%.2f"|format(txn.total_amount) }}</td>
+                                    <td>{{ txn.payment_method|title }}</td>
+                                    <td>
+                                        {% if txn.payment_status == 'paid' %}
+                                        <span class="badge bg-success">Paid</span>
+                                        {% elif txn.payment_status == 'pending' %}
+                                        <span class="badge bg-warning">Pending</span>
+                                        {% elif txn.payment_status == 'refunded' %}
+                                        <span class="badge bg-info">Refunded</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">{{ txn.payment_status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('transaction_detail', transaction_id=txn.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        {% if txn.payment_status == 'paid' %}
+                                        <a href="{{ url_for('print_receipt', transaction_id=txn.id) }}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                                            <i class="fas fa-print"></i>
+                                        </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="p-4 text-center">
+                        <p class="mb-3"><i class="fas fa-receipt fa-2x text-muted"></i></p>
+                        <h6>No transactions found</h6>
+                        <p class="text-muted mb-3">Create a new transaction for this business.</p>
+                        <a href="{{ url_for('point_of_sale', business_id=business.id) }}" class="btn btn-primary">
+                            <i class="fas fa-cash-register"></i> New Transaction
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

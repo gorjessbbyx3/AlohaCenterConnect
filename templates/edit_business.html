@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Business - {{ business.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('businesses') }}">Businesses</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('business_detail', business_id=business.id) }}">{{ business.name }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Edit</li>
+        </ol>
+    </nav>
+    
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>Edit Business</h1>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="{{ url_for('business_detail', business_id=business.id) }}" class="btn btn-outline-secondary">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="post" action="{{ url_for('edit_business', business_id=business.id) }}">
+                <div class="row g-3">
+                    <!-- Business Information -->
+                    <div class="col-md-12">
+                        <h5 class="border-bottom pb-2 mb-3">Business Information</h5>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="name" class="form-label">Business Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ business.name }}" required>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="business_type" class="form-label">Business Type</label>
+                        <select class="form-select" id="business_type" name="business_type">
+                            <option value="">Select a type...</option>
+                            <option value="corporate" {% if business.business_type == 'corporate' %}selected{% endif %}>Corporate</option>
+                            <option value="nonprofit" {% if business.business_type == 'nonprofit' %}selected{% endif %}>Nonprofit</option>
+                            <option value="therapy_center" {% if business.business_type == 'therapy_center' %}selected{% endif %}>Therapy Center</option>
+                            <option value="animal_shelter" {% if business.business_type == 'animal_shelter' %}selected{% endif %}>Animal Shelter</option>
+                            <option value="veterinary_clinic" {% if business.business_type == 'veterinary_clinic' %}selected{% endif %}>Veterinary Clinic</option>
+                            <option value="other" {% if business.business_type == 'other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="contact_person" class="form-label">Contact Person <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="contact_person" name="contact_person" value="{{ business.contact_person }}" required>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" name="email" value="{{ business.email }}" required>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="phone" class="form-label">Phone</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" value="{{ business.phone or '' }}">
+                    </div>
+                    
+                    <!-- Address Information -->
+                    <div class="col-md-12 mt-4">
+                        <h5 class="border-bottom pb-2 mb-3">Address Information</h5>
+                    </div>
+                    
+                    <div class="col-md-12">
+                        <label for="address" class="form-label">Street Address</label>
+                        <input type="text" class="form-control" id="address" name="address" value="{{ business.address or '' }}">
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <label for="city" class="form-label">City</label>
+                        <input type="text" class="form-control" id="city" name="city" value="{{ business.city or '' }}">
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <label for="state" class="form-label">State</label>
+                        <input type="text" class="form-control" id="state" name="state" value="{{ business.state or '' }}">
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <label for="zip_code" class="form-label">ZIP Code</label>
+                        <input type="text" class="form-control" id="zip_code" name="zip_code" value="{{ business.zip_code or '' }}">
+                    </div>
+                    
+                    <!-- Additional Information -->
+                    <div class="col-md-12 mt-4">
+                        <h5 class="border-bottom pb-2 mb-3">Additional Information</h5>
+                    </div>
+                    
+                    <div class="col-md-12">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="4">{{ business.notes or '' }}</textarea>
+                        <div class="form-text">Enter any additional information about this business, such as special requirements or preferences.</div>
+                    </div>
+                    
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Changes
+                        </button>
+                        <a href="{{ url_for('business_detail', business_id=business.id) }}" class="btn btn-outline-secondary ms-2">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -3968,3 +3968,56 @@ def businesses():
         nonprofit_count=nonprofit_count,
         other_count=other_count
     )
+    
+@app.route('/business/<int:business_id>')
+@login_required
+def business_detail(business_id):
+    """Display detailed view of a business"""
+    business = Business.query.get_or_404(business_id)
+    
+    # Get all pets associated with this business
+    pets = Pet.query.filter_by(business_id=business_id).all()
+    
+    # Get appointment history
+    appointments = Appointment.query.filter_by(business_id=business_id).order_by(Appointment.start_time.desc()).all()
+    
+    # Get transaction history if applicable
+    transactions = Transaction.query.filter_by(business_id=business_id).order_by(Transaction.created_at.desc()).all()
+    
+    return render_template(
+        'business_detail.html',
+        business=business,
+        pets=pets,
+        appointments=appointments,
+        transactions=transactions
+    )
+
+@app.route('/business/<int:business_id>/edit', methods=['GET', 'POST'])
+@login_required
+def edit_business(business_id):
+    """Edit a business profile"""
+    business = Business.query.get_or_404(business_id)
+    
+    if request.method == 'POST':
+        try:
+            # Update business details
+            business.name = request.form.get('name')
+            business.contact_person = request.form.get('contact_person')
+            business.email = request.form.get('email')
+            business.phone = request.form.get('phone')
+            business.address = request.form.get('address')
+            business.city = request.form.get('city')
+            business.state = request.form.get('state')
+            business.zip_code = request.form.get('zip_code')
+            business.business_type = request.form.get('business_type')
+            business.notes = request.form.get('notes')
+            
+            db.session.commit()
+            flash('Business profile updated successfully!', 'success')
+            return redirect(url_for('business_detail', business_id=business_id))
+            
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error updating business profile: {str(e)}', 'error')
+    
+    return render_template('edit_business.html', business=business)
