@@ -122,6 +122,14 @@ def create_admin_user(username, email, password):
     
     return False
 
+# Custom Jinja2 filters
+@app.template_filter('nl2br')
+def nl2br_filter(text):
+    """Convert newlines to HTML line breaks."""
+    if text is None:
+        return ""
+    return text.replace('\n', '<br>')
+
 # Make utility functions available to templates
 @app.context_processor
 def utility_processor():
