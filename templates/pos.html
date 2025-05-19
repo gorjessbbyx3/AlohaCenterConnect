@@ -6,6 +6,49 @@
 <!-- Receipt Preview CSS -->
 <link rel="stylesheet" href="{{ url_for('static', filename='css/receipt-preview.css') }}">
 <style>
+    /* Numeric Keypad Styles */
+    .keypad-container {
+        margin-top: 1rem;
+    }
+    
+    .keypad-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+    
+    .keypad-btn {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .keypad-btn:hover {
+        background-color: #e9ecef;
+    }
+    
+    .keypad-btn:active {
+        background-color: #dee2e6;
+        transform: translateY(2px);
+    }
+    
+    .keypad-delete {
+        color: #dc3545;
+    }
+    
+    .keypad-quick-amounts {
+        display: flex;
+        justify-content: space-between;
+        gap: 5px;
+    }
     .pos-container {
         height: calc(100vh - 56px);
         display: flex;
@@ -779,6 +822,56 @@
     </div>
 </div>
 
+<!-- Numeric Keypad Modal -->
+<div class="modal fade" id="keypad-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-calculator me-2"></i><span id="keypad-title">Numeric Keypad</span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="keypad-display" class="form-label" id="keypad-label">Enter Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text" id="keypad-prefix">$</span>
+                        <input type="text" class="form-control form-control-lg" id="keypad-display" readonly>
+                    </div>
+                </div>
+                
+                <div class="keypad-container">
+                    <div class="keypad-grid">
+                        <button class="keypad-btn" data-value="1">1</button>
+                        <button class="keypad-btn" data-value="2">2</button>
+                        <button class="keypad-btn" data-value="3">3</button>
+                        <button class="keypad-btn" data-value="4">4</button>
+                        <button class="keypad-btn" data-value="5">5</button>
+                        <button class="keypad-btn" data-value="6">6</button>
+                        <button class="keypad-btn" data-value="7">7</button>
+                        <button class="keypad-btn" data-value="8">8</button>
+                        <button class="keypad-btn" data-value="9">9</button>
+                        <button class="keypad-btn" data-value=".">.</button>
+                        <button class="keypad-btn" data-value="0">0</button>
+                        <button class="keypad-btn keypad-delete"><i class="fas fa-backspace"></i></button>
+                    </div>
+                    
+                    <div class="keypad-quick-amounts mt-3">
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="5">$5</button>
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="10">$10</button>
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="20">$20</button>
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="50">$50</button>
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="100">$100</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="keypad-apply-btn">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Donation Modal -->
 <div class="modal fade" id="tip-modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
@@ -828,6 +921,9 @@
                     <div class="input-group">
                         <span class="input-group-text">$</span>
                         <input type="number" class="form-control" id="custom-tip-amount" min="0" step="0.01">
+                        <button class="btn btn-outline-primary" type="button" id="show-keypad-btn" data-target="custom-tip-amount">
+                            <i class="fas fa-calculator"></i>
+                        </button>
                     </div>
                 </div>
                 
