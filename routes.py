@@ -1262,7 +1262,9 @@ def new_client():
 @login_required
 def clients():
     clients_list = Client.query.order_by(Client.last_name, Client.first_name).all()
-    return render_template('clients.html', clients=clients_list)
+    pets_list = Pet.query.all()
+    businesses_list = Business.query.order_by(Business.name).all()
+    return render_template('clients.html', clients=clients_list, pets=pets_list, businesses=businesses_list)
 
 @app.route('/clients/<int:client_id>')
 @login_required

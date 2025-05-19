@@ -181,70 +181,100 @@
                 <h5 class="modal-title" id="newClientModalLabel">New Client</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ url_for('create_client_with_pet') }}" method="POST">
+            <form action="{{ url_for('create_profile') }}" method="POST">
                 <div class="modal-body">
-                    <ul class="nav nav-tabs mb-4" id="clientTabs" role="tablist">
+                    <!-- Profile Type Selection Tabs -->
+                    <ul class="nav nav-tabs mb-4" id="profileTypeTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="client-info-tab" data-bs-toggle="tab" data-bs-target="#client-info" type="button" role="tab" aria-controls="client-info" aria-selected="true">Client Information</button>
+                            <button class="nav-link active" id="client-tab" data-bs-toggle="tab" data-bs-target="#client-tab-content" type="button" role="tab" aria-controls="client-tab-content" aria-selected="true">
+                                <i class="fas fa-user me-2"></i>Client
+                            </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="pet-info-tab" data-bs-toggle="tab" data-bs-target="#pet-info" type="button" role="tab" aria-controls="pet-info" aria-selected="false">Pet Information (Optional)</button>
+                            <button class="nav-link" id="pet-tab" data-bs-toggle="tab" data-bs-target="#pet-tab-content" type="button" role="tab" aria-controls="pet-tab-content" aria-selected="false">
+                                <i class="fas fa-paw me-2"></i>Pet
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="business-tab" data-bs-toggle="tab" data-bs-target="#business-tab-content" type="button" role="tab" aria-controls="business-tab-content" aria-selected="false">
+                                <i class="fas fa-building me-2"></i>Business
+                            </button>
                         </li>
                     </ul>
                     
-                    <div class="tab-content" id="clientTabsContent">
-                        <!-- Client Information Tab -->
-                        <div class="tab-pane fade show active" id="client-info" role="tabpanel" aria-labelledby="client-info-tab">
+                    <!-- Tab Content for Different Profile Types -->
+                    <div class="tab-content" id="profileTypeTabsContent">
+                        <!-- CLIENT TAB CONTENT -->
+                        <div class="tab-pane fade show active" id="client-tab-content" role="tabpanel" aria-labelledby="client-tab">
+                            <input type="hidden" name="profile_type" value="client" id="profile_type_client">
+                            
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label for="first_name" class="form-label">First Name</label>
-                                    <input type="text" class="form-control" id="first_name" name="first_name" required>
+                                    <label for="client_first_name" class="form-label">First Name</label>
+                                    <input type="text" class="form-control" id="client_first_name" name="client_first_name" required>
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="last_name" class="form-label">Last Name</label>
-                                    <input type="text" class="form-control" id="last_name" name="last_name" required>
+                                    <label for="client_last_name" class="form-label">Last Name</label>
+                                    <input type="text" class="form-control" id="client_last_name" name="client_last_name" required>
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="email" class="form-label">Email</label>
-                                    <input type="email" class="form-control" id="email" name="email" required>
+                                    <label for="client_email" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="client_email" name="client_email" required>
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="phone" class="form-label">Phone</label>
-                                    <input type="tel" class="form-control" id="phone" name="phone">
+                                    <label for="client_phone" class="form-label">Phone</label>
+                                    <input type="tel" class="form-control" id="client_phone" name="client_phone">
                                 </div>
                                 <div class="col-12">
-                                    <label for="address" class="form-label">Address</label>
-                                    <input type="text" class="form-control" id="address" name="address">
+                                    <label for="client_address" class="form-label">Address</label>
+                                    <input type="text" class="form-control" id="client_address" name="client_address">
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="city" class="form-label">City</label>
-                                    <input type="text" class="form-control" id="city" name="city">
+                                    <label for="client_city" class="form-label">City</label>
+                                    <input type="text" class="form-control" id="client_city" name="client_city">
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="state" class="form-label">State</label>
-                                    <input type="text" class="form-control" id="state" name="state">
+                                    <label for="client_state" class="form-label">State</label>
+                                    <input type="text" class="form-control" id="client_state" name="client_state">
                                 </div>
                                 <div class="col-md-2">
-                                    <label for="zip_code" class="form-label">Zip Code</label>
-                                    <input type="text" class="form-control" id="zip_code" name="zip_code">
+                                    <label for="client_zip_code" class="form-label">Zip Code</label>
+                                    <input type="text" class="form-control" id="client_zip_code" name="client_zip_code">
                                 </div>
                                 <div class="col-12">
-                                    <label for="notes" class="form-label">Notes</label>
-                                    <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                                    <label for="client_notes" class="form-label">Notes</label>
+                                    <textarea class="form-control" id="client_notes" name="client_notes" rows="3"></textarea>
+                                </div>
+                                
+                                <!-- Link Pet to Client (Optional) -->
+                                <div class="col-12 mt-4">
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="link_pet" name="link_pet" value="yes">
+                                        <label class="form-check-label" for="link_pet">
+                                            <i class="fas fa-link text-primary me-1"></i> Link to an existing pet
+                                        </label>
+                                    </div>
+                                    
+                                    <div id="linkPetFields" style="display: none;">
+                                        <div class="mb-3">
+                                            <label for="existing_pet_id" class="form-label">Select Pet</label>
+                                            <select class="form-select" id="existing_pet_id" name="existing_pet_id">
+                                                <option value="">Select a pet...</option>
+                                                {% for pet in pets %}
+                                                <option value="{{ pet.id }}">{{ pet.name }} ({{ pet.species }}) {% if pet.clients %}- Already linked to: {% for client in pet.clients %}{{ client.first_name }} {{ client.last_name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                         
-                        <!-- Pet Information Tab -->
-                        <div class="tab-pane fade" id="pet-info" role="tabpanel" aria-labelledby="pet-info-tab">
-                            <div class="form-check mb-3">
-                                <input class="form-check-input" type="checkbox" id="add_pet" name="add_pet" value="yes">
-                                <label class="form-check-label" for="add_pet">
-                                    Add a pet for this client
-                                </label>
-                            </div>
+                        <!-- PET TAB CONTENT -->
+                        <div class="tab-pane fade" id="pet-tab-content" role="tabpanel" aria-labelledby="pet-tab">
+                            <input type="hidden" name="profile_type" value="pet" id="profile_type_pet">
                             
-                            <div id="petInfoFields" class="row g-3" style="display: none;">
+                            <div class="row g-3">
                                 <div class="col-md-6">
                                     <label for="pet_name" class="form-label">Pet Name</label>
                                     <input type="text" class="form-control" id="pet_name" name="pet_name">
@@ -300,6 +330,109 @@
                                 <div class="col-12">
                                     <label for="pet_special_needs" class="form-label">Special Needs or Notes</label>
                                     <textarea class="form-control" id="pet_special_needs" name="pet_special_needs" rows="3"></textarea>
+                                </div>
+                                
+                                <!-- Owner Selection Section -->
+                                <div class="col-12 mt-4">
+                                    <h5 class="border-bottom pb-2">Owner Information</h5>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label d-block">Owner Type</label>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="owner_type" id="owner_type_client" value="client" checked>
+                                            <label class="form-check-label" for="owner_type_client">Client</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="owner_type" id="owner_type_business" value="business">
+                                            <label class="form-check-label" for="owner_type_business">Business</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="owner_type" id="owner_type_none" value="none">
+                                            <label class="form-check-label" for="owner_type_none">No Owner</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Client Owner Selection -->
+                                    <div id="client_owner_section">
+                                        <div class="mb-3">
+                                            <label for="client_owner_select" class="form-label">Select Client Owner(s)</label>
+                                            <select class="form-select" id="client_owner_select" name="client_owner_ids" multiple>
+                                                {% for client in clients %}
+                                                <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <div class="form-text">Use Ctrl+Click (or Cmd+Click on Mac) to select multiple owners</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Business Owner Selection -->
+                                    <div id="business_owner_section" style="display: none;">
+                                        <div class="mb-3">
+                                            <label for="business_owner_select" class="form-label">Select Business Owner</label>
+                                            <select class="form-select" id="business_owner_select" name="business_owner_id">
+                                                <option value="">Select a business...</option>
+                                                {% for business in businesses %}
+                                                <option value="{{ business.id }}">{{ business.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- BUSINESS TAB CONTENT -->
+                        <div class="tab-pane fade" id="business-tab-content" role="tabpanel" aria-labelledby="business-tab">
+                            <input type="hidden" name="profile_type" value="business" id="profile_type_business">
+                            
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="business_name" class="form-label">Business Name</label>
+                                    <input type="text" class="form-control" id="business_name" name="business_name" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="business_type" class="form-label">Business Type</label>
+                                    <select class="form-select" id="business_type" name="business_type">
+                                        <option value="">Select Type</option>
+                                        <option value="Shelter">Animal Shelter</option>
+                                        <option value="Veterinary">Veterinary Clinic</option>
+                                        <option value="Rescue">Rescue Organization</option>
+                                        <option value="Therapy">Therapy Center</option>
+                                        <option value="Boarding">Boarding Facility</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="business_contact_person" class="form-label">Contact Person</label>
+                                    <input type="text" class="form-control" id="business_contact_person" name="business_contact_person" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="business_email" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="business_email" name="business_email" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="business_phone" class="form-label">Phone</label>
+                                    <input type="tel" class="form-control" id="business_phone" name="business_phone" required>
+                                </div>
+                                <div class="col-12">
+                                    <label for="business_address" class="form-label">Address</label>
+                                    <input type="text" class="form-control" id="business_address" name="business_address">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="business_city" class="form-label">City</label>
+                                    <input type="text" class="form-control" id="business_city" name="business_city">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="business_state" class="form-label">State</label>
+                                    <input type="text" class="form-control" id="business_state" name="business_state">
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="business_zip_code" class="form-label">Zip Code</label>
+                                    <input type="text" class="form-control" id="business_zip_code" name="business_zip_code">
+                                </div>
+                                <div class="col-12">
+                                    <label for="business_notes" class="form-label">Notes</label>
+                                    <textarea class="form-control" id="business_notes" name="business_notes" rows="3"></textarea>
                                 </div>
                             </div>
                         </div>
@@ -388,35 +521,129 @@
             searchButton.addEventListener('click', filterClients);
         }
         
-        // Pet information toggle
-        const addPetCheckbox = document.getElementById('add_pet');
-        const petInfoFields = document.getElementById('petInfoFields');
+        // Profile Type Tabs - Handle profile type selection
+        const clientTab = document.getElementById('client-tab');
+        const petTab = document.getElementById('pet-tab');
+        const businessTab = document.getElementById('business-tab');
         
-        if (addPetCheckbox && petInfoFields) {
-            addPetCheckbox.addEventListener('change', function() {
+        const profileTypeClient = document.getElementById('profile_type_client');
+        const profileTypePet = document.getElementById('profile_type_pet');
+        const profileTypeBusiness = document.getElementById('profile_type_business');
+        
+        // Update form elements based on active tab
+        function updateActiveProfileType() {
+            // Remove all hidden inputs for profile type
+            profileTypeClient.disabled = true;
+            profileTypePet.disabled = true;
+            profileTypeBusiness.disabled = true;
+            
+            // Determine which tab is active and enable the corresponding profile type
+            if (clientTab.classList.contains('active')) {
+                profileTypeClient.disabled = false;
+                document.getElementById('client_first_name').setAttribute('required', '');
+                document.getElementById('client_last_name').setAttribute('required', '');
+                document.getElementById('client_email').setAttribute('required', '');
+                // Disable pet required fields
+                document.getElementById('pet_name').removeAttribute('required');
+                document.getElementById('pet_species').removeAttribute('required');
+                // Disable business required fields
+                document.getElementById('business_name').removeAttribute('required');
+                document.getElementById('business_contact_person').removeAttribute('required');
+                document.getElementById('business_email').removeAttribute('required');
+            } else if (petTab.classList.contains('active')) {
+                profileTypePet.disabled = false;
+                document.getElementById('pet_name').setAttribute('required', '');
+                document.getElementById('pet_species').setAttribute('required', '');
+                // Disable client required fields
+                document.getElementById('client_first_name').removeAttribute('required');
+                document.getElementById('client_last_name').removeAttribute('required');
+                document.getElementById('client_email').removeAttribute('required');
+                // Disable business required fields
+                document.getElementById('business_name').removeAttribute('required');
+                document.getElementById('business_contact_person').removeAttribute('required');
+                document.getElementById('business_email').removeAttribute('required');
+            } else if (businessTab.classList.contains('active')) {
+                profileTypeBusiness.disabled = false;
+                document.getElementById('business_name').setAttribute('required', '');
+                document.getElementById('business_contact_person').setAttribute('required', '');
+                document.getElementById('business_email').setAttribute('required', '');
+                // Disable client required fields
+                document.getElementById('client_first_name').removeAttribute('required');
+                document.getElementById('client_last_name').removeAttribute('required');
+                document.getElementById('client_email').removeAttribute('required');
+                // Disable pet required fields
+                document.getElementById('pet_name').removeAttribute('required');
+                document.getElementById('pet_species').removeAttribute('required');
+            }
+        }
+        
+        // Add event listeners for tab switching
+        if (clientTab) {
+            clientTab.addEventListener('shown.bs.tab', updateActiveProfileType);
+        }
+        
+        if (petTab) {
+            petTab.addEventListener('shown.bs.tab', updateActiveProfileType);
+        }
+        
+        if (businessTab) {
+            businessTab.addEventListener('shown.bs.tab', updateActiveProfileType);
+        }
+        
+        // Client-Pet linking
+        const linkPetCheckbox = document.getElementById('link_pet');
+        const linkPetFields = document.getElementById('linkPetFields');
+        
+        if (linkPetCheckbox && linkPetFields) {
+            linkPetCheckbox.addEventListener('change', function() {
                 if (this.checked) {
-                    petInfoFields.style.display = 'flex';
-                    // Make pet name required when add_pet is checked
-                    document.getElementById('pet_name').setAttribute('required', '');
-                    document.getElementById('pet_species').setAttribute('required', '');
+                    linkPetFields.style.display = 'block';
+                    document.getElementById('existing_pet_id').setAttribute('required', '');
                 } else {
-                    petInfoFields.style.display = 'none';
-                    // Remove required attribute when unchecked
-                    document.getElementById('pet_name').removeAttribute('required');
-                    document.getElementById('pet_species').removeAttribute('required');
+                    linkPetFields.style.display = 'none';
+                    document.getElementById('existing_pet_id').removeAttribute('required');
                 }
             });
         }
         
-        // Tab navigation - ensure pet fields are properly shown/hidden when switching tabs
-        const petInfoTab = document.getElementById('pet-info-tab');
-        if (petInfoTab) {
-            petInfoTab.addEventListener('shown.bs.tab', function() {
-                // Check the current state of the checkbox when tab is shown
-                if (addPetCheckbox && addPetCheckbox.checked && petInfoFields) {
-                    petInfoFields.style.display = 'flex';
-                }
-            });
+        // Pet owner type selection
+        const ownerTypeClient = document.getElementById('owner_type_client');
+        const ownerTypeBusiness = document.getElementById('owner_type_business');
+        const ownerTypeNone = document.getElementById('owner_type_none');
+        
+        const clientOwnerSection = document.getElementById('client_owner_section');
+        const businessOwnerSection = document.getElementById('business_owner_section');
+        
+        function updateOwnerSections() {
+            if (ownerTypeClient && ownerTypeClient.checked) {
+                clientOwnerSection.style.display = 'block';
+                businessOwnerSection.style.display = 'none';
+                document.getElementById('client_owner_select').setAttribute('required', '');
+                document.getElementById('business_owner_select').removeAttribute('required');
+            } else if (ownerTypeBusiness && ownerTypeBusiness.checked) {
+                clientOwnerSection.style.display = 'none';
+                businessOwnerSection.style.display = 'block';
+                document.getElementById('client_owner_select').removeAttribute('required');
+                document.getElementById('business_owner_select').setAttribute('required', '');
+            } else if (ownerTypeNone && ownerTypeNone.checked) {
+                clientOwnerSection.style.display = 'none';
+                businessOwnerSection.style.display = 'none';
+                document.getElementById('client_owner_select').removeAttribute('required');
+                document.getElementById('business_owner_select').removeAttribute('required');
+            }
+        }
+        
+        if (ownerTypeClient) ownerTypeClient.addEventListener('change', updateOwnerSections);
+        if (ownerTypeBusiness) ownerTypeBusiness.addEventListener('change', updateOwnerSections);
+        if (ownerTypeNone) ownerTypeNone.addEventListener('change', updateOwnerSections);
+        
+        // Initialize all fields and states
+        updateActiveProfileType();
+        if (linkPetCheckbox && linkPetFields) {
+            linkPetFields.style.display = linkPetCheckbox.checked ? 'block' : 'none';
+        }
+        if (ownerTypeClient && ownerTypeBusiness && ownerTypeNone) {
+            updateOwnerSections();
         }
     });
 </script>
