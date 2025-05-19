@@ -1,20 +1,29 @@
 document.addEventListener('DOMContentLoaded', function() {
   // Initialize clients module components
-  initializeClientSearch();
+  const clientSearch = document.getElementById('clientSearch');
+  const profileTypeFilter = document.getElementById('profileTypeFilter');
+  
+  if (clientSearch) {
+    clientSearch.addEventListener('keyup', function() {
+      filterClients(this.value.toLowerCase());
+    });
+  }
+
+  if (profileTypeFilter) {
+    profileTypeFilter.addEventListener('change', filterClients);
+  }
+
   initializeClientForms();
   initializeClientProfile();
   initializePetForms();
   initializeIntakeForms();
 });
 
-// Initialize client search functionality
+// Initialize client search functionality 
 function initializeClientSearch() {
-  const searchInput = document.getElementById('client-search');
-
-  if (searchInput) {
-    searchInput.addEventListener('keyup', function() {
-      filterClients(this.value.toLowerCase());
-    });
+  // Function kept for backward compatibility
+  return;
+}
 
     // Clear search button
     const clearSearchBtn = document.getElementById('clear-search');
@@ -28,13 +37,25 @@ function initializeClientSearch() {
 }
 
 // Filter clients based on search term
-function filterClients(searchTerm) {
-  const clientRows = document.querySelectorAll('.client-row');
+function filterClients(searchTerm = '') {
+  if (typeof searchTerm === 'object') { // Handle event from profileTypeFilter
+    searchTerm = document.getElementById('clientSearch')?.value?.toLowerCase() || '';
+  }
+  
+  const clientRows = document.querySelectorAll('tbody tr');
+  const profileType = document.getElementById('profileTypeFilter')?.value || 'all';
 
   clientRows.forEach(row => {
-    const clientName = row.querySelector('.client-name').textContent.toLowerCase();
-    const clientEmail = row.querySelector('.client-email').textContent.toLowerCase();
-    const clientPhone = row.querySelector('.client-phone').textContent.toLowerCase();
+    const nameCell = row.querySelector('td:first-child');
+    const emailCell = row.querySelector('td:nth-child(2)');
+    const phoneCell = row.querySelector('td:nth-child(3)');
+    const rowType = row.getAttribute('data-type') || 'client';
+
+    if (!nameCell || !emailCell || !phoneCell) return;
+
+    const clientName = nameCell.textContent.toLowerCase();
+    const clientEmail = emailCell.textContent.toLowerCase();
+    const clientPhone = phoneCell.textContent.toLowerCase();
 
     if (clientName.includes(searchTerm) || 
         clientEmail.includes(searchTerm) || 
