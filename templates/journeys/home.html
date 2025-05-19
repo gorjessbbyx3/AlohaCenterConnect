@@ -1,0 +1,537 @@
+{% extends 'base.html' %}
+
+{% block title %}Client Journey Tracking{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <h1 class="mt-4">Client Journey Tracking</h1>
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+        <li class="breadcrumb-item active">Client Journeys</li>
+    </ol>
+
+    <div class="row">
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-primary text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">{{ active_journeys|length }}</h5>
+                            <div>Active Journeys</div>
+                        </div>
+                        <i class="fas fa-road fa-2x"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <a class="small text-white stretched-link" href="#active-journeys">View Active Journeys</a>
+                    <div class="small text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-success text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">{{ recent_touchpoints|length }}</h5>
+                            <div>Recent Touchpoints</div>
+                        </div>
+                        <i class="fas fa-handshake fa-2x"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <a class="small text-white stretched-link" href="#recent-touchpoints">View Touchpoints</a>
+                    <div class="small text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-warning text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">{{ upcoming_followups|length }}</h5>
+                            <div>Pending Follow-ups</div>
+                        </div>
+                        <i class="fas fa-calendar-alt fa-2x"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <a class="small text-white stretched-link" href="#upcoming-followups">View Follow-ups</a>
+                    <div class="small text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-info text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">{{ templates|length }}</h5>
+                            <div>Journey Templates</div>
+                        </div>
+                        <i class="fas fa-map fa-2x"></i>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <a class="small text-white stretched-link" href="{{ url_for('list_journey_templates') }}">Manage Templates</a>
+                    <div class="small text-white"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-bolt me-1"></i> Quick Actions
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <a href="{{ url_for('list_journey_templates') }}" class="btn btn-primary btn-lg d-block mb-2">
+                                <i class="fas fa-plus-circle"></i> Create Journey Template
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="#" class="btn btn-success btn-lg d-block mb-2" data-bs-toggle="modal" data-bs-target="#startJourneyModal">
+                                <i class="fas fa-play"></i> Start New Client Journey
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="#" class="btn btn-info btn-lg d-block mb-2" data-bs-toggle="modal" data-bs-target="#addTouchpointModal">
+                                <i class="fas fa-handshake"></i> Add Touchpoint
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="#" class="btn btn-warning btn-lg d-block mb-2" data-bs-toggle="modal" data-bs-target="#addFollowupModal">
+                                <i class="fas fa-tasks"></i> Schedule Follow-up
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Active Client Journeys -->
+    <div class="card mb-4" id="active-journeys">
+        <div class="card-header">
+            <i class="fas fa-road me-1"></i> Active Client Journeys
+        </div>
+        <div class="card-body">
+            {% if active_journeys %}
+            <table id="active-journeys-table" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Started On</th>
+                        <th>Duration</th>
+                        <th>Touchpoints</th>
+                        <th>Milestones</th>
+                        <th>Next Follow-up</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for journey in active_journeys %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('client_profile', client_id=journey.client.id) }}">
+                                {{ journey.client.first_name }} {{ journey.client.last_name }}
+                            </a>
+                        </td>
+                        <td>{{ journey.start_date.strftime('%b %d, %Y') }}</td>
+                        <td>{{ (journey.updated_at - journey.start_date).days }} days</td>
+                        <td>{{ journey.touchpoints|length }}</td>
+                        <td>{{ journey.milestones|length }}</td>
+                        <td>
+                            {% set next_followup = None %}
+                            {% for follow in upcoming_followups %}
+                                {% if follow.journey_id == journey.id %}
+                                    {% if next_followup is none or follow.scheduled_date < next_followup.scheduled_date %}
+                                        {% set next_followup = follow %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if next_followup %}
+                                {{ next_followup.scheduled_date.strftime('%b %d, %Y') }}
+                                <span class="badge bg-{{ next_followup.follow_up_type == 'email' and 'primary' or 'info' }}">
+                                    {{ next_followup.follow_up_type }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">None</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('view_client_journey', journey_id=journey.id) }}" class="btn btn-sm btn-info">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            <a href="{{ url_for('add_touchpoint', journey_id=journey.id) }}" class="btn btn-sm btn-success">
+                                <i class="fas fa-plus"></i> Touchpoint
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No active client journeys. 
+                <a href="#" data-bs-toggle="modal" data-bs-target="#startJourneyModal">Start a new journey</a> for a client.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Recent Touchpoints -->
+    <div class="card mb-4" id="recent-touchpoints">
+        <div class="card-header">
+            <i class="fas fa-handshake me-1"></i> Recent Touchpoints
+        </div>
+        <div class="card-body">
+            {% if recent_touchpoints %}
+            <table id="recent-touchpoints-table" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Date/Time</th>
+                        <th>Staff</th>
+                        <th>Outcome</th>
+                        <th>Follow-up</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for touchpoint in recent_touchpoints %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('client_profile', client_id=touchpoint.journey.client.id) }}">
+                                {{ touchpoint.journey.client.first_name }} {{ touchpoint.journey.client.last_name }}
+                            </a>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ touchpoint.touchpoint_type == 'appointment' and 'primary' or (touchpoint.touchpoint_type == 'call' and 'success' or (touchpoint.touchpoint_type == 'email' and 'info' or 'secondary')) }}">
+                                {{ touchpoint.touchpoint_type|title }}
+                            </span>
+                        </td>
+                        <td>{{ touchpoint.description }}</td>
+                        <td>{{ touchpoint.touchpoint_time.strftime('%b %d, %Y %I:%M %p') }}</td>
+                        <td>{{ touchpoint.staff.first_name }} {{ touchpoint.staff.last_name }}</td>
+                        <td>
+                            {% if touchpoint.outcome %}
+                                <span class="badge bg-{{ touchpoint.outcome == 'positive' and 'success' or (touchpoint.outcome == 'negative' and 'danger' or 'secondary') }}">
+                                    {{ touchpoint.outcome|title }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">None</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if touchpoint.follow_up_needed %}
+                                {% if touchpoint.follow_up_completed %}
+                                    <span class="badge bg-success">Completed</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Needed</span>
+                                    <span class="badge bg-info">{{ touchpoint.follow_up_type|title }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">None</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No recent touchpoints.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Upcoming Follow-ups -->
+    <div class="card mb-4" id="upcoming-followups">
+        <div class="card-header">
+            <i class="fas fa-calendar-alt me-1"></i> Upcoming Follow-ups
+        </div>
+        <div class="card-body">
+            {% if upcoming_followups %}
+            <table id="upcoming-followups-table" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Type</th>
+                        <th>Subject</th>
+                        <th>Scheduled Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for followup in upcoming_followups %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('client_profile', client_id=followup.client.id) }}">
+                                {{ followup.client.first_name }} {{ followup.client.last_name }}
+                            </a>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ followup.follow_up_type == 'email' and 'primary' or (followup.follow_up_type == 'call' and 'success' or (followup.follow_up_type == 'sms' and 'info' or 'secondary')) }}">
+                                {{ followup.follow_up_type|title }}
+                            </span>
+                        </td>
+                        <td>{{ followup.subject }}</td>
+                        <td>{{ followup.scheduled_date.strftime('%b %d, %Y %I:%M %p') }}</td>
+                        <td>
+                            <span class="badge bg-{{ followup.status == 'pending' and 'warning' or (followup.status == 'sent' and 'success' or 'danger') }}">
+                                {{ followup.status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if followup.status == 'pending' %}
+                            <form action="{{ url_for('send_followup', followup_id=followup.id) }}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-paper-plane"></i> Send Now
+                                </button>
+                            </form>
+                            {% endif %}
+                            
+                            <a href="{{ url_for('view_client_journey', journey_id=followup.journey_id) }}" class="btn btn-sm btn-info">
+                                <i class="fas fa-eye"></i> View Journey
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No upcoming follow-ups.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Start Journey Modal -->
+<div class="modal fade" id="startJourneyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Start New Client Journey</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="clientSearchForm">
+                    <div class="mb-3">
+                        <label for="clientSearch" class="form-label">Search for a Client</label>
+                        <input type="text" class="form-control" id="clientSearch" placeholder="Start typing client name...">
+                    </div>
+                    <div id="clientSearchResults" class="list-group mb-3">
+                        <!-- Results will be populated here -->
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Touchpoint Modal -->
+<div class="modal fade" id="addTouchpointModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Client Touchpoint</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="journeySearchForm">
+                    <div class="mb-3">
+                        <label for="journeySearch" class="form-label">Search for Active Client Journey</label>
+                        <input type="text" class="form-control" id="journeySearch" placeholder="Start typing client name...">
+                    </div>
+                    <div id="journeySearchResults" class="list-group mb-3">
+                        <!-- Results will be populated here -->
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Follow-up Modal -->
+<div class="modal fade" id="addFollowupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Schedule Follow-up</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="followupSearchForm">
+                    <div class="mb-3">
+                        <label for="followupSearch" class="form-label">Search for Active Client Journey</label>
+                        <input type="text" class="form-control" id="followupSearch" placeholder="Start typing client name...">
+                    </div>
+                    <div id="followupSearchResults" class="list-group mb-3">
+                        <!-- Results will be populated here -->
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    $(document).ready(function() {
+        $('#active-journeys-table').DataTable({
+            responsive: true,
+            order: [[1, 'desc']]
+        });
+        
+        $('#recent-touchpoints-table').DataTable({
+            responsive: true,
+            order: [[3, 'desc']]
+        });
+        
+        $('#upcoming-followups-table').DataTable({
+            responsive: true,
+            order: [[3, 'asc']]
+        });
+        
+        // Client search functionality
+        $('#clientSearch').on('keyup', function() {
+            const searchTerm = $(this).val();
+            if (searchTerm.length < 2) {
+                $('#clientSearchResults').html('');
+                return;
+            }
+            
+            $.ajax({
+                url: '/api/clients/search',
+                method: 'GET',
+                data: { query: searchTerm },
+                success: function(data) {
+                    let resultsHtml = '';
+                    
+                    if (data.clients.length === 0) {
+                        resultsHtml = '<div class="list-group-item">No clients found</div>';
+                    } else {
+                        data.clients.forEach(function(client) {
+                            resultsHtml += `
+                                <a href="/clients/${client.id}/journey/new" class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h5 class="mb-1">${client.first_name} ${client.last_name}</h5>
+                                    </div>
+                                    <small>${client.email || 'No email'}</small>
+                                </a>
+                            `;
+                        });
+                    }
+                    
+                    $('#clientSearchResults').html(resultsHtml);
+                },
+                error: function() {
+                    $('#clientSearchResults').html('<div class="list-group-item text-danger">Error searching clients</div>');
+                }
+            });
+        });
+        
+        // Journey search functionality
+        $('#journeySearch').on('keyup', function() {
+            const searchTerm = $(this).val();
+            if (searchTerm.length < 2) {
+                $('#journeySearchResults').html('');
+                return;
+            }
+            
+            $.ajax({
+                url: '/api/clients/search',
+                method: 'GET',
+                data: { query: searchTerm },
+                success: function(data) {
+                    let resultsHtml = '';
+                    
+                    if (data.clients.length === 0) {
+                        resultsHtml = '<div class="list-group-item">No clients found</div>';
+                    } else {
+                        data.clients.forEach(function(client) {
+                            resultsHtml += `
+                                <a href="/clients/${client.id}/journey" class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h5 class="mb-1">${client.first_name} ${client.last_name}</h5>
+                                    </div>
+                                    <small>View or add touchpoints to journey</small>
+                                </a>
+                            `;
+                        });
+                    }
+                    
+                    $('#journeySearchResults').html(resultsHtml);
+                },
+                error: function() {
+                    $('#journeySearchResults').html('<div class="list-group-item text-danger">Error searching clients</div>');
+                }
+            });
+        });
+        
+        // Follow-up search functionality 
+        $('#followupSearch').on('keyup', function() {
+            const searchTerm = $(this).val();
+            if (searchTerm.length < 2) {
+                $('#followupSearchResults').html('');
+                return;
+            }
+            
+            $.ajax({
+                url: '/api/clients/search',
+                method: 'GET',
+                data: { query: searchTerm },
+                success: function(data) {
+                    let resultsHtml = '';
+                    
+                    if (data.clients.length === 0) {
+                        resultsHtml = '<div class="list-group-item">No clients found</div>';
+                    } else {
+                        data.clients.forEach(function(client) {
+                            resultsHtml += `
+                                <a href="/clients/${client.id}/journey/followup" class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h5 class="mb-1">${client.first_name} ${client.last_name}</h5>
+                                    </div>
+                                    <small>Schedule follow-up for this client</small>
+                                </a>
+                            `;
+                        });
+                    }
+                    
+                    $('#followupSearchResults').html(resultsHtml);
+                },
+                error: function() {
+                    $('#followupSearchResults').html('<div class="list-group-item text-danger">Error searching clients</div>');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}
