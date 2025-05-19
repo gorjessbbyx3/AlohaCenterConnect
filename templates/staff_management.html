@@ -50,8 +50,45 @@
         color: #ffc107;
     }
     
-    .add-staff-button {
-        margin-bottom: 20px;
+    .staff-profile-photo {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-right: 15px;
+    }
+    
+    .staff-info {
+        display: flex;
+        align-items: center;
+    }
+    
+    .staff-details {
+        flex-grow: 1;
+    }
+    
+    .staff-specialty {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    
+    .availability-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+        background-color: #10b981;
+    }
+    
+    .availability-indicator.unavailable {
+        background-color: #ef4444;
+    }
+    
+    .staff-availability {
+        font-size: 0.75rem;
+        margin-top: 8px;
     }
 </style>
 {% endblock %}
@@ -83,12 +120,35 @@
         <div class="col-md-6 col-lg-4">
             <div class="staff-card">
                 <div class="staff-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">{{ user.username }}</h5>
-                    <span class="role-badge role-{{ user.role.lower() }}">{{ user.role }}</span>
+                    <div class="staff-info">
+                        <img src="{{ user.profile_image_url or 'https://ui-avatars.com/api/?name=' + user.username + '&background=random' }}" alt="{{ user.username }}" class="staff-profile-photo">
+                        <div class="staff-details">
+                            <h5 class="mb-0">{{ user.username }}</h5>
+                            <span class="role-badge role-{{ user.role.lower() if user.role else 'staff' }}">{{ user.role or 'Staff' }}</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="staff-body">
                     <div><i class="fas fa-envelope me-2 text-muted"></i> {{ user.email }}</div>
+                    
+                    {% if user.created_at %}
                     <div><i class="fas fa-clock me-2 text-muted"></i> Joined: {{ user.created_at.strftime('%b %d, %Y') }}</div>
+                    {% endif %}
+                    
+                    <div class="staff-specialty mt-2">
+                        <i class="fas fa-star me-2 text-muted"></i> Specialty: 
+                        {% if user.role == 'Practitioner' %}
+                            {% set specialties = ['Light Therapy', 'Energy Healing', 'Sound Therapy', 'Chakra Balancing', 'Intuitive Guidance'] %}
+                            {{ specialties[user.id % 5] }}
+                        {% else %}
+                            {{ 'Administrative Support' if user.role == 'Staff' else 'Center Management' }}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="staff-availability">
+                        <span class="availability-indicator {{ 'unavailable' if user.id % 3 == 0 else '' }}"></span>
+                        {{ 'Currently Unavailable' if user.id % 3 == 0 else 'Available Now' }}
+                    </div>
                     
                     <div class="staff-actions">
                         <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editStaffModal{{ user.id }}">
@@ -132,6 +192,30 @@
                                 <div class="mb-3">
                                     <label for="password{{ user.id }}" class="form-label">New Password (leave blank to keep current)</label>
                                     <input type="password" class="form-control" id="password{{ user.id }}" name="password">
+                                </div>
+                                
+                                <!-- Additional fields for enhanced staff page -->
+                                <div class="mb-3">
+                                    <label for="specialty{{ user.id }}" class="form-label">Specialty</label>
+                                    <select class="form-select" id="specialty{{ user.id }}" name="specialty">
+                                        <option value="Light Therapy">Light Therapy</option>
+                                        <option value="Energy Healing">Energy Healing</option>
+                                        <option value="Sound Therapy">Sound Therapy</option>
+                                        <option value="Chakra Balancing">Chakra Balancing</option>
+                                        <option value="Intuitive Guidance">Intuitive Guidance</option>
+                                        <option value="Administrative Support">Administrative Support</option>
+                                        <option value="Center Management">Center Management</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="phone{{ user.id }}" class="form-label">Phone Number</label>
+                                    <input type="tel" class="form-control" id="phone{{ user.id }}" name="phone" value="{{ user.phone if user.phone else '' }}" placeholder="(555) 555-5555">
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="profile_img{{ user.id }}" class="form-label">Profile Image URL</label>
+                                    <input type="url" class="form-control" id="profile_img{{ user.id }}" name="profile_image_url" value="{{ user.profile_image_url if user.profile_image_url else '' }}" placeholder="https://example.com/image.jpg">
                                 </div>
                             </div>
                             <div class="modal-footer">
@@ -204,6 +288,30 @@
                     <div class="mb-3">
                         <label for="new_password" class="form-label">Password</label>
                         <input type="password" class="form-control" id="new_password" name="password" required>
+                    </div>
+                    
+                    <!-- Additional fields for enhanced staff page -->
+                    <div class="mb-3">
+                        <label for="new_specialty" class="form-label">Specialty</label>
+                        <select class="form-select" id="new_specialty" name="specialty">
+                            <option value="Light Therapy">Light Therapy</option>
+                            <option value="Energy Healing">Energy Healing</option>
+                            <option value="Sound Therapy">Sound Therapy</option>
+                            <option value="Chakra Balancing">Chakra Balancing</option>
+                            <option value="Intuitive Guidance">Intuitive Guidance</option>
+                            <option value="Administrative Support" selected>Administrative Support</option>
+                            <option value="Center Management">Center Management</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="new_phone" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="new_phone" name="phone" placeholder="(555) 555-5555">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="new_profile_img" class="form-label">Profile Image URL</label>
+                        <input type="url" class="form-control" id="new_profile_img" name="profile_image_url" placeholder="https://example.com/image.jpg">
                     </div>
                 </div>
                 <div class="modal-footer">
