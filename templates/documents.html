@@ -1,499 +1,183 @@
 {% extends 'base.html' %}
 
-{% block title %}Documents - Aloha Light Center{% endblock %}
-
-{% block additional_css %}
-<style>
-    .documents-container {
-        padding: 20px;
-        max-width: 1200px;
-        margin: 0 auto;
-    }
-    
-    .documents-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-    }
-    
-    .documents-title {
-        font-size: 1.8rem;
-        font-weight: 600;
-        color: #333;
-    }
-    
-    .folder-breadcrumbs {
-        padding: 10px 0;
-        margin-bottom: 20px;
-        border-bottom: 1px solid #e9ecef;
-    }
-    
-    .breadcrumb-item {
-        font-size: 0.9rem;
-        color: #6c757d;
-    }
-    
-    .breadcrumb-item.active {
-        color: #333;
-        font-weight: 500;
-    }
-    
-    .folders-section {
-        margin-bottom: 30px;
-    }
-    
-    .section-title {
-        font-size: 1.2rem;
-        font-weight: 500;
-        margin-bottom: 15px;
-        color: #333;
-        display: flex;
-        align-items: center;
-    }
-    
-    .section-title i {
-        margin-right: 10px;
-        color: #6c757d;
-    }
-    
-    .folder-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-        gap: 15px;
-    }
-    
-    .folder-item {
-        background-color: #f8f9fa;
-        border-radius: 8px;
-        padding: 15px;
-        text-align: center;
-        transition: all 0.2s ease;
-        cursor: pointer;
-        border: 1px solid #e9ecef;
-    }
-    
-    .folder-item:hover {
-        background-color: #e9ecef;
-        border-color: #dee2e6;
-        transform: translateY(-2px);
-    }
-    
-    .folder-icon {
-        font-size: 2.5rem;
-        color: #ffc107;
-        margin-bottom: 10px;
-    }
-    
-    .folder-name {
-        font-size: 0.9rem;
-        font-weight: 500;
-        color: #333;
-    }
-    
-    .folder-date {
-        font-size: 0.75rem;
-        color: #6c757d;
-        margin-top: 5px;
-    }
-    
-    .files-section {
-        margin-bottom: 30px;
-    }
-    
-    .files-table-container {
-        background-color: #fff;
-        border-radius: 8px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-        overflow: hidden;
-    }
-    
-    .files-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-    
-    .files-table th {
-        background-color: #f8f9fa;
-        padding: 12px 15px;
-        text-align: left;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #495057;
-        border-bottom: 1px solid #e9ecef;
-    }
-    
-    .files-table td {
-        padding: 12px 15px;
-        border-bottom: 1px solid #e9ecef;
-        font-size: 0.9rem;
-    }
-    
-    .files-table tr:last-child td {
-        border-bottom: none;
-    }
-    
-    .files-table tr:hover {
-        background-color: #f8f9fa;
-    }
-    
-    .file-name {
-        display: flex;
-        align-items: center;
-    }
-    
-    .file-icon {
-        margin-right: 10px;
-        font-size: 1.2rem;
-    }
-    
-    .file-icon.pdf {
-        color: #dc3545;
-    }
-    
-    .file-icon.doc {
-        color: #007bff;
-    }
-    
-    .file-icon.image {
-        color: #28a745;
-    }
-    
-    .file-icon.text {
-        color: #6c757d;
-    }
-    
-    .file-actions {
-        display: flex;
-        gap: 8px;
-    }
-    
-    .file-actions button {
-        background: none;
-        border: none;
-        font-size: 0.9rem;
-        cursor: pointer;
-        color: #6c757d;
-        padding: 4px;
-        border-radius: 4px;
-    }
-    
-    .file-actions button:hover {
-        background-color: #e9ecef;
-        color: #495057;
-    }
-    
-    .file-actions .edit-btn {
-        color: #007bff;
-    }
-    
-    .file-actions .delete-btn {
-        color: #dc3545;
-    }
-    
-    .action-buttons {
-        margin-bottom: 20px;
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-    
-    .upload-area {
-        border: 2px dashed #ced4da;
-        border-radius: 8px;
-        padding: 30px;
-        text-align: center;
-        margin-bottom: 30px;
-        background-color: #f8f9fa;
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
-    
-    .upload-area:hover {
-        border-color: #007bff;
-        background-color: #e9ecef;
-    }
-    
-    .upload-icon {
-        font-size: 2rem;
-        color: #6c757d;
-        margin-bottom: 10px;
-    }
-    
-    .upload-text {
-        font-size: 1rem;
-        color: #495057;
-        margin-bottom: 0;
-    }
-    
-    .upload-subtext {
-        font-size: 0.8rem;
-        color: #6c757d;
-        margin-top: 5px;
-    }
-    
-    /* Modals */
-    .modal-header {
-        background-color: #f8f9fa;
-        border-bottom: 1px solid #e9ecef;
-    }
-    
-    .modal-title {
-        font-size: 1.2rem;
-        font-weight: 600;
-        color: #333;
-    }
-    
-    .modal-footer {
-        border-top: 1px solid #e9ecef;
-        padding: 15px;
-    }
-    
-    /* Empty state */
-    .empty-state {
-        text-align: center;
-        padding: 40px 20px;
-        background-color: #f8f9fa;
-        border-radius: 8px;
-        margin-bottom: 20px;
-    }
-    
-    .empty-icon {
-        font-size: 3rem;
-        color: #ced4da;
-        margin-bottom: 15px;
-    }
-    
-    .empty-text {
-        font-size: 1.1rem;
-        color: #6c757d;
-        margin-bottom: 5px;
-    }
-    
-    .empty-subtext {
-        font-size: 0.9rem;
-        color: #adb5bd;
-        margin-bottom: 20px;
-    }
-</style>
-{% endblock %}
+{% block title %}Document Management{% endblock %}
 
 {% block content %}
-<div class="documents-container">
-    <div class="documents-header">
-        <h1 class="documents-title">Document Management</h1>
-        <div class="action-buttons">
-            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
-                <i class="fas fa-upload me-1"></i> Upload File
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="mb-3">Document Management</h1>
+            
+            <!-- Breadcrumb navigation -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('documents.document_list') }}">Documents</a></li>
+                    {% for folder in folder_path %}
+                        {% if loop.last %}
+                            <li class="breadcrumb-item active">{{ folder.name }}</li>
+                        {% else %}
+                            {% if folder.id %}
+                                <li class="breadcrumb-item"><a href="{{ url_for('documents.document_list', folder_id=folder.id) }}">{{ folder.name }}</a></li>
+                            {% elif folder.type %}
+                                <li class="breadcrumb-item"><a href="{{ url_for('documents.document_list', folder_type=folder.type) }}">{{ folder.name }}</a></li>
+                            {% else %}
+                                <li class="breadcrumb-item"><a href="{{ url_for('documents.document_list') }}">{{ folder.name }}</a></li>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </ol>
+            </nav>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <!-- Create Folder Button -->
+            <button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#createFolderModal">
+                <i class="fas fa-folder-plus"></i> New Folder
             </button>
-            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createFolderModal">
-                <i class="fas fa-folder-plus me-1"></i> New Folder
+            
+            <!-- Upload File Button -->
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
+                <i class="fas fa-upload"></i> Upload File
             </button>
+        </div>
+        
+        <div class="col-md-6 text-md-end">
+            <!-- System Folders Dropdown -->
+            <div class="dropdown d-inline-block me-2">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="systemFoldersDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    System Folders
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="systemFoldersDropdown">
+                    <li><a class="dropdown-item" href="{{ url_for('documents.document_list', folder_type='intake_forms') }}">Intake Forms</a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('documents.document_list', folder_type='client_materials') }}">Client Materials</a></li>
+                    <li><a class="dropdown-item" href="{{ url_for('documents.document_list', folder_type='templates') }}">Templates</a></li>
+                </ul>
+            </div>
         </div>
     </div>
     
-    <!-- Breadcrumbs -->
-    <nav aria-label="breadcrumb" class="folder-breadcrumbs">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ url_for('documents') }}">Documents</a></li>
-            {% if current_folder %}
-                {% for folder in folder_path %}
-                    {% if loop.last %}
-                        <li class="breadcrumb-item active">{{ folder.name }}</li>
-                    {% else %}
-                        <li class="breadcrumb-item"><a href="{{ url_for('documents', folder_id=folder.id) }}">{{ folder.name }}</a></li>
-                    {% endif %}
-                {% endfor %}
-            {% else %}
-                <li class="breadcrumb-item active">All Documents</li>
-            {% endif %}
-        </ol>
-    </nav>
-    
-    {% if not current_folder %}
+    <!-- Main Content Area -->
+    <div class="row">
         <!-- Folders Section -->
-        <div class="folders-section">
-            <h2 class="section-title"><i class="fas fa-folder"></i> Folders</h2>
-            
-            {% if folders %}
-                <div class="folder-grid">
-                    <!-- Standard Folders -->
-                    <div class="folder-item" onclick="location.href='{{ url_for('documents', folder_type='intake_forms') }}'">
-                        <div class="folder-icon">
-                            <i class="fas fa-folder"></i>
-                        </div>
-                        <div class="folder-name">Intake Forms</div>
-                        <div class="folder-date">System Folder</div>
+        {% if current_folder is none %}
+            <div class="col-12 mb-4">
+                <h3 class="h5 mb-3">Folders</h3>
+                
+                <div class="row row-cols-1 row-cols-md-4 g-4">
+                    <!-- System Folders -->
+                    <div class="col">
+                        <a href="{{ url_for('documents.document_list', folder_type='intake_forms') }}" class="card h-100 text-decoration-none">
+                            <div class="card-body text-center">
+                                <i class="fas fa-folder text-warning" style="font-size: 48px;"></i>
+                                <h5 class="card-title mt-3">Intake Forms</h5>
+                                <p class="card-text small text-muted">Client intake forms and documentation</p>
+                            </div>
+                        </a>
                     </div>
                     
-                    <div class="folder-item" onclick="location.href='{{ url_for('documents', folder_type='client_materials') }}'">
-                        <div class="folder-icon">
-                            <i class="fas fa-folder"></i>
-                        </div>
-                        <div class="folder-name">Client Materials</div>
-                        <div class="folder-date">System Folder</div>
+                    <div class="col">
+                        <a href="{{ url_for('documents.document_list', folder_type='client_materials') }}" class="card h-100 text-decoration-none">
+                            <div class="card-body text-center">
+                                <i class="fas fa-folder text-warning" style="font-size: 48px;"></i>
+                                <h5 class="card-title mt-3">Client Materials</h5>
+                                <p class="card-text small text-muted">Materials and resources for clients</p>
+                            </div>
+                        </a>
                     </div>
                     
-                    <div class="folder-item" onclick="location.href='{{ url_for('documents', folder_type='templates') }}'">
-                        <div class="folder-icon">
-                            <i class="fas fa-folder"></i>
-                        </div>
-                        <div class="folder-name">Templates</div>
-                        <div class="folder-date">System Folder</div>
+                    <div class="col">
+                        <a href="{{ url_for('documents.document_list', folder_type='templates') }}" class="card h-100 text-decoration-none">
+                            <div class="card-body text-center">
+                                <i class="fas fa-folder text-warning" style="font-size: 48px;"></i>
+                                <h5 class="card-title mt-3">Templates</h5>
+                                <p class="card-text small text-muted">Document templates for common tasks</p>
+                            </div>
+                        </a>
                     </div>
                     
                     <!-- User Created Folders -->
                     {% for folder in folders %}
-                        <div class="folder-item" onclick="location.href='{{ url_for('documents', folder_id=folder.id) }}'">
-                            <div class="folder-icon">
-                                <i class="fas fa-folder"></i>
+                    <div class="col">
+                        <a href="{{ url_for('documents.document_list', folder_id=folder.id) }}" class="card h-100 text-decoration-none">
+                            <div class="card-body text-center">
+                                <i class="fas fa-folder text-primary" style="font-size: 48px;"></i>
+                                <h5 class="card-title mt-3">{{ folder.name }}</h5>
+                                <p class="card-text small text-muted">Created: {{ folder.created_at.strftime('%m/%d/%Y') }}</p>
                             </div>
-                            <div class="folder-name">{{ folder.name }}</div>
-                            <div class="folder-date">{{ folder.created_at.strftime('%b %d, %Y') }}</div>
-                        </div>
+                        </a>
+                    </div>
                     {% endfor %}
                 </div>
-            {% else %}
-                <!-- Empty state for folders -->
-                <div class="empty-state">
-                    <div class="empty-icon">
-                        <i class="fas fa-folders"></i>
-                    </div>
-                    <p class="empty-text">No custom folders yet</p>
-                    <p class="empty-subtext">Create a folder to organize your documents</p>
-                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createFolderModal">
-                        <i class="fas fa-folder-plus me-1"></i> Create First Folder
-                    </button>
-                </div>
-            {% endif %}
-        </div>
-    {% endif %}
-    
-    <!-- Files Section -->
-    <div class="files-section">
-        <h2 class="section-title">
-            <i class="fas fa-file-alt"></i> 
-            {% if current_folder %}
-                Files in {{ current_folder.name }}
-            {% else %}
-                Recent Files
-            {% endif %}
-        </h2>
-        
-        <!-- Upload Area (only show in folder view) -->
-        {% if current_folder %}
-            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
-                <input type="file" id="fileInput" style="display: none;" multiple>
-                <div class="upload-icon">
-                    <i class="fas fa-cloud-upload-alt"></i>
-                </div>
-                <p class="upload-text">Drag files here or click to browse</p>
-                <p class="upload-subtext">Supports PDF, Word, Excel, Images, and more</p>
             </div>
         {% endif %}
         
-        {% if files %}
-            <div class="files-table-container">
-                <table class="files-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 40%;">Name</th>
-                            <th style="width: 15%;">Type</th>
-                            <th style="width: 15%;">Size</th>
-                            <th style="width: 15%;">Date</th>
-                            <th style="width: 15%;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for file in files %}
+        <!-- Files Section -->
+        <div class="col-12">
+            <h3 class="h5 mb-3">
+                {% if current_folder %}
+                    Files in {{ current_folder.name }}
+                {% else %}
+                    Recent Files
+                {% endif %}
+            </h3>
+            
+            {% if files %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
                             <tr>
-                                <td>
-                                    <div class="file-name">
-                                        {% if file.type == 'pdf' %}
-                                            <i class="fas fa-file-pdf file-icon pdf"></i>
-                                        {% elif file.type in ['doc', 'docx'] %}
-                                            <i class="fas fa-file-word file-icon doc"></i>
-                                        {% elif file.type in ['png', 'jpg', 'jpeg', 'gif'] %}
-                                            <i class="fas fa-file-image file-icon image"></i>
-                                        {% else %}
-                                            <i class="fas fa-file-alt file-icon text"></i>
-                                        {% endif %}
-                                        {{ file.name }}
-                                    </div>
-                                </td>
-                                <td>{{ file.type.upper() }}</td>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Size</th>
+                                <th>Uploaded</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in files %}
+                            <tr>
+                                <td>{{ file.name }}</td>
+                                <td><span class="badge bg-secondary">{{ file.type }}</span></td>
                                 <td>{{ file.size }}</td>
-                                <td>{{ file.uploaded_at.strftime('%b %d, %Y') }}</td>
+                                <td>{{ file.uploaded_at.strftime('%m/%d/%Y %I:%M %p') }}</td>
                                 <td>
-                                    <div class="file-actions">
-                                        <button class="view-btn" title="View/Download" onclick="window.open('{{ url_for('view_file', file_id=file.id) }}', '_blank')">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button class="edit-btn" title="Rename" data-bs-toggle="modal" data-bs-target="#renameFileModal" data-file-id="{{ file.id }}" data-file-name="{{ file.name }}">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="delete-btn" title="Delete" data-bs-toggle="modal" data-bs-target="#deleteFileModal" data-file-id="{{ file.id }}" data-file-name="{{ file.name }}">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('documents.view_file', file_id=file.id) }}" class="btn btn-outline-primary" target="_blank">View</a>
+                                        <button type="button" class="btn btn-outline-secondary" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#renameFileModal"
+                                                data-file-id="{{ file.id }}"
+                                                data-file-name="{{ file.name }}">Rename</button>
+                                        <button type="button" class="btn btn-outline-danger" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#deleteFileModal"
+                                                data-file-id="{{ file.id }}"
+                                                data-file-name="{{ file.name }}">Delete</button>
                                     </div>
                                 </td>
                             </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% else %}
-            <!-- Empty state for files -->
-            <div class="empty-state">
-                <div class="empty-icon">
-                    <i class="fas fa-file-alt"></i>
-                </div>
-                <p class="empty-text">No files yet</p>
-                <p class="empty-subtext">Upload files to get started</p>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
-                    <i class="fas fa-upload me-1"></i> Upload File
-                </button>
-            </div>
-        {% endif %}
-    </div>
-</div>
-
-<!-- Upload File Modal -->
-<div class="modal fade" id="uploadFileModal" tabindex="-1" aria-labelledby="uploadFileModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="uploadFileModalLabel">Upload File</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form action="{{ url_for('upload_file') }}" method="POST" enctype="multipart/form-data">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="uploadFile" class="form-label">Select File</label>
-                        <input type="file" class="form-control" id="uploadFile" name="file" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="uploadFolder" class="form-label">Destination Folder</label>
-                        <select class="form-select" id="uploadFolder" name="folder_id">
-                            <option value="">Root (No Folder)</option>
-                            <option value="intake_forms">Intake Forms</option>
-                            <option value="client_materials">Client Materials</option>
-                            <option value="templates">Templates</option>
-                            {% for folder in all_folders %}
-                                <option value="{{ folder.id }}" {% if current_folder and current_folder.id == folder.id %}selected{% endif %}>{{ folder.name }}</option>
                             {% endfor %}
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="fileDescription" class="form-label">Description (Optional)</label>
-                        <textarea class="form-control" id="fileDescription" name="description" rows="2"></textarea>
-                    </div>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Upload</button>
+            {% else %}
+                <div class="text-center p-5 bg-light rounded">
+                    <i class="fas fa-file-alt text-muted" style="font-size: 48px;"></i>
+                    <p class="lead mt-3">No files found in this location</p>
+                    <p class="text-muted">Upload a file to get started</p>
                 </div>
-            </form>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -506,7 +190,7 @@
                 <h5 class="modal-title" id="createFolderModalLabel">Create New Folder</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ url_for('create_folder') }}" method="POST">
+            <form action="{{ url_for('documents.create_folder') }}" method="POST">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="folderName" class="form-label">Folder Name</label>
@@ -515,9 +199,11 @@
                     <div class="mb-3">
                         <label for="parentFolder" class="form-label">Parent Folder (Optional)</label>
                         <select class="form-select" id="parentFolder" name="parent_id">
-                            <option value="">Root (No Parent)</option>
+                            <option value="">Root Level</option>
                             {% for folder in all_folders %}
-                                <option value="{{ folder.id }}" {% if current_folder and current_folder.id == folder.id %}selected{% endif %}>{{ folder.name }}</option>
+                                <option value="{{ folder.id }}" {% if current_folder and current_folder.id == folder.id %}selected{% endif %}>
+                                    {{ folder.name }}
+                                </option>
                             {% endfor %}
                         </select>
                     </div>
@@ -525,6 +211,50 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">Create Folder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Upload File Modal -->
+<div class="modal fade" id="uploadFileModal" tabindex="-1" aria-labelledby="uploadFileModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadFileModalLabel">Upload File</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('documents.upload_file') }}" method="POST" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="fileUpload" class="form-label">Select File</label>
+                        <input type="file" class="form-control" id="fileUpload" name="file" required>
+                        <div class="form-text">
+                            Allowed formats: PDF, DOC, DOCX, XLS, XLSX, TXT, RTF, PNG, JPG, JPEG, GIF
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description (Optional)</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="uploadFolder" class="form-label">Destination Folder</label>
+                        <select class="form-select" id="uploadFolder" name="folder_id">
+                            <option value="intake_forms" {% if current_folder and current_folder.type == 'intake_forms' %}selected{% endif %}>Intake Forms</option>
+                            <option value="client_materials" {% if current_folder and current_folder.type == 'client_materials' %}selected{% endif %}>Client Materials</option>
+                            <option value="templates" {% if current_folder and current_folder.type == 'templates' %}selected{% endif %}>Templates</option>
+                            {% for folder in all_folders %}
+                                <option value="{{ folder.id }}" {% if current_folder and current_folder.id == folder.id %}selected{% endif %}>
+                                    {{ folder.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Upload</button>
                 </div>
             </form>
         </div>
@@ -539,17 +269,17 @@
                 <h5 class="modal-title" id="renameFileModalLabel">Rename File</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ url_for('rename_file') }}" method="POST">
+            <form action="{{ url_for('documents.rename_file') }}" method="POST">
                 <div class="modal-body">
                     <input type="hidden" id="renameFileId" name="file_id">
                     <div class="mb-3">
-                        <label for="newFileName" class="form-label">New Name</label>
+                        <label for="newFileName" class="form-label">New File Name</label>
                         <input type="text" class="form-control" id="newFileName" name="new_name" required>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="submit" class="btn btn-primary">Rename</button>
                 </div>
             </form>
         </div>
@@ -564,10 +294,10 @@
                 <h5 class="modal-title" id="deleteFileModalLabel">Delete File</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ url_for('delete_file') }}" method="POST">
+            <form action="{{ url_for('documents.delete_file') }}" method="POST">
                 <div class="modal-body">
                     <input type="hidden" id="deleteFileId" name="file_id">
-                    <p>Are you sure you want to delete <strong id="deleteFileName"></strong>?</p>
+                    <p>Are you sure you want to delete <span id="deleteFileName" class="fw-bold"></span>?</p>
                     <p class="text-danger">This action cannot be undone.</p>
                 </div>
                 <div class="modal-footer">
@@ -578,96 +308,42 @@
         </div>
     </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-    // Initialize modals
-    document.addEventListener('DOMContentLoaded', function() {
-        // Handle rename file modal
-        const renameFileModal = document.getElementById('renameFileModal');
-        if (renameFileModal) {
-            renameFileModal.addEventListener('show.bs.modal', function(event) {
-                const button = event.relatedTarget;
-                const fileId = button.getAttribute('data-file-id');
-                const fileName = button.getAttribute('data-file-name');
-                
-                document.getElementById('renameFileId').value = fileId;
-                document.getElementById('newFileName').value = fileName;
-            });
-        }
-        
-        // Handle delete file modal
-        const deleteFileModal = document.getElementById('deleteFileModal');
-        if (deleteFileModal) {
-            deleteFileModal.addEventListener('show.bs.modal', function(event) {
-                const button = event.relatedTarget;
-                const fileId = button.getAttribute('data-file-id');
-                const fileName = button.getAttribute('data-file-name');
-                
-                document.getElementById('deleteFileId').value = fileId;
-                document.getElementById('deleteFileName').textContent = fileName;
-            });
-        }
-        
-        // Handle drag and drop upload
-        const uploadArea = document.querySelector('.upload-area');
-        const fileInput = document.getElementById('fileInput');
-        
-        if (uploadArea && fileInput) {
-            // Prevent defaults on drag events
-            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-                uploadArea.addEventListener(eventName, preventDefaults, false);
-            });
+document.addEventListener('DOMContentLoaded', function() {
+    // Setup rename file modal
+    const renameModal = document.getElementById('renameFileModal');
+    if (renameModal) {
+        renameModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const fileId = button.getAttribute('data-file-id');
+            const fileName = button.getAttribute('data-file-name');
             
-            function preventDefaults(e) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
+            const fileIdInput = renameModal.querySelector('#renameFileId');
+            const fileNameInput = renameModal.querySelector('#newFileName');
             
-            // Highlight effect when dragging over
-            ['dragenter', 'dragover'].forEach(eventName => {
-                uploadArea.addEventListener(eventName, highlight, false);
-            });
+            fileIdInput.value = fileId;
+            fileNameInput.value = fileName;
+        });
+    }
+    
+    // Setup delete file modal
+    const deleteModal = document.getElementById('deleteFileModal');
+    if (deleteModal) {
+        deleteModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const fileId = button.getAttribute('data-file-id');
+            const fileName = button.getAttribute('data-file-name');
             
-            ['dragleave', 'drop'].forEach(eventName => {
-                uploadArea.addEventListener(eventName, unhighlight, false);
-            });
+            const fileIdInput = deleteModal.querySelector('#deleteFileId');
+            const fileNameSpan = deleteModal.querySelector('#deleteFileName');
             
-            function highlight() {
-                uploadArea.classList.add('border-primary');
-            }
-            
-            function unhighlight() {
-                uploadArea.classList.remove('border-primary');
-            }
-            
-            // Handle dropped files
-            uploadArea.addEventListener('drop', handleDrop, false);
-            
-            function handleDrop(e) {
-                const dt = e.dataTransfer;
-                const files = dt.files;
-                
-                if (files.length > 0) {
-                    fileInput.files = files;
-                    
-                    // Submit the files - this would need to be expanded for production use
-                    const formData = new FormData();
-                    Array.from(files).forEach(file => {
-                        formData.append('files[]', file);
-                    });
-                    
-                    // Here you would normally send formData via AJAX
-                    console.log('Files ready to upload:', files);
-                    
-                    // For now, just show a message
-                    alert(`Files selected: ${files.length}. Ready to upload.`);
-                    
-                    // Optionally, open the upload modal with these files pre-selected
-                    const uploadModal = new bootstrap.Modal(document.getElementById('uploadFileModal'));
-                    uploadModal.show();
-                }
-            }
-        }
-    });
+            fileIdInput.value = fileId;
+            fileNameSpan.textContent = fileName;
+        });
+    }
+});
 </script>
 {% endblock %}
