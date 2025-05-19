@@ -3092,6 +3092,13 @@ def admin_update_user(user_id):
         
     return redirect(url_for('settings'))
 
+# Staff Management
+@app.route('/manage-staff', methods=['GET'])
+def manage_staff():
+    # Get all users
+    users = User.query.all()
+    return render_template('staff_management.html', users=users, current_user=current_user)
+
 # Calendly webhooks
 @app.route('/webhooks/calendly', methods=['POST'])
 def calendly_webhook():

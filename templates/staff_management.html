@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+
+{% block title %}Staff Management - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .staff-card {
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+    
+    .staff-header {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .staff-body {
+        padding: 15px;
+    }
+    
+    .staff-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+    }
+    
+    .role-badge {
+        font-size: 0.7rem;
+        padding: 3px 8px;
+        border-radius: 12px;
+        display: inline-block;
+    }
+    
+    .role-admin {
+        background-color: #cce5ff;
+        color: #0d6efd;
+    }
+    
+    .role-staff {
+        background-color: #d4edda;
+        color: #198754;
+    }
+    
+    .role-practitioner {
+        background-color: #fff3cd;
+        color: #ffc107;
+    }
+    
+    .add-staff-button {
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2">Staff Management</h1>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStaffModal">
+            <i class="fas fa-plus me-1"></i> Add New Staff
+        </button>
+    </div>
+
+    {% if get_flashed_messages() %}
+    <div class="row">
+        <div class="col-12">
+            {% for category, message in get_flashed_messages(with_categories=true) %}
+            <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        {% for user in users %}
+        <div class="col-md-6 col-lg-4">
+            <div class="staff-card">
+                <div class="staff-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">{{ user.username }}</h5>
+                    <span class="role-badge role-{{ user.role.lower() }}">{{ user.role }}</span>
+                </div>
+                <div class="staff-body">
+                    <div><i class="fas fa-envelope me-2 text-muted"></i> {{ user.email }}</div>
+                    <div><i class="fas fa-clock me-2 text-muted"></i> Joined: {{ user.created_at.strftime('%b %d, %Y') }}</div>
+                    
+                    <div class="staff-actions">
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editStaffModal{{ user.id }}">
+                            <i class="fas fa-edit me-1"></i> Edit
+                        </button>
+                        {% if user.id != current_user.id %}
+                        <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteStaffModal{{ user.id }}">
+                            <i class="fas fa-trash-alt me-1"></i> Delete
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Edit Staff Modal -->
+            <div class="modal fade" id="editStaffModal{{ user.id }}" tabindex="-1" aria-labelledby="editStaffModalLabel{{ user.id }}" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="editStaffModalLabel{{ user.id }}">Edit Staff Member</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <form action="{{ url_for('update_user', user_id=user.id) }}" method="POST">
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label for="username{{ user.id }}" class="form-label">Username</label>
+                                    <input type="text" class="form-control" id="username{{ user.id }}" name="username" value="{{ user.username }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="email{{ user.id }}" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="email{{ user.id }}" name="email" value="{{ user.email }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="role{{ user.id }}" class="form-label">Role</label>
+                                    <select class="form-select" id="role{{ user.id }}" name="role">
+                                        <option value="Admin" {% if user.role == 'Admin' %}selected{% endif %}>Admin</option>
+                                        <option value="Staff" {% if user.role == 'Staff' %}selected{% endif %}>Staff</option>
+                                        <option value="Practitioner" {% if user.role == 'Practitioner' %}selected{% endif %}>Practitioner</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="password{{ user.id }}" class="form-label">New Password (leave blank to keep current)</label>
+                                    <input type="password" class="form-control" id="password{{ user.id }}" name="password">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Delete Staff Modal -->
+            {% if user.id != current_user.id %}
+            <div class="modal fade" id="deleteStaffModal{{ user.id }}" tabindex="-1" aria-labelledby="deleteStaffModalLabel{{ user.id }}" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="deleteStaffModalLabel{{ user.id }}">Confirm Delete</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>Are you sure you want to delete <strong>{{ user.username }}</strong>?</p>
+                            <p class="text-danger"><small>This action cannot be undone.</small></p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <a href="{{ url_for('delete_user', user_id=user.id) }}" class="btn btn-danger">Delete</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if not users %}
+    <div class="alert alert-info">
+        No staff members found. Add your first staff member using the button above.
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Staff Modal -->
+<div class="modal fade" id="addStaffModal" tabindex="-1" aria-labelledby="addStaffModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addStaffModalLabel">Add New Staff Member</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('add_user') }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="new_username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="new_username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="new_email" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_role" class="form-label">Role</label>
+                        <select class="form-select" id="new_role" name="role">
+                            <option value="Admin">Admin</option>
+                            <option value="Staff" selected>Staff</option>
+                            <option value="Practitioner">Practitioner</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="new_password" name="password" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Staff</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

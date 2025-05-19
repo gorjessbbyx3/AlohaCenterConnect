@@ -478,9 +478,14 @@
                         <div class="room-status-title">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <h3>Room Status</h3>
-                                <a href="{{ url_for('rooms') }}" class="btn btn-sm btn-outline-primary" style="font-size: 0.7rem; padding: 2px 5px;">
-                                    <i class="fas fa-edit me-1"></i>Manage
-                                </a>
+                                <div class="d-flex">
+                                    <a href="{{ url_for('manage_staff') }}" class="btn btn-sm btn-outline-secondary me-1" style="font-size: 0.7rem; padding: 2px 5px;">
+                                        <i class="fas fa-users me-1"></i>Staff
+                                    </a>
+                                    <a href="{{ url_for('rooms') }}" class="btn btn-sm btn-outline-primary" style="font-size: 0.7rem; padding: 2px 5px;">
+                                        <i class="fas fa-edit me-1"></i>Rooms
+                                    </a>
+                                </div>
                             </div>
                         </div>
                         
@@ -515,11 +520,11 @@
                                     <div class="room-card-body">
                                         <h4 class="room-name">{{ room_info.room.name }}</h4>
                                         
-                                        {% if room_info.room.capacity == 6 %}
+                                        {% if room_info.room.capacity > 0 %}
                                         <div class="chair-indicators">
                                             {% if room_info.current_appointment and room_info.current_appointment.is_group_booking %}
                                                 {% set seats_booked = room_info.current_appointment.seats_booked|int %}
-                                                {% for i in range(6) %}
+                                                {% for i in range(room_info.room.capacity) %}
                                                     {% if i < seats_booked %}
                                                         <div class="chair-indicator occupied"></div>
                                                     {% else %}
@@ -527,10 +532,23 @@
                                                     {% endif %}
                                                 {% endfor %}
                                             {% else %}
-                                                {% for i in range(6) %}
+                                                {% for i in range(room_info.room.capacity) %}
                                                     <div class="chair-indicator"></div>
                                                 {% endfor %}
                                             {% endif %}
+                                            <span class="ms-2" style="font-size: 0.65rem; color: #6c757d;">
+                                                Available: 
+                                                {% if room_info.current_appointment and room_info.current_appointment.is_group_booking %}
+                                                    {{ room_info.room.capacity - (room_info.current_appointment.seats_booked|int) }}
+                                                {% else %}
+                                                    {% if room_info.is_available %}
+                                                        {{ room_info.room.capacity }}
+                                                    {% else %}
+                                                        0
+                                                    {% endif %}
+                                                {% endif %}
+                                                chairs
+                                            </span>
                                         </div>
                                         {% endif %}
                                         
