@@ -25,7 +25,7 @@
                     <h5 class="mb-0">Create New Gift Card</h5>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="{{ url_for('create_gift_card') }}">
+                    <form method="POST" action="{{ url_for('create_giftcard') }}">
                         <div class="mb-3">
                             <label for="initial_value" class="form-label">Initial Value ($)</label>
                             <input type="number" class="form-control" id="initial_value" name="initial_value" min="5" step="0.01" required>
@@ -72,7 +72,7 @@
                     <h5 class="mb-0">Check Gift Card Balance</h5>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="{{ url_for('check_gift_card') }}">
+                    <form method="POST" action="{{ url_for('check_giftcard') }}">
                         <div class="mb-3">
                             <label for="gift_card_code" class="form-label">Gift Card Code</label>
                             <input type="text" class="form-control" id="gift_card_code" name="gift_card_code" required>
