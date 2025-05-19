@@ -639,6 +639,17 @@
                             <div class="d-flex justify-content-center">
                                 <span id="selected-payment-method-display" class="badge bg-primary px-3 py-2">Credit Card</span>
                             </div>
+                            <!-- Card Reader/Manual Option (only shown when credit card is selected) -->
+                            <div id="card-entry-options" class="card-entry-options mt-2 text-center" style="display: none;">
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-secondary active" id="manual-card-entry">
+                                        <i class="fas fa-keyboard me-1"></i> Manual Entry
+                                    </button>
+                                    <button class="btn btn-outline-secondary" id="b250-reader-entry">
+                                        <i class="fas fa-bluetooth me-1"></i> B250 Reader
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                         
                         <!-- Pay buttons stacked vertically -->
@@ -2895,34 +2906,50 @@
                 case 'card':
                     displayText = 'Credit Card';
                     badgeClass = 'bg-primary';
+                    // Show card entry options
+                    $('#card-entry-options').show();
                     break;
                 case 'cash':
                     displayText = 'Cash';
                     badgeClass = 'bg-success';
+                    // Hide card entry options
+                    $('#card-entry-options').hide();
                     break;
                 case 'check':
                     displayText = 'Check';
                     badgeClass = 'bg-secondary';
+                    // Hide card entry options
+                    $('#card-entry-options').hide();
                     break;
                 case 'gift_card':
                     displayText = 'Gift Card';
                     badgeClass = 'bg-warning';
+                    // Hide card entry options
+                    $('#card-entry-options').hide();
                     break;
                 case 'venmo':
                     displayText = 'Venmo';
                     badgeClass = 'bg-info';
+                    // Hide card entry options
+                    $('#card-entry-options').hide();
                     break;
                 case 'llc_comp':
                     displayText = 'LLC Comp';
                     badgeClass = 'bg-success';
+                    // Hide card entry options
+                    $('#card-entry-options').hide();
                     break;
                 case 'foundation':
                     displayText = 'Foundation Pay';
                     badgeClass = 'bg-info';
+                    // Hide card entry options
+                    $('#card-entry-options').hide();
                     break;
                 default:
                     displayText = method;
                     badgeClass = 'bg-dark';
+                    // Hide card entry options
+                    $('#card-entry-options').hide();
             }
             
             $('#selected-payment-method-display')
@@ -3067,6 +3094,92 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Credit Card Processing Modal (for manual entry and B250 reader) -->
+<div class="modal fade" id="card-payment-modal" tabindex="-1" aria-labelledby="cardPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cardPaymentModalLabel">Process Credit Card Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Card Entry Method Selection -->
+                <div class="mb-4 text-center">
+                    <div class="btn-group btn-group-lg w-100">
+                        <button class="btn btn-outline-primary active" id="modal-manual-entry-btn">
+                            <i class="fas fa-keyboard me-1"></i> Manual Entry
+                        </button>
+                        <button class="btn btn-outline-primary" id="modal-b250-reader-btn">
+                            <i class="fas fa-bluetooth me-1"></i> B250 Reader
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Manual Card Entry Form -->
+                <div id="manual-card-form">
+                    <div class="mb-3">
+                        <label for="card-number" class="form-label">Card Number</label>
+                        <input type="text" class="form-control" id="card-number" placeholder="•••• •••• •••• ••••" maxlength="19">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="card-expiry" class="form-label">Expiration (MM/YY)</label>
+                            <input type="text" class="form-control" id="card-expiry" placeholder="MM/YY" maxlength="5">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="card-cvv" class="form-label">CVV</label>
+                            <input type="text" class="form-control" id="card-cvv" placeholder="•••" maxlength="4">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="card-zip" class="form-label">Billing ZIP Code</label>
+                        <input type="text" class="form-control" id="card-zip" placeholder="12345" maxlength="5">
+                    </div>
+                </div>
+                
+                <!-- B250 Reader Interface -->
+                <div id="b250-reader-interface" style="display: none;">
+                    <div class="text-center p-4">
+                        <div class="mb-4">
+                            <i class="fas fa-bluetooth text-primary" style="font-size: 3rem;"></i>
+                        </div>
+                        <h5 class="mb-3">Swift B250 Card Reader</h5>
+                        <div id="reader-status" class="mb-3">
+                            <span class="badge bg-secondary">Not Connected</span>
+                        </div>
+                        <div class="mb-4">
+                            <button id="connect-reader-btn" class="btn btn-primary">
+                                <i class="fas fa-link me-2"></i> Connect Reader
+                            </button>
+                        </div>
+                        <div id="reader-instructions" class="alert alert-info text-start" style="display: none;">
+                            <p><strong>Instructions:</strong></p>
+                            <ol class="mb-0 ps-3">
+                                <li>Make sure the B250 reader is powered on</li>
+                                <li>Click "Connect Reader" to pair via Bluetooth</li>
+                                <li>Once connected, swipe, tap, or insert the card</li>
+                                <li>Follow any prompts on the reader display</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Total Amount to Charge -->
+                <div class="alert alert-info mt-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Total Amount:</span>
+                        <strong id="card-payment-amount">$0.00</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="process-card-payment-btn">Process Payment</button>
             </div>
         </div>
     </div>
