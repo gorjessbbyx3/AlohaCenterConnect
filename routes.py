@@ -24,7 +24,7 @@ from models import (
     Room, Appointment, AppointmentService, Transaction, TransactionItem,
     GiftCard, GiftCardTransaction, Grant, GrantGoal, GrantAccomplishment,
     GrantTestimonial, IntakeForm, Notification, FundraisingCampaign, FundraisingDonation,
-    GroupRoomBooking
+    GroupRoomBooking, Business
 )
 from appointment_reminders import send_reminders
 from utils import calculate_tax, format_currency, send_notification, generate_gift_card_code
@@ -1265,6 +1265,148 @@ def clients():
     pets_list = Pet.query.all()
     businesses_list = Business.query.order_by(Business.name).all()
     return render_template('clients.html', clients=clients_list, pets=pets_list, businesses=businesses_list)
+    
+@app.route('/create-profile', methods=['POST'])
+@login_required
+def create_profile():
+    """
+    Create a new profile (client, pet, or business)
+    """
+    try:
+        profile_type = request.form.get('profile_type')
+        
+        # Process based on profile type
+        if profile_type == 'client':
+            # Create new client
+            client = Client(
+                first_name=request.form.get('client_first_name'),
+                last_name=request.form.get('client_last_name'),
+                email=request.form.get('client_email'),
+                phone=request.form.get('client_phone'),
+                address=request.form.get('client_address'),
+                city=request.form.get('client_city'),
+                state=request.form.get('client_state'),
+                zip_code=request.form.get('client_zip_code'),
+                notes=request.form.get('client_notes')
+            )
+            
+            db.session.add(client)
+            db.session.commit()
+            
+            # Check if we need to link this client to an existing pet
+            if 'link_pet' in request.form and request.form.get('link_pet') == 'yes':
+                existing_pet_id = request.form.get('existing_pet_id')
+                if existing_pet_id:
+                    pet = Pet.query.get(existing_pet_id)
+                    if pet:
+                        # If pet already has a client and it's not this one
+                        if pet.client_id and pet.client_id != client.id:
+                            # Create a many-to-many relationship (not directly supported in current model)
+                            # For now, we'll switch the pet to this new client
+                            # In the future, this could be implemented with a junction table
+                            flash(f'Pet {pet.name} was reassigned from previous owner to {client.first_name} {client.last_name}', 'warning')
+                        
+                        pet.client_id = client.id
+                        db.session.commit()
+                        flash(f'Successfully linked pet {pet.name} to client', 'success')
+            
+            flash('Client created successfully!', 'success')
+            return redirect(url_for('client_profile', client_id=client.id))
+            
+        elif profile_type == 'pet':
+            # Process pet creation
+            pet = Pet(
+                name=request.form.get('pet_name'),
+                species=request.form.get('pet_species'),
+                breed=request.form.get('pet_breed'),
+                color=request.form.get('pet_color'),
+                microchip_id=request.form.get('pet_microchip'),
+                special_needs=request.form.get('pet_special_needs'),
+                vaccination_status=request.form.get('pet_vaccination_status', 'unknown')
+            )
+            
+            # Process optional numeric fields
+            try:
+                if request.form.get('pet_age'):
+                    pet.age = int(request.form.get('pet_age'))
+                if request.form.get('pet_weight'):
+                    pet.weight = float(request.form.get('pet_weight'))
+            except (ValueError, TypeError):
+                # Handle conversion errors silently
+                pass
+                
+            # Handle boolean fields
+            pet.is_spayed_neutered = 'pet_spayed_neutered' in request.form
+            
+            # Handle owner assignment
+            owner_type = request.form.get('owner_type')
+            
+            if owner_type == 'client':
+                # Multiple client owners can be selected
+                client_owner_ids = request.form.getlist('client_owner_ids')
+                if client_owner_ids and client_owner_ids[0]:  # Check if the list is not empty and first element is not empty
+                    # For now, just assign to the first client since our model doesn't directly support many-to-many
+                    pet.client_id = int(client_owner_ids[0])
+                    
+                    # If there are additional owners, note it in the pet's notes
+                    if len(client_owner_ids) > 1:
+                        additional_owners = []
+                        for owner_id in client_owner_ids[1:]:
+                            owner = Client.query.get(int(owner_id))
+                            if owner:
+                                additional_owners.append(f"{owner.first_name} {owner.last_name}")
+                        
+                        additional_owners_note = "Additional owners: " + ", ".join(additional_owners)
+                        if pet.notes:
+                            pet.notes += "\n\n" + additional_owners_note
+                        else:
+                            pet.notes = additional_owners_note
+            
+            elif owner_type == 'business':
+                business_id = request.form.get('business_owner_id')
+                if business_id:
+                    pet.business_id = int(business_id)
+            
+            # Save the pet
+            db.session.add(pet)
+            db.session.commit()
+            
+            flash('Pet profile created successfully!', 'success')
+            if pet.client_id:
+                return redirect(url_for('client_profile', client_id=pet.client_id))
+            else:
+                # Redirect to pets list if no client is associated
+                return redirect(url_for('pets.pet_details', pet_id=pet.id))
+            
+        elif profile_type == 'business':
+            # Create new business
+            business = Business(
+                name=request.form.get('business_name'),
+                contact_person=request.form.get('business_contact_person'),
+                email=request.form.get('business_email'),
+                phone=request.form.get('business_phone'),
+                business_type=request.form.get('business_type'),
+                address=request.form.get('business_address'),
+                city=request.form.get('business_city'),
+                state=request.form.get('business_state'),
+                zip_code=request.form.get('business_zip_code'),
+                notes=request.form.get('business_notes')
+            )
+            
+            db.session.add(business)
+            db.session.commit()
+            
+            flash('Business profile created successfully!', 'success')
+            return redirect(url_for('clients'))  # Redirect to the clients page for now
+        
+        else:
+            flash('Invalid profile type specified', 'error')
+            return redirect(url_for('clients'))
+            
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating profile: {str(e)}', 'error')
+        return redirect(url_for('clients'))
 
 @app.route('/clients/<int:client_id>')
 @login_required
