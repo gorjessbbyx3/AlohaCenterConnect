@@ -1114,6 +1114,48 @@
 <script src="{{ url_for('static', filename='js/appointments.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        // Handle view type switching
+        const viewTypeBtns = document.querySelectorAll('.view-type-btn');
+        viewTypeBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                // Remove active class from all view type buttons
+                viewTypeBtns.forEach(b => b.classList.remove('active'));
+                // Add active class to clicked button
+                this.classList.add('active');
+                
+                // Get the selected view type
+                const viewType = this.getAttribute('data-view-type');
+                
+                // Show the selected view and hide others
+                document.querySelectorAll('.view-container').forEach(container => {
+                    if (container.getAttribute('data-view-type') === viewType) {
+                        container.style.display = 'block';
+                    } else {
+                        container.style.display = 'none';
+                    }
+                });
+                
+                // Store the user's preference
+                localStorage.setItem('appointment-view-type', viewType);
+            });
+        });
+        
+        // Set initial active view based on user's last selected view or default to daily
+        const savedViewType = localStorage.getItem('appointment-view-type') || 'daily';
+        const activeViewBtn = document.querySelector(`.view-type-btn[data-view-type="${savedViewType}"]`);
+        if (activeViewBtn) {
+            activeViewBtn.classList.add('active');
+            // Trigger click to activate the view
+            activeViewBtn.click();
+        } else {
+            // Default to daily view if no saved preference
+            const dailyViewBtn = document.querySelector('.view-type-btn[data-view-type="daily"]');
+            if (dailyViewBtn) {
+                dailyViewBtn.classList.add('active');
+                dailyViewBtn.click();
+            }
+        }
+        
         const refreshBtn = document.getElementById('refresh-btn');
         if (refreshBtn) {
             refreshBtn.addEventListener('click', function() {
