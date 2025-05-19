@@ -1197,6 +1197,183 @@
             });
         }
         
+        // Initialize tooltip container
+        $("body").append('<div class="appointment-tooltip" id="appointment-tooltip"></div>');
+        const tooltip = $("#appointment-tooltip");
+        
+        // Tooltip functionality for appointments
+        $(document).on("mouseenter", ".appointment-card, .daily-appointment", function(e) {
+            const appointment = $(this);
+            const appointmentId = appointment.data("id");
+            const clientName = appointment.data("client");
+            const serviceName = appointment.data("service");
+            const startTime = appointment.data("start");
+            const endTime = appointment.data("end");
+            const status = appointment.data("status");
+            const practitioner = appointment.data("practitioner");
+            const paymentStatus = appointment.data("payment") || "unpaid";
+            const notes = appointment.data("notes") || "No notes";
+            
+            // Format the tooltip content
+            let tooltipContent = `
+                <h6>${clientName}</h6>
+                <p><strong>Service:</strong> ${serviceName}</p>
+                <p><strong>Time:</strong> ${startTime} - ${endTime}</p>
+                <p><strong>Status:</strong> <span class="badge bg-${getStatusColor(status)}">${capitalizeFirstLetter(status)}</span></p>
+                <p><strong>Practitioner:</strong> ${practitioner}</p>
+                <p><strong>Payment:</strong> <span class="badge bg-${getPaymentColor(paymentStatus)}">${capitalizeFirstLetter(paymentStatus)}</span></p>
+                <p><strong>Notes:</strong> ${notes}</p>
+            `;
+            
+            tooltip.html(tooltipContent);
+            
+            // Position the tooltip near the appointment
+            const appointmentOffset = appointment.offset();
+            const appointmentWidth = appointment.width();
+            const appointmentHeight = appointment.height();
+            
+            tooltip.css({
+                top: appointmentOffset.top + appointmentHeight + 10,
+                left: appointmentOffset.left + (appointmentWidth / 2) - 140
+            });
+            
+            tooltip.addClass("appointment-tooltip-visible");
+        });
+        
+        $(document).on("mouseleave", ".appointment-card, .daily-appointment", function() {
+            tooltip.removeClass("appointment-tooltip-visible");
+        });
+        
+        // Drag and drop functionality for appointment cards
+        let draggedAppointment = null;
+        let originalPosition = null;
+        
+        $(document).on("mousedown", ".appointment-card", function(e) {
+            // Only allow left mouse button
+            if (e.button !== 0) return;
+            
+            draggedAppointment = $(this);
+            originalPosition = {
+                top: draggedAppointment.css("top"),
+                left: draggedAppointment.css("left"),
+                parent: draggedAppointment.parent()
+            };
+            
+            draggedAppointment.addClass("dragging");
+            
+            e.preventDefault();
+        });
+        
+        $(document).on("mousemove", function(e) {
+            if (!draggedAppointment) return;
+            
+            // Move the appointment with the cursor
+            draggedAppointment.css({
+                position: "fixed",
+                top: e.clientY - 20,
+                left: e.clientX - 100,
+                width: "200px",
+                zIndex: 1000
+            });
+        });
+        
+        $(document).on("mouseup", function(e) {
+            if (!draggedAppointment) return;
+            
+            const appointmentId = draggedAppointment.data("id");
+            
+            // Check if dropping on a valid time slot
+            const targetElement = $(document.elementFromPoint(e.clientX, e.clientY));
+            const timeSlot = targetElement.closest(".room-cell");
+            
+            if (timeSlot.length) {
+                const roomId = timeSlot.data("room");
+                const timeSlotStart = timeSlot.data("time");
+                
+                // Ask for confirmation
+                if (confirm(`Reschedule this appointment to ${timeSlotStart} in ${timeSlot.closest("table").find(`th:eq(${timeSlot.index()})`).text().trim()}?`)) {
+                    // Send AJAX request to update the appointment
+                    $.ajax({
+                        url: "/appointments/reschedule",
+                        method: "POST",
+                        data: {
+                            appointment_id: appointmentId,
+                            room_id: roomId,
+                            start_time: timeSlotStart
+                        },
+                        success: function(response) {
+                            // Show success notification
+                            showNotification("success", "Appointment Rescheduled", 
+                                "The appointment has been successfully rescheduled.");
+                            
+                            // Refresh the calendar to show the updated appointment
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 1000);
+                        },
+                        error: function(xhr) {
+                            // Show error notification
+                            showNotification("error", "Error Rescheduling", 
+                                xhr.responseJSON && xhr.responseJSON.error 
+                                    ? xhr.responseJSON.error 
+                                    : "There was a problem rescheduling the appointment.");
+                            
+                            // Return appointment to original position
+                            resetDraggedAppointment();
+                        }
+                    });
+                } else {
+                    // Return appointment to original position if cancelled
+                    resetDraggedAppointment();
+                }
+            } else {
+                // Not dropped on a valid time slot, return to original position
+                resetDraggedAppointment();
+            }
+        });
+        
+        function resetDraggedAppointment() {
+            if (!draggedAppointment) return;
+            
+            draggedAppointment.removeClass("dragging");
+            draggedAppointment.css({
+                position: "absolute",
+                top: originalPosition.top,
+                left: originalPosition.left,
+                width: "90%",
+                zIndex: 10
+            });
+            
+            originalPosition.parent.append(draggedAppointment);
+            
+            draggedAppointment = null;
+            originalPosition = null;
+        }
+        
+        // Helper functions
+        function getStatusColor(status) {
+            switch (status) {
+                case 'scheduled': return 'primary';
+                case 'checked-in': return 'success';
+                case 'completed': return 'secondary';
+                case 'cancelled': return 'danger';
+                default: return 'info';
+            }
+        }
+        
+        function getPaymentColor(status) {
+            switch (status) {
+                case 'paid': return 'success';
+                case 'unpaid': return 'warning';
+                case 'partial': return 'info';
+                default: return 'secondary';
+            }
+        }
+        
+        function capitalizeFirstLetter(string) {
+            return string.charAt(0).toUpperCase() + string.slice(1);
+        }
+        
         // Auto-update room status every 30 seconds
         setInterval(function() {
             console.log('Refreshing room status...');

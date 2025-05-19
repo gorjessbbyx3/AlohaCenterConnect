@@ -3649,6 +3649,93 @@ def get_room_status():
 
 # End of room status routes
 
+# Appointment reschedule route for drag-and-drop functionality
+@app.route('/appointments/reschedule', methods=['POST'])
+@login_required
+def reschedule_appointment():
+    """API endpoint to reschedule an appointment via drag-and-drop"""
+    try:
+        appointment_id = request.form.get('appointment_id')
+        room_id = request.form.get('room_id')
+        start_time_str = request.form.get('start_time')
+        
+        if not appointment_id or not room_id or not start_time_str:
+            return jsonify({'error': 'Missing required parameters'}), 400
+        
+        # Get the appointment
+        appointment = Appointment.query.get(appointment_id)
+        if not appointment:
+            return jsonify({'error': 'Appointment not found'}), 404
+        
+        # Get the room
+        room = Room.query.get(room_id)
+        if not room:
+            return jsonify({'error': 'Room not found'}), 404
+        
+        # Parse the new start time
+        start_time = datetime.strptime(start_time_str, '%Y-%m-%d %H:%M')
+        
+        # Calculate the duration of the original appointment
+        original_duration = (appointment.end_time - appointment.start_time).total_seconds() / 60
+        
+        # Calculate the new end time
+        end_time = start_time + timedelta(minutes=original_duration)
+        
+        # Check if the room is available for the new time slot
+        conflicting_appointments = Appointment.query.filter(
+            Appointment.room_id == room_id,
+            Appointment.id != appointment_id,  # Exclude the current appointment
+            Appointment.status != 'cancelled',
+            db.or_(
+                # Start time falls within another appointment
+                db.and_(
+                    Appointment.start_time <= start_time,
+                    Appointment.end_time > start_time
+                ),
+                # End time falls within another appointment
+                db.and_(
+                    Appointment.start_time < end_time,
+                    Appointment.end_time >= end_time
+                ),
+                # Completely encompasses another appointment
+                db.and_(
+                    Appointment.start_time >= start_time,
+                    Appointment.end_time <= end_time
+                )
+            )
+        ).all()
+        
+        if conflicting_appointments:
+            return jsonify({'error': 'The selected time slot conflicts with an existing appointment'}), 400
+        
+        # For group bookings, check room capacity
+        if appointment.is_group_booking and appointment.seats_booked:
+            if room.capacity < appointment.seats_booked:
+                return jsonify({'error': f'This room only has capacity for {room.capacity} people, but the appointment requires {appointment.seats_booked} seats'}), 400
+        
+        # Update the appointment
+        appointment.room_id = room_id
+        appointment.start_time = start_time
+        appointment.end_time = end_time
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Appointment rescheduled successfully',
+            'appointment': {
+                'id': appointment.id,
+                'client': f"{appointment.client.first_name} {appointment.client.last_name}" if appointment.client else "No client",
+                'start_time': appointment.start_time.strftime('%Y-%m-%d %H:%M'),
+                'end_time': appointment.end_time.strftime('%Y-%m-%d %H:%M'),
+                'room': room.name
+            }
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
 # Appointment reminder routes
 @app.route('/appointments/send-reminders', methods=['POST'])
 @login_required
