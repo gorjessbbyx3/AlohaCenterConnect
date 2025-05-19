@@ -153,17 +153,19 @@
                                             </div>
                                         </div>
                                         
-                                        <!-- Client Selection -->
+                                        <!-- Client Selection - Search Bar -->
                                         <div class="mb-3" id="clientSelection" {% if owner_type != 'client' %}style="display: none;"{% endif %}>
-                                            <label for="client_id" class="form-label">Client</label>
-                                            <select class="form-select" id="client_id" name="client_id">
-                                                <option value="">Select client...</option>
-                                                {% for client in clients %}
-                                                <option value="{{ client.id }}" {% if pet.client_id == client.id %}selected{% endif %}>
-                                                    {{ client.last_name }}, {{ client.first_name }}
-                                                </option>
-                                                {% endfor %}
-                                            </select>
+                                            <label for="client_search" class="form-label">Search Client</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="client_search" placeholder="Type client name to search..." 
+                                                       {% if pet.client_id and owner_type == 'client' %}
+                                                           value="{{ pet.client.last_name }}, {{ pet.client.first_name }}"
+                                                       {% endif %}>
+                                                <input type="hidden" id="client_id" name="client_id" 
+                                                       {% if pet.client_id %}value="{{ pet.client_id }}"{% endif %}>
+                                                <button class="btn btn-outline-secondary" type="button" id="clearClientBtn">Clear</button>
+                                            </div>
+                                            <div id="clientSearchResults" class="list-group mt-2" style="max-height: 200px; overflow-y: auto; display: none;"></div>
                                         </div>
                                         
                                         <!-- Business Selection -->
@@ -275,6 +277,78 @@
         if (ownerClientRadio.checked) {
             clientSelection.style.display = 'block';
         }
+        
+        // Client search functionality
+        const clientSearchInput = document.getElementById('client_search');
+        const clientSearchResults = document.getElementById('clientSearchResults');
+        const clientIdInput = document.getElementById('client_id');
+        const clearClientBtn = document.getElementById('clearClientBtn');
+        
+        let searchTimeout;
+
+        clientSearchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const searchTerm = this.value.trim();
+            
+            if (searchTerm.length < 2) {
+                clientSearchResults.style.display = 'none';
+                return;
+            }
+            
+            // Add a small delay to avoid too many requests
+            searchTimeout = setTimeout(() => {
+                // Make an AJAX request to search for clients
+                fetch(`/api/clients/search?term=${encodeURIComponent(searchTerm)}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        clientSearchResults.innerHTML = '';
+                        
+                        if (data.clients.length === 0) {
+                            const noResults = document.createElement('div');
+                            noResults.className = 'list-group-item';
+                            noResults.textContent = 'No clients found';
+                            clientSearchResults.appendChild(noResults);
+                        } else {
+                            data.clients.forEach(client => {
+                                const clientItem = document.createElement('a');
+                                clientItem.href = '#';
+                                clientItem.className = 'list-group-item list-group-item-action';
+                                clientItem.textContent = `${client.last_name}, ${client.first_name}`;
+                                clientItem.dataset.id = client.id;
+                                clientItem.dataset.name = `${client.last_name}, ${client.first_name}`;
+                                
+                                clientItem.addEventListener('click', function(e) {
+                                    e.preventDefault();
+                                    clientIdInput.value = this.dataset.id;
+                                    clientSearchInput.value = this.dataset.name;
+                                    clientSearchResults.style.display = 'none';
+                                });
+                                
+                                clientSearchResults.appendChild(clientItem);
+                            });
+                        }
+                        
+                        clientSearchResults.style.display = 'block';
+                    })
+                    .catch(error => {
+                        console.error('Error searching for clients:', error);
+                    });
+            }, 300);
+        });
+        
+        // Clear client selection
+        clearClientBtn.addEventListener('click', function() {
+            clientIdInput.value = '';
+            clientSearchInput.value = '';
+            clientSearchResults.style.display = 'none';
+        });
+        
+        // Hide search results when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!clientSelection.contains(e.target)) {
+                clientSearchResults.style.display = 'none';
+            }
+        });
         
         // Photo preview
         const photoInput = document.getElementById('photo');
