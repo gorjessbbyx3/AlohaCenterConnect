@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}Gift Cards{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="mb-4">Gift Cards</h1>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Create New Gift Card</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('create_gift_card') }}">
+                        <div class="mb-3">
+                            <label for="initial_value" class="form-label">Initial Value ($)</label>
+                            <input type="number" class="form-control" id="initial_value" name="initial_value" min="5" step="0.01" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="card_type" id="physical" value="physical" checked>
+                                <label class="form-check-label" for="physical">
+                                    Physical Card
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="card_type" id="digital" value="digital">
+                                <label class="form-check-label" for="digital">
+                                    Digital Card (Email)
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div id="digital_fields" class="d-none">
+                            <div class="mb-3">
+                                <label for="recipient_name" class="form-label">Recipient Name</label>
+                                <input type="text" class="form-control" id="recipient_name" name="recipient_name">
+                            </div>
+                            <div class="mb-3">
+                                <label for="recipient_email" class="form-label">Recipient Email</label>
+                                <input type="email" class="form-control" id="recipient_email" name="recipient_email">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="purchased_by" class="form-label">Purchased By</label>
+                            <input type="text" class="form-control" id="purchased_by" name="purchased_by">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">Create Gift Card</button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Check Gift Card Balance</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('check_gift_card') }}">
+                        <div class="mb-3">
+                            <label for="gift_card_code" class="form-label">Gift Card Code</label>
+                            <input type="text" class="form-control" id="gift_card_code" name="gift_card_code" required>
+                        </div>
+                        <button type="submit" class="btn btn-info text-white">Check Balance</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Active Gift Cards</h5>
+                </div>
+                <div class="card-body">
+                    {% if gift_cards %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Balance</th>
+                                        <th>Type</th>
+                                        <th>Created</th>
+                                        <th>Expires</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for card in gift_cards %}
+                                    <tr>
+                                        <td><strong>{{ card.code }}</strong></td>
+                                        <td>${{ card.current_balance|round(2) }}</td>
+                                        <td>{{ "Digital" if card.is_digital else "Physical" }}</td>
+                                        <td>{{ card.purchase_date.strftime('%m/%d/%Y') if card.purchase_date }}</td>
+                                        <td>{{ card.expiry_date.strftime('%m/%d/%Y') if card.expiry_date }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{{ url_for('gift_card_details', card_id=card.id) }}" class="btn btn-outline-primary">View</a>
+                                                {% if card.is_digital and card.recipient_email %}
+                                                <a href="{{ url_for('resend_gift_card', card_id=card.id) }}" class="btn btn-outline-success">Resend</a>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No active gift cards found.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle digital fields visibility based on card type selection
+    const digitalRadio = document.getElementById('digital');
+    const physicalRadio = document.getElementById('physical');
+    const digitalFields = document.getElementById('digital_fields');
+    
+    function updateFieldsVisibility() {
+        if (digitalRadio.checked) {
+            digitalFields.classList.remove('d-none');
+            document.getElementById('recipient_email').setAttribute('required', '');
+            document.getElementById('recipient_name').setAttribute('required', '');
+        } else {
+            digitalFields.classList.add('d-none');
+            document.getElementById('recipient_email').removeAttribute('required');
+            document.getElementById('recipient_name').removeAttribute('required');
+        }
+    }
+    
+    digitalRadio.addEventListener('change', updateFieldsVisibility);
+    physicalRadio.addEventListener('change', updateFieldsVisibility);
+    
+    // Initial check
+    updateFieldsVisibility();
+});
+</script>
+{% endblock %}
