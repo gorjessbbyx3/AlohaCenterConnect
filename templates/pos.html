@@ -1071,6 +1071,56 @@
     </div>
 </div>
 
+<!-- Numeric Keypad Modal -->
+<div class="modal fade" id="keypad-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="keypad-title">Enter Amount</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="keypad-display" class="form-label" id="keypad-label">Amount</label>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text" id="keypad-prefix">$</span>
+                        <input type="text" class="form-control form-control-lg" id="keypad-display">
+                    </div>
+                </div>
+                
+                <div class="keypad-quick-amounts mb-3">
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="5">$5</button>
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="10">$10</button>
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="20">$20</button>
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="50">$50</button>
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="100">$100</button>
+                </div>
+                
+                <div class="keypad-container">
+                    <div class="keypad-grid">
+                        <div class="keypad-btn" data-value="1">1</div>
+                        <div class="keypad-btn" data-value="2">2</div>
+                        <div class="keypad-btn" data-value="3">3</div>
+                        <div class="keypad-btn" data-value="4">4</div>
+                        <div class="keypad-btn" data-value="5">5</div>
+                        <div class="keypad-btn" data-value="6">6</div>
+                        <div class="keypad-btn" data-value="7">7</div>
+                        <div class="keypad-btn" data-value="8">8</div>
+                        <div class="keypad-btn" data-value="9">9</div>
+                        <div class="keypad-btn" data-value=".">.</div>
+                        <div class="keypad-btn" data-value="0">0</div>
+                        <div class="keypad-btn keypad-delete"><i class="fas fa-backspace"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="keypad-apply-btn">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Gift Card Modal -->
 <div class="modal fade" id="gift-card-modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
