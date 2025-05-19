@@ -3736,6 +3736,76 @@ def reschedule_appointment():
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
+# Route to block time slots via right-click context menu
+@app.route('/appointments/block-time', methods=['POST'])
+@login_required
+def block_time_slot():
+    """Create a blocked time slot (appointment without client)"""
+    try:
+        room_id = request.form.get('room_id')
+        start_time_str = request.form.get('start_time')
+        duration = int(request.form.get('duration', 30))  # Default to 30 min
+        
+        if not room_id or not start_time_str:
+            return jsonify({'error': 'Missing required parameters'}), 400
+        
+        # Parse the start time
+        start_time = datetime.strptime(start_time_str, '%Y-%m-%d %H:%M')
+        end_time = start_time + timedelta(minutes=duration)
+        
+        # Check if the room is available for the time slot
+        conflicts = Appointment.query.filter(
+            Appointment.room_id == room_id,
+            Appointment.status != 'cancelled',
+            db.or_(
+                # Start time falls within another appointment
+                db.and_(
+                    Appointment.start_time <= start_time,
+                    Appointment.end_time > start_time
+                ),
+                # End time falls within another appointment
+                db.and_(
+                    Appointment.start_time < end_time,
+                    Appointment.end_time >= end_time
+                ),
+                # Completely encompasses another appointment
+                db.and_(
+                    Appointment.start_time >= start_time,
+                    Appointment.end_time <= end_time
+                )
+            )
+        ).all()
+        
+        if conflicts:
+            return jsonify({'error': 'The selected time slot conflicts with an existing appointment'}), 400
+        
+        # Create a blocked time appointment (no client)
+        appointment = Appointment()
+        appointment.room_id = room_id
+        appointment.start_time = start_time
+        appointment.end_time = end_time
+        appointment.status = 'blocked'
+        appointment.notes = 'Time blocked via scheduler'
+        appointment.created_by = current_user.id
+        
+        db.session.add(appointment)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Time slot blocked successfully',
+            'appointment': {
+                'id': appointment.id,
+                'start_time': appointment.start_time.strftime('%Y-%m-%d %H:%M'),
+                'end_time': appointment.end_time.strftime('%Y-%m-%d %H:%M'),
+                'room_id': appointment.room_id
+            }
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
 # Appointment reminder routes
 @app.route('/appointments/send-reminders', methods=['POST'])
 @login_required

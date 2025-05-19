@@ -377,10 +377,49 @@
     .room-cell {
         height: 40px;
         transition: all 0.2s;
+        position: relative;
     }
     
     .room-cell:hover {
         background-color: #f1f7fa;
+    }
+    
+    /* Context Menu Styling */
+    .context-menu {
+        position: absolute;
+        z-index: 1000;
+        background: white;
+        border-radius: 4px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        padding: 5px 0;
+        min-width: 180px;
+        display: none;
+    }
+    
+    .context-menu-item {
+        padding: 8px 15px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.2s;
+        display: flex;
+        align-items: center;
+    }
+    
+    .context-menu-item:hover {
+        background-color: #f5f5f5;
+    }
+    
+    .context-menu-item i {
+        margin-right: 8px;
+        color: #6c757d;
+        width: 20px;
+        text-align: center;
+    }
+    
+    .context-menu-divider {
+        height: 1px;
+        background-color: #e9ecef;
+        margin: 5px 0;
     }
     
     .capacity-badge {
@@ -829,6 +868,27 @@
                                     {% endfor %}
                                 </tbody>
                             </table>
+                            
+                            <!-- Context Menu for Right-Click -->
+                            <div id="appointment-context-menu" class="context-menu">
+                                <div class="context-menu-item" id="create-appointment">
+                                    <i class="fas fa-plus"></i> New Appointment
+                                </div>
+                                <div class="context-menu-item" id="create-group-appointment">
+                                    <i class="fas fa-users"></i> New Group Booking
+                                </div>
+                                <div class="context-menu-divider"></div>
+                                <div class="context-menu-item" id="block-time">
+                                    <i class="fas fa-ban"></i> Block Time
+                                </div>
+                                <div class="context-menu-item" id="setup-cleanup">
+                                    <i class="fas fa-broom"></i> Add Setup/Cleanup
+                                </div>
+                                <div class="context-menu-divider"></div>
+                                <div class="context-menu-item" id="view-room-details">
+                                    <i class="fas fa-info-circle"></i> Room Details
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1373,6 +1433,110 @@
         function capitalizeFirstLetter(string) {
             return string.charAt(0).toUpperCase() + string.slice(1);
         }
+        
+        // Right-click context menu functionality
+        let contextMenuTarget = null;
+        
+        // Add right-click event to room cells
+        $(document).on('contextmenu', '.room-cell', function(e) {
+            // Prevent default right-click menu
+            e.preventDefault();
+            
+            // Store reference to the target element
+            contextMenuTarget = {
+                element: $(this),
+                roomId: $(this).data('room'),
+                timeSlot: $(this).data('time'),
+                roomName: $(this).closest('table').find(`th:eq(${$(this).index()})`).text().trim()
+            };
+            
+            // Position the context menu at cursor
+            const contextMenu = $('#appointment-context-menu');
+            contextMenu.css({
+                display: 'block',
+                left: e.pageX,
+                top: e.pageY
+            });
+            
+            // Add click handler to the document to close menu when clicking elsewhere
+            $(document).one('click', hideContextMenu);
+        });
+        
+        // Hide context menu
+        function hideContextMenu() {
+            $('#appointment-context-menu').css('display', 'none');
+        }
+        
+        // Handle context menu item clicks
+        $('.context-menu-item').on('click', function(e) {
+            e.stopPropagation(); // Prevent the document click from firing immediately
+            
+            const action = $(this).attr('id');
+            
+            if (!contextMenuTarget) {
+                hideContextMenu();
+                return;
+            }
+            
+            const roomId = contextMenuTarget.roomId;
+            const timeSlot = contextMenuTarget.timeSlot;
+            const roomName = contextMenuTarget.roomName;
+            
+            switch(action) {
+                case 'create-appointment':
+                    // Redirect to new appointment page with pre-filled data
+                    window.location.href = `/appointments/new?room_id=${roomId}&start_time=${encodeURIComponent(timeSlot)}`;
+                    break;
+                    
+                case 'create-group-appointment':
+                    // Redirect to new group booking page with pre-filled data
+                    window.location.href = `/group-booking/new?room_id=${roomId}&start_time=${encodeURIComponent(timeSlot)}`;
+                    break;
+                    
+                case 'block-time':
+                    if (confirm(`Block this time slot (${timeSlot} in ${roomName})?`)) {
+                        // AJAX call to block time
+                        $.ajax({
+                            url: '/appointments/block-time',
+                            method: 'POST',
+                            data: {
+                                room_id: roomId,
+                                start_time: timeSlot,
+                                duration: 30 // Default 30 min block
+                            },
+                            success: function(response) {
+                                showNotification('success', 'Time Blocked', 'The time slot has been successfully blocked.');
+                                setTimeout(() => {
+                                    window.location.reload();
+                                }, 1000);
+                            },
+                            error: function(xhr) {
+                                showNotification('error', 'Error Blocking Time', 
+                                    xhr.responseJSON && xhr.responseJSON.error 
+                                        ? xhr.responseJSON.error 
+                                        : 'There was a problem blocking the time slot.');
+                            }
+                        });
+                    }
+                    break;
+                    
+                case 'setup-cleanup':
+                    // Show modal to choose setup/cleanup options
+                    $('#setup-cleanup-modal').modal('show');
+                    $('#setup-cleanup-room-id').val(roomId);
+                    $('#setup-cleanup-time-slot').val(timeSlot);
+                    $('#setup-cleanup-room-name').text(roomName);
+                    $('#setup-cleanup-time').text(timeSlot);
+                    break;
+                    
+                case 'view-room-details':
+                    // Redirect to room detail page
+                    window.location.href = `/rooms/${roomId}`;
+                    break;
+            }
+            
+            hideContextMenu();
+        });
         
         // Auto-update room status every 30 seconds
         setInterval(function() {
