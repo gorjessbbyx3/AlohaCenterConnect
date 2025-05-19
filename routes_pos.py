@@ -38,27 +38,29 @@ def pos_main():
     from models import FundraisingCampaign
     active_campaigns = FundraisingCampaign.query.filter_by(is_active=True).all()
     
-    return render_template('pos.html',
+    # Load the enhanced POS template
+    return render_template('pos_enhanced.html',
                           categories=categories,
                           services=services,
                           packages=packages,
-                          active_campaigns=active_campaigns)
+                          campaigns=active_campaigns)
 
 # API route to search for clients
 @app.route('/api/clients/search', methods=['GET'])
 @login_required
 def search_clients():
     """Search for clients"""
-    query = request.args.get('q', '')
+    term = request.args.get('term', '')
     
-    if not query or len(query) < 2:
-        return jsonify([])
+    if not term or len(term) < 2:
+        return jsonify({'clients': []})
     
-    # Search by name or email
+    # Search by name, email, or phone
     clients = Client.query.filter(
-        (db.func.lower(Client.first_name).contains(query.lower())) |
-        (db.func.lower(Client.last_name).contains(query.lower())) |
-        (db.func.lower(Client.email).contains(query.lower()))
+        (db.func.lower(Client.first_name).contains(term.lower())) |
+        (db.func.lower(Client.last_name).contains(term.lower())) |
+        (db.func.lower(Client.email).contains(term.lower())) |
+        (Client.phone.contains(term))
     ).limit(10).all()
     
     # Format result
@@ -66,13 +68,14 @@ def search_clients():
     for client in clients:
         result.append({
             'id': client.id,
-            'firstName': client.first_name,
-            'lastName': client.last_name,
+            'first_name': client.first_name,
+            'last_name': client.last_name,
             'email': client.email,
-            'loyaltyPoints': client.loyalty_points
+            'phone': client.phone,
+            'loyalty_points': client.loyalty_points or 0
         })
     
-    return jsonify(result)
+    return jsonify({'clients': result})
 
 # API route to get package details
 @app.route('/api/packages/<int:package_id>', methods=['GET'])
@@ -114,26 +117,27 @@ def pos_create_client():
     data = request.get_json()
     
     # Validate required fields
-    required_fields = ['firstName', 'lastName', 'email']
+    required_fields = ['first_name', 'last_name', 'phone']
     for field in required_fields:
         if field not in data or not data[field]:
             return jsonify({'success': False, 'error': f'Missing required field: {field}'}), 400
     
-    # Check if email already exists
-    existing_client = Client.query.filter_by(email=data['email']).first()
-    if existing_client:
-        return jsonify({'success': False, 'error': 'Email already exists'}), 400
+    # Check if email already exists (if provided)
+    if data.get('email'):
+        existing_client = Client.query.filter_by(email=data['email']).first()
+        if existing_client:
+            return jsonify({'success': False, 'error': 'Email already exists'}), 400
     
     # Create new client
     client = Client()
-    client.first_name = data['firstName']
-    client.last_name = data['lastName']
-    client.email = data['email']
-    client.phone = data.get('phone', '')
+    client.first_name = data['first_name']
+    client.last_name = data['last_name']
+    client.email = data.get('email', '')
+    client.phone = data['phone']
     client.address = data.get('address', '')
     client.city = data.get('city', '')
     client.state = data.get('state', '')
-    client.zip_code = data.get('zipCode', '')
+    client.zip_code = data.get('zip', '')
     client.notes = data.get('notes', '')
     client.loyalty_points = 0
     client.created_at = datetime.utcnow()
@@ -147,16 +151,226 @@ def pos_create_client():
         'success': True,
         'client': {
             'id': client.id,
-            'firstName': client.first_name,
-            'lastName': client.last_name,
+            'first_name': client.first_name,
+            'last_name': client.last_name,
             'email': client.email,
             'phone': client.phone,
-            'address': client.address,
-            'city': client.city,
-            'state': client.state,
-            'zipCode': client.zip_code,
-            'notes': client.notes,
-            'loyaltyPoints': client.loyalty_points
+            'loyalty_points': client.loyalty_points
+        }
+    })
+
+# API route to get client details
+@app.route('/api/clients/<int:client_id>', methods=['GET'])
+@login_required
+def get_client_details(client_id):
+    """Get client details"""
+    client = Client.query.get_or_404(client_id)
+    
+    return jsonify({
+        'id': client.id,
+        'first_name': client.first_name,
+        'last_name': client.last_name,
+        'email': client.email,
+        'phone': client.phone,
+        'loyalty_points': client.loyalty_points or 0
+    })
+
+# API route to process a donation
+@app.route('/api/pos/donation', methods=['POST'])
+@login_required
+def process_donation():
+    """Process a donation and add to donor database"""
+    data = request.get_json()
+    
+    # Validate required fields
+    if 'amount' not in data or float(data['amount']) <= 0:
+        return jsonify({'success': False, 'error': 'Invalid donation amount'}), 400
+    
+    # Get client if any
+    client_id = data.get('client_id')
+    client = None
+    if client_id:
+        client = Client.query.get(client_id)
+    
+    # Check if we need to add to donor database
+    add_to_donor_db = data.get('add_to_donor_db', False)
+    if add_to_donor_db and client:
+        # Import donor model
+        from models import Donor
+        
+        # Check if client is already a donor
+        existing_donor = Donor.query.filter_by(client_id=client.id).first()
+        if not existing_donor:
+            # Add to donor database
+            donor = Donor()
+            donor.client_id = client.id
+            donor.created_at = datetime.utcnow()
+            db.session.add(donor)
+            db.session.commit()
+    
+    # Add donation to a campaign if specified
+    campaign_id = data.get('campaign_id')
+    if campaign_id:
+        # Import donation model
+        from models import FundraisingCampaign, FundraisingDonation
+        
+        # Check if campaign exists
+        campaign = FundraisingCampaign.query.get(campaign_id)
+        if campaign:
+            # Create donation
+            donation = FundraisingDonation()
+            donation.campaign_id = campaign_id
+            donation.client_id = client_id
+            donation.staff_id = current_user.id
+            donation.amount = float(data['amount'])
+            donation.is_anonymous = data.get('is_anonymous', False)
+            donation.donation_date = datetime.utcnow()
+            
+            db.session.add(donation)
+            db.session.commit()
+    
+    return jsonify({
+        'success': True,
+        'donation': {
+            'amount': float(data['amount']),
+            'campaign_id': campaign_id,
+            'client_id': client_id,
+            'is_anonymous': data.get('is_anonymous', False)
+        }
+    })
+
+# API route to process transaction with full features
+@app.route('/api/pos/transaction', methods=['POST'])
+@login_required
+def process_transaction():
+    """Process a complete transaction with all POS features"""
+    data = request.get_json()
+    
+    # Validate required fields
+    if 'items' not in data or not data['items']:
+        return jsonify({'success': False, 'error': 'No items in cart'}), 400
+    
+    # Get client if any
+    client_id = data.get('client_id')
+    client = None
+    if client_id:
+        client = Client.query.get(client_id)
+    
+    # Calculate subtotal
+    items = data['items']
+    subtotal = sum(item['price'] * item['quantity'] for item in items)
+    
+    # Add discount if any
+    discount = float(data.get('discount', 0))
+    
+    # Add donation if any
+    donation = float(data.get('donation', 0))
+    
+    # Add loyalty discount if any
+    loyalty_discount = float(data.get('loyalty_discount', 0))
+    
+    # Calculate tax (only on taxable items)
+    tax_rate = 0.04  # 4% tax rate
+    taxable_subtotal = sum(
+        item['price'] * item['quantity'] 
+        for item in items 
+        if item.get('taxable', True)
+    )
+    tax = taxable_subtotal * tax_rate
+    
+    # Calculate total
+    total = subtotal + tax + donation - discount - loyalty_discount
+    
+    # Create transaction
+    transaction = Transaction()
+    transaction.client_id = client_id
+    transaction.staff_id = current_user.id
+    transaction.transaction_date = datetime.utcnow()
+    transaction.subtotal = subtotal
+    transaction.tax = tax
+    transaction.discount = discount
+    transaction.donation = donation
+    transaction.loyalty_discount = loyalty_discount
+    transaction.total = total
+    transaction.payment_method = data.get('payment_method', 'card')
+    transaction.payment_status = 'completed'
+    transaction.organization = data.get('organization', 'llc')
+    transaction.notes = data.get('notes', '')
+    
+    # Save transaction to get ID
+    db.session.add(transaction)
+    db.session.flush()
+    
+    # Add transaction items
+    for item in items:
+        transaction_item = TransactionItem()
+        transaction_item.transaction_id = transaction.id
+        transaction_item.item_type = item['type']
+        transaction_item.item_id = item.get('id', None)
+        transaction_item.name = item['name']
+        transaction_item.quantity = item['quantity']
+        transaction_item.price = item['price']
+        transaction_item.total = item['price'] * item['quantity']
+        transaction_item.taxable = item.get('taxable', True)
+        
+        db.session.add(transaction_item)
+    
+    # Handle gift cards
+    for item in items:
+        if item['type'] == 'gift-card':
+            # Create gift card
+            gift_card = GiftCard()
+            gift_card.code = 'GC-' + datetime.now().strftime('%Y%m%d') + '-' + str(transaction.id)
+            gift_card.initial_balance = item['price']
+            gift_card.current_balance = item['price']
+            gift_card.expiration_date = datetime.now() + timedelta(days=365)  # 1 year expiration
+            gift_card.is_active = True
+            gift_card.created_at = datetime.utcnow()
+            
+            db.session.add(gift_card)
+            db.session.flush()
+            
+            # Create gift card transaction
+            gift_card_transaction = GiftCardTransaction()
+            gift_card_transaction.gift_card_id = gift_card.id
+            gift_card_transaction.transaction_id = transaction.id
+            gift_card_transaction.amount = item['price']
+            gift_card_transaction.transaction_type = 'purchase'
+            gift_card_transaction.created_at = datetime.utcnow()
+            
+            db.session.add(gift_card_transaction)
+    
+    # Add loyalty points if enabled
+    apply_loyalty = data.get('apply_loyalty', True)
+    if apply_loyalty and client:
+        # Get only services that earn loyalty points
+        loyalty_amount = sum(
+            item['price'] * item['quantity']
+            for item in items
+            if item['type'] in ['service', 'package']
+        )
+        
+        # Calculate points (1 point per dollar spent, rounded down)
+        points_earned = int(loyalty_amount)
+        
+        # Update client loyalty points
+        if points_earned > 0:
+            client.loyalty_points = (client.loyalty_points or 0) + points_earned
+    
+    # Save all changes
+    db.session.commit()
+    
+    return jsonify({
+        'success': True,
+        'transaction': {
+            'id': transaction.id,
+            'subtotal': subtotal,
+            'tax': tax,
+            'discount': discount,
+            'donation': donation,
+            'loyalty_discount': loyalty_discount,
+            'total': total,
+            'points_earned': points_earned if apply_loyalty and client else 0
         }
     })
 

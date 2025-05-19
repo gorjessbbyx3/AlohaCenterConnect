@@ -1,0 +1,2220 @@
+{% extends "base.html" %}
+
+{% block title %}Point of Sale - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<!-- Receipt Preview CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/receipt-preview.css') }}">
+<style>
+    /* Enhanced POS System Styles */
+    
+    /* Numeric Keypad Styles */
+    .keypad-container {
+        margin-top: 1rem;
+    }
+    
+    .keypad-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+    
+    .keypad-btn {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .keypad-btn:hover {
+        background-color: #e9ecef;
+    }
+    
+    .keypad-btn:active {
+        background-color: #dee2e6;
+        transform: translateY(2px);
+    }
+    
+    .keypad-delete {
+        color: #dc3545;
+    }
+    
+    .keypad-quick-amounts {
+        display: flex;
+        justify-content: space-between;
+        gap: 5px;
+    }
+    
+    /* Enhanced Client Section */
+    .client-quick-search {
+        position: relative;
+    }
+    
+    .quick-search-results {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+    }
+    
+    .quick-search-results.active {
+        display: block;
+    }
+    
+    .search-result-item {
+        padding: 8px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .search-result-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    /* POS Action Buttons */
+    .pos-actions .btn {
+        font-size: 0.85rem;
+        padding: 0.4rem;
+    }
+    
+    /* Invoice Preview */
+    .invoice-preview {
+        border: 1px solid #ddd;
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    /* Loyalty Points Toggle */
+    .loyalty-toggle {
+        margin-bottom: 15px;
+    }
+    
+    /* Payment Methods */
+    .payment-methods {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 15px;
+    }
+    
+    .payment-method-btn {
+        flex: 1;
+        min-width: 100px;
+        text-align: center;
+    }
+    
+    /* Cart Enhancements */
+    .cart-item {
+        position: relative;
+    }
+    
+    .cart-item-edit {
+        position: absolute;
+        right: -5px;
+        top: -5px;
+        background: #6c757d;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    
+    .cart-item:hover .cart-item-edit {
+        opacity: 1;
+    }
+    .pos-container {
+        height: calc(100vh - 56px);
+        display: flex;
+    }
+    
+    .left-panel {
+        width: 60%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #eeeeee;
+        background-color: #f9f9f9;
+    }
+    
+    .right-panel {
+        width: 40%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+    }
+    
+    .categories-section {
+        padding: 15px;
+        border-bottom: 1px solid #eeeeee;
+    }
+    
+    .category-tabs {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+    
+    .category-tab {
+        background-color: #f0f0f0;
+        border: none;
+        border-radius: 20px;
+        padding: 8px 16px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s;
+    }
+    
+    .category-tab:hover {
+        background-color: #e0e0e0;
+    }
+    
+    .category-tab.active {
+        background-color: #007bff;
+        color: white;
+    }
+    
+    .items-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        padding: 20px;
+        overflow-y: auto;
+        flex: 1;
+    }
+    
+    .item-card {
+        border: 1px solid #e1e1e1;
+        border-radius: 8px;
+        padding: 15px;
+        background: white;
+        cursor: pointer;
+        transition: all 0.2s;
+        height: 130px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    
+    .item-card:hover {
+        border-color: #007bff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .item-name {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    
+    .item-price {
+        color: #28a745;
+        font-weight: bold;
+    }
+    
+    .item-duration {
+        color: #6c757d;
+        font-size: 0.85rem;
+    }
+    
+    .cart-section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    
+    .cart-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    
+    .cart-items {
+        overflow-y: auto;
+        flex: 1;
+    }
+    
+    .cart-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .cart-item:last-child {
+        border-bottom: none;
+    }
+    
+    .cart-item-info {
+        flex: 1;
+    }
+    
+    .cart-item-name {
+        font-weight: bold;
+    }
+    
+    .cart-item-price {
+        color: #28a745;
+    }
+    
+    .cart-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .quantity-control {
+        display: flex;
+        align-items: center;
+    }
+    
+    .quantity-btn {
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f0f0f0;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    
+    .quantity-input {
+        width: 40px;
+        text-align: center;
+        border: 1px solid #e1e1e1;
+        margin: 0 5px;
+    }
+    
+    .remove-item-btn {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: none;
+        border-radius: 4px;
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    
+    .summary-section {
+        margin-top: 20px;
+    }
+    
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    
+    .total-row {
+        font-weight: bold;
+        font-size: 1.2rem;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 2px solid #f0f0f0;
+    }
+    
+    .checkout-actions {
+        margin-top: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .org-selector {
+        margin-bottom: 15px;
+        padding: 15px;
+        border: 1px solid #f0f0f0;
+        border-radius: 8px;
+        background-color: #f9f9f9;
+    }
+    
+    .org-selector h5 {
+        margin-bottom: 15px;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        color: #6c757d;
+    }
+    
+    .org-options {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .org-option {
+        flex: 1;
+        border: 2px solid #e1e1e1;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .org-option:hover {
+        border-color: #aaa;
+    }
+    
+    .org-option.selected {
+        border-color: #007bff;
+        background-color: #f0f7ff;
+    }
+    
+    .org-icon {
+        display: block;
+        font-size: 24px;
+        margin-bottom: 8px;
+    }
+    
+    .org-name {
+        font-weight: bold;
+    }
+    
+    .org-type {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    
+    .client-section {
+        margin-bottom: 20px;
+        padding: 15px;
+        border: 1px solid #f0f0f0;
+        border-radius: 8px;
+    }
+    
+    .client-search {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    
+    .client-search input {
+        flex: 1;
+    }
+    
+    .selected-client {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        background-color: #f0f7ff;
+        border-radius: 6px;
+        margin-top: 10px;
+    }
+    
+    .client-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #007bff;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        margin-right: 15px;
+    }
+    
+    .client-info {
+        flex: 1;
+    }
+    
+    .client-name {
+        font-weight: bold;
+    }
+    
+    .client-email {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    
+    .client-loyalty {
+        background-color: #f8f9fa;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .search-results {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background-color: white;
+        border: 1px solid #e1e1e1;
+        border-radius: 0 0 8px 8px;
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 1000;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .search-result-item {
+        padding: 10px 15px;
+        cursor: pointer;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .search-result-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .search-result-item:last-child {
+        border-bottom: none;
+    }
+    
+    .clear-client-btn {
+        background: none;
+        border: none;
+        color: #dc3545;
+        cursor: pointer;
+    }
+    
+    .modal-body {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    /* Favorites bar styles */
+    .favorites-bar {
+        padding: 10px 15px;
+        border-bottom: 1px solid #eeeeee;
+    }
+    
+    .favorites-bar h5 {
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .favorites-container {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+    
+    .favorite-item {
+        min-width: 120px;
+        height: 70px;
+        border: 1px solid #e1e1e1;
+        border-radius: 8px;
+        padding: 10px;
+        background: white;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    
+    .favorite-item:hover {
+        border-color: #007bff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .favorite-name {
+        font-weight: bold;
+        font-size: 0.85rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .favorite-price {
+        color: #28a745;
+        font-weight: bold;
+    }
+    
+    .no-favorites {
+        color: #6c757d;
+        font-style: italic;
+        padding: 10px;
+        text-align: center;
+    }
+    
+    /* Favorites management styles */
+    .favorite-list-item {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        border: 1px solid #e1e1e1;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        background-color: #f8f9fa;
+    }
+    
+    .favorite-list-item-drag {
+        margin-right: 15px;
+        color: #6c757d;
+        cursor: grab;
+    }
+    
+    .favorite-list-item-content {
+        flex: 1;
+    }
+    
+    .favorite-list-item-name {
+        font-weight: bold;
+    }
+    
+    .favorite-list-item-type {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    
+    .remove-favorite-btn {
+        margin-left: 10px;
+    }
+    
+    /* Split payment styles */
+    .payment-method {
+        background-color: #f8f9fa;
+    }
+    
+    /* Tip suggestion styles */
+    .tip-suggestions .btn-group {
+        flex-wrap: wrap;
+    }
+    
+    .tip-suggestion small {
+        display: block;
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    
+    /* Toast notifications */
+    .toast-container {
+        z-index: 1100;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pos-container">
+    <div class="left-panel">
+        <!-- Quick access favorites bar -->
+        <div class="favorites-bar">
+            <h5>Favorites <button class="btn btn-sm btn-light" id="manage-favorites-btn"><i class="fas fa-cog"></i></button></h5>
+            <div class="favorites-container" id="favorites-container">
+                <!-- Will be populated with JavaScript -->
+                <div class="no-favorites">No favorites added yet</div>
+            </div>
+        </div>
+        
+        <div class="categories-section">
+            <div class="category-tabs">
+                <button class="category-tab active" data-category="all">All</button>
+                {% for category in categories %}
+                <button class="category-tab" data-category="{{ category.id }}">{{ category.name }}</button>
+                {% endfor %}
+                <button class="category-tab" data-category="packages">Packages</button>
+                <button class="category-tab" data-category="gift-cards">Gift Cards</button>
+            </div>
+        </div>
+        
+        <div class="items-grid">
+            {% for service in services %}
+            <div class="item-card" data-item-id="{{ service.id }}" data-item-type="service" data-category="{{ service.category_id }}" data-toggle="tooltip" title="{{ service.description }}">
+                <div>
+                    <div class="item-name">{{ service.name }}</div>
+                    <div class="item-duration">{{ service.duration }} min</div>
+                </div>
+                <div class="item-price">${{ "%.2f"|format(service.price) }}</div>
+            </div>
+            {% endfor %}
+            
+            {% for package in packages %}
+            <div class="item-card" data-item-id="{{ package.id }}" data-item-type="package" data-category="packages" data-toggle="tooltip" title="{{ package.description }}">
+                <div>
+                    <div class="item-name">{{ package.name }}</div>
+                    <div class="item-duration">Package</div>
+                </div>
+                <div class="item-price">${{ "%.2f"|format(package.price) }}</div>
+            </div>
+            {% endfor %}
+            
+            <div class="item-card" data-item-id="gift-card-25" data-item-type="gift-card" data-category="gift-cards">
+                <div>
+                    <div class="item-name">Gift Card</div>
+                    <div class="item-duration">$25 Value</div>
+                </div>
+                <div class="item-price">$25.00</div>
+            </div>
+            
+            <div class="item-card" data-item-id="gift-card-50" data-item-type="gift-card" data-category="gift-cards">
+                <div>
+                    <div class="item-name">Gift Card</div>
+                    <div class="item-duration">$50 Value</div>
+                </div>
+                <div class="item-price">$50.00</div>
+            </div>
+            
+            <div class="item-card" data-item-id="gift-card-100" data-item-type="gift-card" data-category="gift-cards">
+                <div>
+                    <div class="item-name">Gift Card</div>
+                    <div class="item-duration">$100 Value</div>
+                </div>
+                <div class="item-price">$100.00</div>
+            </div>
+            
+            <div class="item-card" data-item-id="gift-card-custom" data-item-type="gift-card" data-category="gift-cards">
+                <div>
+                    <div class="item-name">Gift Card</div>
+                    <div class="item-duration">Custom Amount</div>
+                </div>
+                <div class="item-price">$---.--</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="right-panel">
+        <div class="client-section">
+            <h5>Client</h5>
+            <div class="client-search">
+                <div class="position-relative flex-grow-1">
+                    <input type="text" class="form-control" id="client-search" placeholder="Search clients...">
+                    <div class="search-results" style="display: none;"></div>
+                </div>
+                <a href="{{ url_for('new_client') }}" class="btn btn-outline-primary">New Client</a>
+            </div>
+            
+            <div class="selected-client" style="display: none;">
+                <div class="client-avatar">JD</div>
+                <div class="client-info">
+                    <div class="client-name">John Doe</div>
+                    <div class="client-email">john.doe@example.com</div>
+                </div>
+                <div class="client-loyalty">
+                    <i class="fas fa-star"></i>
+                    <span>120 points</span>
+                </div>
+                <button class="clear-client-btn" aria-label="Clear client">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="org-selector">
+            <h5>Select Organization for Payment Processing</h5>
+            <div class="org-options">
+                <div class="org-option selected" data-org="nonprofit">
+                    <i class="fas fa-heart org-icon"></i>
+                    <div class="org-name">Aloha Healing Center</div>
+                    <div class="org-type">Non-profit</div>
+                </div>
+                <div class="org-option" data-org="business">
+                    <i class="fas fa-building org-icon"></i>
+                    <div class="org-name">Aloha Center LLC</div>
+                    <div class="org-type">Business</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="cart-section">
+            <div class="cart-title">
+                <h5>Cart</h5>
+                <button class="btn btn-sm btn-outline-danger" id="clear-cart-btn">Clear All</button>
+            </div>
+            
+            <div class="cart-items">
+                <!-- Cart items will be dynamically added here -->
+            </div>
+            
+            <div class="summary-section">
+                <div class="summary-row">
+                    <div>Subtotal</div>
+                    <div id="subtotal">$0.00</div>
+                </div>
+                <div class="summary-row">
+                    <div>Tax (4%)</div>
+                    <div id="tax">$0.00</div>
+                </div>
+                
+                <!-- Donation section -->
+                <div class="summary-row" id="tip-row">
+                    <div>Donate to Fundraising</div>
+                    <div class="d-flex align-items-center">
+                        <div id="tip-amount">$0.00</div>
+                        <button class="btn btn-sm ms-2 btn-outline-success" id="add-tip-btn" data-bs-toggle="modal" data-bs-target="#tip-modal">
+                            <i class="fas fa-hand-holding-heart"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Loyalty discount section -->
+                <div class="summary-row" id="loyalty-row" style="display: none;">
+                    <div>Loyalty Discount</div>
+                    <div class="d-flex align-items-center">
+                        <div id="loyalty-discount">$0.00</div>
+                        <button class="btn btn-sm ms-2 btn-outline-secondary" id="redeem-points-btn" data-bs-toggle="modal" data-bs-target="#loyalty-modal">
+                            <i class="fas fa-crown"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="total-row">
+                    <div>Total</div>
+                    <div id="total">$0.00</div>
+                </div>
+            </div>
+            
+            <div class="checkout-actions">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button class="btn btn-success btn-lg w-100" id="checkout-btn" disabled>
+                            <i class="fas fa-cash-register"></i> Pay
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-info btn-lg w-100" id="split-payment-btn" disabled data-bs-toggle="modal" data-bs-target="#split-payment-modal">
+                            <i class="fas fa-money-bill-wave"></i> Split
+                        </button>
+                    </div>
+                </div>
+                <div class="digital-receipt-opt mt-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="send-receipt-check" checked>
+                        <label class="form-check-label" for="send-receipt-check">
+                            Send digital receipt
+                        </label>
+                    </div>
+                </div>
+                <button class="btn btn-outline-secondary mt-2 w-100" id="save-for-later-btn" disabled>
+                    <i class="fas fa-save"></i> Save for Later
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Split Payment Modal -->
+<div class="modal fade" id="split-payment-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Split Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-7">
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">Payment Methods</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <h6>Transaction Total: <span class="fw-bold" id="split-payment-total">$0.00</span></h6>
+                                    <div class="progress mb-2">
+                                        <div id="split-payment-progress" class="progress-bar" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                    <p class="small text-muted">Remaining: <span id="split-payment-remaining">$0.00</span></p>
+                                </div>
+                                
+                                <div id="split-payment-methods">
+                                    <!-- Payment methods will be added here -->
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <button class="btn btn-outline-primary" id="add-payment-method-btn">
+                                        <i class="fas fa-plus"></i> Add Payment Method
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <template id="payment-method-template">
+                            <div class="card mb-3 payment-method">
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label>Payment Method</label>
+                                                <select class="form-select payment-method-select">
+                                                    <option value="credit">Credit Card</option>
+                                                    <option value="cash">Cash</option>
+                                                    <option value="check">Check</option>
+                                                    <option value="gift_card">Gift Card</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label>Amount</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">$</span>
+                                                    <input type="number" class="form-control payment-amount" min="0.01" step="0.01">
+                                                    <button class="btn btn-outline-secondary" type="button" data-show-keypad="true" data-target="payment-amount" data-keypad-type="amount">
+                                                        <i class="fas fa-calculator"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 payment-details">
+                                            <!-- Payment method-specific fields will be added here -->
+                                        </div>
+                                        <div class="col-md-1">
+                                            <button class="btn btn-sm btn-outline-danger remove-payment-btn" style="margin-top: 32px;">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    
+                    <div class="col-md-5">
+                        <div class="card h-100">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">Receipt Preview</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="receipt-preview-container"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="process-split-payment-btn" disabled>Process Payment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Numeric Keypad Modal -->
+<div class="modal fade" id="keypad-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-calculator me-2"></i><span id="keypad-title">Numeric Keypad</span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="keypad-display" class="form-label" id="keypad-label">Enter Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text" id="keypad-prefix">$</span>
+                        <input type="text" class="form-control form-control-lg" id="keypad-display" readonly>
+                    </div>
+                </div>
+                
+                <div class="keypad-container">
+                    <div class="keypad-grid">
+                        <button class="keypad-btn" data-value="1">1</button>
+                        <button class="keypad-btn" data-value="2">2</button>
+                        <button class="keypad-btn" data-value="3">3</button>
+                        <button class="keypad-btn" data-value="4">4</button>
+                        <button class="keypad-btn" data-value="5">5</button>
+                        <button class="keypad-btn" data-value="6">6</button>
+                        <button class="keypad-btn" data-value="7">7</button>
+                        <button class="keypad-btn" data-value="8">8</button>
+                        <button class="keypad-btn" data-value="9">9</button>
+                        <button class="keypad-btn" data-value=".">.</button>
+                        <button class="keypad-btn" data-value="0">0</button>
+                        <button class="keypad-btn keypad-delete"><i class="fas fa-backspace"></i></button>
+                    </div>
+                    
+                    <div class="keypad-quick-amounts mt-3">
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="5">$5</button>
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="10">$10</button>
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="20">$20</button>
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="50">$50</button>
+                        <button class="btn btn-sm btn-outline-primary" data-quick-amount="100">$100</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="keypad-apply-btn">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Donation Modal -->
+<div class="modal fade" id="tip-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-hand-holding-heart me-2"></i>Donate to Fundraising</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-3">Your donation will support our community fundraising efforts. Select a campaign or contribute to our general fund.</p>
+                
+                <!-- Campaign selection -->
+                <div class="mb-4">
+                    <label for="campaign-select" class="form-label">Select Campaign</label>
+                    <select class="form-select" id="campaign-select">
+                        <option value="general">General Fundraising Fund</option>
+                        {% for campaign in active_campaigns %}
+                            <option value="{{ campaign.id }}">{{ campaign.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="campaign-info mb-4 p-3 rounded bg-light" style="display: none;" id="campaign-details">
+                    <h6 class="border-start border-success border-3 ps-2" id="campaign-name"></h6>
+                    <p class="small mb-2" id="campaign-description"></p>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-success" id="campaign-progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-1">
+                        <small id="campaign-current">$0</small>
+                        <small id="campaign-target">$0</small>
+                    </div>
+                </div>
+                
+                <div class="tip-suggestions mb-4">
+                    <h6>Suggested Donation Amounts</h6>
+                    <div class="btn-group w-100">
+                        <button class="btn btn-outline-success tip-suggestion" data-percent="15">15%</button>
+                        <button class="btn btn-outline-success tip-suggestion" data-percent="18">18%</button>
+                        <button class="btn btn-outline-success tip-suggestion" data-percent="20">20%</button>
+                        <button class="btn btn-outline-success tip-suggestion" data-percent="25">25%</button>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="custom-tip-amount" class="form-label">Custom Donation Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" id="custom-tip-amount" min="0" step="0.01">
+                        <button class="btn btn-outline-primary" type="button" id="show-keypad-btn" data-target="custom-tip-amount" data-keypad-type="amount">
+                            <i class="fas fa-calculator"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="" id="anonymous-donation">
+                        <label class="form-check-label" for="anonymous-donation">
+                            Make my donation anonymous
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="alert alert-success">
+                    <p class="mb-1"><i class="fas fa-info-circle"></i> Your donations support our community fundraising initiatives.</p>
+                    <p class="mb-0">All donations go directly to the selected campaign or to our general fundraising fund.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="apply-tip-btn">Add Donation</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loyalty Points Modal -->
+<div class="modal fade" id="loyalty-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Redeem Loyalty Points</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-4">
+                    <div class="display-4 mb-2"><i class="fas fa-crown text-warning"></i></div>
+                    <h5>Available Points: <span id="available-points">0</span></h5>
+                    <p>Each point = $0.10 discount</p>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="points-to-redeem" class="form-label">Points to Redeem</label>
+                    <input type="range" class="form-range" id="points-to-redeem" min="0" max="100" value="0">
+                    <div class="d-flex justify-content-between">
+                        <span>0</span>
+                        <span>Redeeming: <span id="points-redeeming">0</span> points</span>
+                        <span id="max-points">100</span>
+                    </div>
+                </div>
+                
+                <div class="alert alert-success">
+                    <p class="mb-0">Your discount will be: <span id="points-discount-value">$0.00</span></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="apply-points-btn">Redeem Points</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Favorites Modal -->
+<div class="modal fade" id="manage-favorites-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Manage POS Favorites</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="favorites-list" class="mb-3">
+                    <div class="alert alert-info" id="no-favorites-message">
+                        No favorites added yet. Add your most used items for quick access.
+                    </div>
+                    <!-- Favorites will be added here -->
+                </div>
+                
+                <hr class="my-3">
+                
+                <h6>Add New Favorite</h6>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label for="favorite-type" class="form-label">Item Type</label>
+                        <select class="form-select" id="favorite-type">
+                            <option value="service">Service</option>
+                            <option value="package">Package</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="favorite-item" class="form-label">Select Item</label>
+                        <select class="form-select" id="favorite-item">
+                            <option value="">-- Select an item --</option>
+                            <!-- Items will be populated by JavaScript -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="add-to-favorites-btn" disabled>Add to Favorites</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Digital Receipt Modal -->
+<div class="modal fade" id="receipt-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Send Digital Receipt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="receipt-type" id="receipt-email" value="email" checked>
+                        <label class="form-check-label" for="receipt-email">Email</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="receipt-type" id="receipt-sms" value="sms">
+                        <label class="form-check-label" for="receipt-sms">SMS</label>
+                    </div>
+                </div>
+                
+                <div class="mb-3" id="receipt-email-field">
+                    <label for="receipt-email-address" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="receipt-email-address">
+                </div>
+                
+                <div class="mb-3" id="receipt-phone-field" style="display: none;">
+                    <label for="receipt-phone-number" class="form-label">Phone Number</label>
+                    <input type="tel" class="form-control" id="receipt-phone-number" placeholder="(xxx) xxx-xxxx">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="send-receipt-btn">Send Receipt</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Numeric Keypad Modal -->
+<div class="modal fade" id="keypad-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="keypad-title">Enter Amount</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="keypad-display" class="form-label" id="keypad-label">Amount</label>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text" id="keypad-prefix">$</span>
+                        <input type="text" class="form-control form-control-lg" id="keypad-display">
+                    </div>
+                </div>
+                
+                <div class="keypad-quick-amounts mb-3">
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="5">$5</button>
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="10">$10</button>
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="20">$20</button>
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="50">$50</button>
+                    <button type="button" class="btn btn-outline-secondary" data-quick-amount="100">$100</button>
+                </div>
+                
+                <div class="keypad-container">
+                    <div class="keypad-grid">
+                        <div class="keypad-btn" data-value="1">1</div>
+                        <div class="keypad-btn" data-value="2">2</div>
+                        <div class="keypad-btn" data-value="3">3</div>
+                        <div class="keypad-btn" data-value="4">4</div>
+                        <div class="keypad-btn" data-value="5">5</div>
+                        <div class="keypad-btn" data-value="6">6</div>
+                        <div class="keypad-btn" data-value="7">7</div>
+                        <div class="keypad-btn" data-value="8">8</div>
+                        <div class="keypad-btn" data-value="9">9</div>
+                        <div class="keypad-btn" data-value=".">.</div>
+                        <div class="keypad-btn" data-value="0">0</div>
+                        <div class="keypad-btn keypad-delete"><i class="fas fa-backspace"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="keypad-apply-btn">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gift Card Modal -->
+<div class="modal fade" id="gift-card-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Gift Card Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="gift-card-amount" class="form-label">Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" id="gift-card-amount" min="5" step="0.01">
+                        <button class="btn btn-outline-secondary" type="button" data-show-keypad="true" data-target="gift-card-amount" data-keypad-type="amount">
+                            <i class="fas fa-calculator"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="gift-card-type" class="form-label">Type</label>
+                    <select class="form-select" id="gift-card-type">
+                        <option value="digital">Digital (Email)</option>
+                        <option value="physical">Physical (Card)</option>
+                    </select>
+                </div>
+                
+                <div id="digital-gift-card-options">
+                    <div class="mb-3">
+                        <label for="recipient-name" class="form-label">Recipient Name</label>
+                        <input type="text" class="form-control" id="recipient-name">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="recipient-email" class="form-label">Recipient Email</label>
+                        <input type="email" class="form-control" id="recipient-email">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="gift-card-message" class="form-label">Personal Message</label>
+                    <textarea class="form-control" id="gift-card-message" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="add-gift-card-btn">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tip Modal -->
+<div class="modal fade" id="tip-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Gratuity</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-3">Add a tip to your payment to show your appreciation for our services.</p>
+                
+                <div class="tip-options mb-4">
+                    <h6 class="mb-2">Percentage Options:</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary tip-percent-btn" data-percent="15">15%</button>
+                        <button class="btn btn-outline-primary tip-percent-btn" data-percent="18">18%</button>
+                        <button class="btn btn-outline-primary tip-percent-btn" data-percent="20">20%</button>
+                        <button class="btn btn-outline-primary tip-percent-btn" data-percent="25">25%</button>
+                    </div>
+                </div>
+                
+                <div class="fixed-amount-options mb-4">
+                    <h6 class="mb-2">Suggested Amounts:</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-success tip-fixed-btn" data-amount="5">$5</button>
+                        <button class="btn btn-outline-success tip-fixed-btn" data-amount="10">$10</button>
+                        <button class="btn btn-outline-success tip-fixed-btn" data-amount="15">$15</button>
+                        <button class="btn btn-outline-success tip-fixed-btn" data-amount="20">$20</button>
+                    </div>
+                </div>
+                
+                <div class="custom-tip-option">
+                    <h6 class="mb-2">Custom Amount:</h6>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" id="custom-tip-amount" min="0" step="0.01" placeholder="Enter custom amount">
+                    </div>
+                </div>
+                
+                <div class="tip-summary mt-4 p-3 bg-light rounded">
+                    <div class="d-flex justify-content-between">
+                        <span>Subtotal:</span>
+                        <span id="tip-modal-subtotal">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Tip Amount:</span>
+                        <span id="tip-modal-amount">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between fw-bold mt-2">
+                        <span>New Total:</span>
+                        <span id="tip-modal-total">$0.00</span>
+                    </div>
+                </div>
+                
+                <div class="nonprofit-message mt-3 small">
+                    <p class="mb-0">Your gratuity directly supports our practitioners and helps us continue to provide high quality services to our community.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="apply-tip-btn">Apply Tip</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Client Modal -->
+<div class="modal fade" id="new-client-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="client-first-name" class="form-label">First Name</label>
+                        <input type="text" class="form-control" id="client-first-name" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="client-last-name" class="form-label">Last Name</label>
+                        <input type="text" class="form-control" id="client-last-name" required>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="client-email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="client-email" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="client-phone" class="form-label">Phone</label>
+                    <input type="tel" class="form-control" id="client-phone">
+                </div>
+                
+                <div class="mb-3">
+                    <label for="client-address" class="form-label">Address</label>
+                    <input type="text" class="form-control" id="client-address">
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="client-city" class="form-label">City</label>
+                        <input type="text" class="form-control" id="client-city">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="client-state" class="form-label">State</label>
+                        <input type="text" class="form-control" id="client-state">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="client-zip" class="form-label">ZIP Code</label>
+                        <input type="text" class="form-control" id="client-zip">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="client-notes" class="form-label">Notes</label>
+                    <textarea class="form-control" id="client-notes" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="save-client-btn">Save Client</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Package Details Modal -->
+<div class="modal fade" id="package-details-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Package Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="package-name">Package Name</h6>
+                <p class="package-description">Package description goes here.</p>
+                
+                <h6 class="mt-4">Included Services:</h6>
+                <ul class="package-services-list">
+                    <!-- Package services will be added here dynamically -->
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="add-package-btn">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_js %}
+<!-- Receipt Preview JS -->
+<script src="{{ url_for('static', filename='js/receipt-preview.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pos_enhanced.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Elements
+        const categoryTabs = document.querySelectorAll('.category-tab');
+        const itemCards = document.querySelectorAll('.item-card');
+        const cartItems = document.querySelector('.cart-items');
+        const clearCartBtn = document.getElementById('clear-cart-btn');
+        const subtotalEl = document.getElementById('subtotal');
+        const taxEl = document.getElementById('tax');
+        const totalEl = document.getElementById('total');
+        const checkoutBtn = document.getElementById('checkout-btn');
+        const saveForLaterBtn = document.getElementById('save-for-later-btn');
+        const giftCardModal = new bootstrap.Modal(document.getElementById('gift-card-modal'));
+        const giftCardTypeSelect = document.getElementById('gift-card-type');
+        const digitalGiftCardOptions = document.getElementById('digital-gift-card-options');
+        const addGiftCardBtn = document.getElementById('add-gift-card-btn');
+        const newClientBtn = document.getElementById('new-client-btn');
+        const newClientModal = new bootstrap.Modal(document.getElementById('new-client-modal'));
+        const saveClientBtn = document.getElementById('save-client-btn');
+        const clientSearchInput = document.getElementById('client-search');
+        const searchResults = document.querySelector('.search-results');
+        const selectedClientDiv = document.querySelector('.selected-client');
+        const clearClientBtn = document.querySelector('.clear-client-btn');
+        const packageDetailsModal = new bootstrap.Modal(document.getElementById('package-details-modal'));
+        const packageName = document.querySelector('.package-name');
+        const packageDescription = document.querySelector('.package-description');
+        const packageServicesList = document.querySelector('.package-services-list');
+        const addPackageBtn = document.getElementById('add-package-btn');
+        const orgOptions = document.querySelectorAll('.org-option');
+        
+        // Variables
+        let cart = [];
+        let selectedClient = null;
+        let selectedPackage = null;
+        let selectedOrg = 'nonprofit'; // Default to non-profit
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Category tabs
+        categoryTabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Remove active class from all tabs
+                categoryTabs.forEach(t => t.classList.remove('active'));
+                
+                // Add active class to clicked tab
+                this.classList.add('active');
+                
+                // Filter items
+                const category = this.dataset.category;
+                
+                itemCards.forEach(card => {
+                    if (category === 'all') {
+                        card.style.display = 'flex';
+                    } else if (card.dataset.category === category || (card.dataset.category === undefined && card.dataset.itemType === category)) {
+                        card.style.display = 'flex';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+        
+        // Item cards
+        itemCards.forEach(card => {
+            card.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                const itemType = this.dataset.itemType;
+                
+                // Handle gift cards
+                if (itemType === 'gift-card') {
+                    handleGiftCard(itemId);
+                    return;
+                }
+                
+                // Handle packages with modal
+                if (itemType === 'package') {
+                    handlePackage(itemId);
+                    return;
+                }
+                
+                // Get item details
+                const itemName = this.querySelector('.item-name').textContent;
+                const itemPrice = parseFloat(this.querySelector('.item-price').textContent.replace('$', ''));
+                
+                // Check if item already in cart
+                const existingItem = cart.find(item => item.id === itemId && item.type === itemType);
+                
+                if (existingItem) {
+                    // Increment quantity
+                    existingItem.quantity++;
+                    // Update display
+                    updateCartItemDisplay(existingItem);
+                } else {
+                    // Add to cart
+                    const newItem = {
+                        id: itemId,
+                        type: itemType,
+                        name: itemName,
+                        price: itemPrice,
+                        quantity: 1
+                    };
+                    
+                    cart.push(newItem);
+                    
+                    // Add to display
+                    addCartItemToDisplay(newItem);
+                }
+                
+                // Update totals
+                updateTotals();
+                
+                // Enable checkout button
+                checkoutBtn.disabled = cart.length === 0;
+                saveForLaterBtn.disabled = cart.length === 0;
+            });
+        });
+        
+        // Handle gift card selection
+        function handleGiftCard(itemId) {
+            // Set default amount based on selected gift card
+            const giftCardAmountInput = document.getElementById('gift-card-amount');
+            
+            if (itemId === 'gift-card-25') {
+                giftCardAmountInput.value = '25.00';
+            } else if (itemId === 'gift-card-50') {
+                giftCardAmountInput.value = '50.00';
+            } else if (itemId === 'gift-card-100') {
+                giftCardAmountInput.value = '100.00';
+            } else {
+                giftCardAmountInput.value = '';
+            }
+            
+            // Show modal
+            giftCardModal.show();
+        }
+        
+        // Handle package selection
+        function handlePackage(packageId) {
+            // Fetch package details
+            // This would normally be an AJAX call to the server
+            // For demo purposes, we'll simulate with mock data
+            
+            const packageData = {
+                id: packageId,
+                name: 'Wellness Package',
+                description: 'Complete wellness package including massage, aromatherapy, and facial treatments.',
+                price: 199.99,
+                services: [
+                    { name: 'Full Body Massage', duration: 60, quantity: 1 },
+                    { name: 'Aromatherapy Session', duration: 30, quantity: 1 },
+                    { name: 'Facial Treatment', duration: 45, quantity: 1 }
+                ]
+            };
+            
+            // Store selected package
+            selectedPackage = packageData;
+            
+            // Populate modal
+            packageName.textContent = packageData.name;
+            packageDescription.textContent = packageData.description;
+            
+            // Clear services list
+            packageServicesList.innerHTML = '';
+            
+            // Add services
+            packageData.services.forEach(service => {
+                const li = document.createElement('li');
+                li.innerHTML = `${service.name} (${service.duration} min) x ${service.quantity}`;
+                packageServicesList.appendChild(li);
+            });
+            
+            // Show modal
+            packageDetailsModal.show();
+        }
+        
+        // Gift card type change
+        giftCardTypeSelect.addEventListener('change', function() {
+            if (this.value === 'digital') {
+                digitalGiftCardOptions.style.display = 'block';
+            } else {
+                digitalGiftCardOptions.style.display = 'none';
+            }
+        });
+        
+        // Add gift card to cart
+        addGiftCardBtn.addEventListener('click', function() {
+            const amount = parseFloat(document.getElementById('gift-card-amount').value);
+            
+            if (isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid amount for the gift card.');
+                return;
+            }
+            
+            const type = giftCardTypeSelect.value;
+            const recipientName = document.getElementById('recipient-name').value;
+            const recipientEmail = document.getElementById('recipient-email').value;
+            const message = document.getElementById('gift-card-message').value;
+            
+            if (type === 'digital' && (!recipientName || !recipientEmail)) {
+                alert('Please enter recipient name and email for digital gift card.');
+                return;
+            }
+            
+            // Add to cart
+            const newItem = {
+                id: 'gift-card-' + Date.now(),
+                type: 'gift-card',
+                name: `Gift Card (${type === 'digital' ? 'Digital' : 'Physical'})`,
+                price: amount,
+                quantity: 1,
+                details: {
+                    type: type,
+                    recipientName: recipientName,
+                    recipientEmail: recipientEmail,
+                    message: message
+                }
+            };
+            
+            cart.push(newItem);
+            
+            // Add to display
+            addCartItemToDisplay(newItem);
+            
+            // Update totals
+            updateTotals();
+            
+            // Enable checkout button
+            checkoutBtn.disabled = cart.length === 0;
+            saveForLaterBtn.disabled = cart.length === 0;
+            
+            // Hide modal
+            giftCardModal.hide();
+        });
+        
+        // Add package to cart
+        addPackageBtn.addEventListener('click', function() {
+            if (!selectedPackage) return;
+            
+            // Add to cart
+            const newItem = {
+                id: selectedPackage.id,
+                type: 'package',
+                name: selectedPackage.name,
+                price: selectedPackage.price,
+                quantity: 1,
+                details: {
+                    description: selectedPackage.description,
+                    services: selectedPackage.services
+                }
+            };
+            
+            cart.push(newItem);
+            
+            // Add to display
+            addCartItemToDisplay(newItem);
+            
+            // Update totals
+            updateTotals();
+            
+            // Enable checkout button
+            checkoutBtn.disabled = cart.length === 0;
+            saveForLaterBtn.disabled = cart.length === 0;
+            
+            // Hide modal
+            packageDetailsModal.hide();
+        });
+        
+        // Clear cart
+        clearCartBtn.addEventListener('click', function() {
+            // Clear cart array
+            cart = [];
+            
+            // Clear display
+            cartItems.innerHTML = '';
+            
+            // Update totals
+            updateTotals();
+            
+            // Disable checkout button
+            checkoutBtn.disabled = true;
+            saveForLaterBtn.disabled = true;
+        });
+        
+        // Client search
+        clientSearchInput.addEventListener('input', function() {
+            const query = this.value.trim();
+            
+            if (query.length < 2) {
+                searchResults.style.display = 'none';
+                return;
+            }
+            
+            // Fetch client search results
+            // This would normally be an AJAX call to the server
+            // For demo purposes, we'll simulate with mock data
+            
+            const results = [
+                { id: 1, firstName: 'John', lastName: 'Doe', email: 'john.doe@example.com', loyaltyPoints: 120 },
+                { id: 2, firstName: 'Jane', lastName: 'Smith', email: 'jane.smith@example.com', loyaltyPoints: 75 },
+                { id: 3, firstName: 'Bob', lastName: 'Johnson', email: 'bob.johnson@example.com', loyaltyPoints: 200 }
+            ].filter(client => {
+                const fullName = `${client.firstName} ${client.lastName}`.toLowerCase();
+                return fullName.includes(query.toLowerCase()) || client.email.toLowerCase().includes(query.toLowerCase());
+            });
+            
+            // Display results
+            searchResults.innerHTML = '';
+            
+            if (results.length === 0) {
+                const noResults = document.createElement('div');
+                noResults.className = 'search-result-item';
+                noResults.textContent = 'No clients found';
+                searchResults.appendChild(noResults);
+            } else {
+                results.forEach(client => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'search-result-item';
+                    resultItem.innerHTML = `
+                        <div><strong>${client.firstName} ${client.lastName}</strong></div>
+                        <div>${client.email}</div>
+                    `;
+                    
+                    resultItem.addEventListener('click', function() {
+                        selectClient(client);
+                        searchResults.style.display = 'none';
+                        clientSearchInput.value = '';
+                    });
+                    
+                    searchResults.appendChild(resultItem);
+                });
+            }
+            
+            searchResults.style.display = 'block';
+        });
+        
+        // Hide search results when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.client-search')) {
+                searchResults.style.display = 'none';
+            }
+        });
+        
+        // New client button
+        newClientBtn.addEventListener('click', function() {
+            newClientModal.show();
+        });
+        
+        // Save client button
+        saveClientBtn.addEventListener('click', function() {
+            const firstName = document.getElementById('client-first-name').value;
+            const lastName = document.getElementById('client-last-name').value;
+            const email = document.getElementById('client-email').value;
+            
+            if (!firstName || !lastName || !email) {
+                alert('Please enter first name, last name, and email.');
+                return;
+            }
+            
+            // Create new client via API
+            const clientData = {
+                firstName: firstName,
+                lastName: lastName,
+                email: email,
+                phone: document.getElementById('client-phone').value,
+                address: document.getElementById('client-address').value,
+                city: document.getElementById('client-city').value,
+                state: document.getElementById('client-state').value,
+                zipCode: document.getElementById('client-zip').value,
+                notes: document.getElementById('client-notes').value
+            };
+            
+            // Send data to API
+            fetch('/api/pos/clients', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(clientData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Select the new client
+                    selectClient(data.client);
+                } else {
+                    alert('Error creating client: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error creating client. Please try again.');
+            });
+            
+            // Hide modal
+            newClientModal.hide();
+            
+            // Clear form
+            document.getElementById('client-first-name').value = '';
+            document.getElementById('client-last-name').value = '';
+            document.getElementById('client-email').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('client-address').value = '';
+            document.getElementById('client-city').value = '';
+            document.getElementById('client-state').value = '';
+            document.getElementById('client-zip').value = '';
+            document.getElementById('client-notes').value = '';
+        });
+        
+        // Clear client button
+        clearClientBtn.addEventListener('click', function() {
+            selectedClient = null;
+            selectedClientDiv.style.display = 'none';
+        });
+        
+        // Select organization for payment processing
+        orgOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                // Remove selected class from all options
+                orgOptions.forEach(opt => opt.classList.remove('selected'));
+                
+                // Add selected class to clicked option
+                this.classList.add('selected');
+                
+                // Update selected organization
+                selectedOrg = this.dataset.org;
+            });
+        });
+        
+        // Select client
+        function selectClient(client) {
+            selectedClient = client;
+            
+            // Update selected client display
+            const clientAvatar = selectedClientDiv.querySelector('.client-avatar');
+            const clientName = selectedClientDiv.querySelector('.client-name');
+            const clientEmail = selectedClientDiv.querySelector('.client-email');
+            const clientLoyalty = selectedClientDiv.querySelector('.client-loyalty span');
+            
+            clientAvatar.textContent = client.firstName[0] + client.lastName[0];
+            clientName.textContent = client.firstName + ' ' + client.lastName;
+            clientEmail.textContent = client.email;
+            clientLoyalty.textContent = client.loyaltyPoints + ' points';
+            
+            selectedClientDiv.style.display = 'flex';
+        }
+        
+        // Add cart item to display
+        function addCartItemToDisplay(item) {
+            const itemEl = document.createElement('div');
+            itemEl.className = 'cart-item';
+            itemEl.dataset.itemId = item.id;
+            itemEl.dataset.itemType = item.type;
+            
+            itemEl.innerHTML = `
+                <div class="cart-item-info">
+                    <div class="cart-item-name">${item.name}</div>
+                    <div class="cart-item-price">$${item.price.toFixed(2)}</div>
+                </div>
+                <div class="cart-item-actions">
+                    <div class="quantity-control">
+                        <button class="quantity-btn minus-btn">-</button>
+                        <input type="text" class="quantity-input" value="${item.quantity}" readonly>
+                        <button class="quantity-btn plus-btn">+</button>
+                    </div>
+                    <button class="remove-item-btn">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            `;
+            
+            // Add event listeners for quantity buttons
+            const minusBtn = itemEl.querySelector('.minus-btn');
+            const plusBtn = itemEl.querySelector('.plus-btn');
+            const removeBtn = itemEl.querySelector('.remove-item-btn');
+            
+            minusBtn.addEventListener('click', function() {
+                updateItemQuantity(item, -1);
+            });
+            
+            plusBtn.addEventListener('click', function() {
+                updateItemQuantity(item, 1);
+            });
+            
+            removeBtn.addEventListener('click', function() {
+                removeItem(item);
+            });
+            
+            cartItems.appendChild(itemEl);
+        }
+        
+        // Update cart item display
+        function updateCartItemDisplay(item) {
+            const itemEl = cartItems.querySelector(`.cart-item[data-item-id="${item.id}"][data-item-type="${item.type}"]`);
+            if (itemEl) {
+                const quantityInput = itemEl.querySelector('.quantity-input');
+                quantityInput.value = item.quantity;
+            }
+        }
+        
+        // Update item quantity
+        function updateItemQuantity(item, change) {
+            item.quantity += change;
+            
+            if (item.quantity <= 0) {
+                removeItem(item);
+            } else {
+                updateCartItemDisplay(item);
+                updateTotals();
+            }
+        }
+        
+        // Remove item from cart
+        function removeItem(item) {
+            // Remove from cart array
+            const index = cart.findIndex(i => i.id === item.id && i.type === item.type);
+            if (index !== -1) {
+                cart.splice(index, 1);
+            }
+            
+            // Remove from display
+            const itemEl = cartItems.querySelector(`.cart-item[data-item-id="${item.id}"][data-item-type="${item.type}"]`);
+            if (itemEl) {
+                itemEl.remove();
+            }
+            
+            // Update totals
+            updateTotals();
+            
+            // Disable checkout button if cart is empty
+            checkoutBtn.disabled = cart.length === 0;
+            saveForLaterBtn.disabled = cart.length === 0;
+        }
+        
+        // Update totals
+        function updateTotals() {
+            const subtotal = cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+            const tax = subtotal * 0.04; // 4% tax
+            const total = subtotal + tax;
+            
+            subtotalEl.textContent = `$${subtotal.toFixed(2)}`;
+            taxEl.textContent = `$${tax.toFixed(2)}`;
+            totalEl.textContent = `$${total.toFixed(2)}`;
+        }
+        
+        // Checkout button
+        checkoutBtn.addEventListener('click', function() {
+            if (cart.length === 0) {
+                alert('Cart is empty');
+                return;
+            }
+            
+            if (!selectedClient) {
+                alert('Please select a client first');
+                return;
+            }
+            
+            // Create a post request to process the checkout with organization
+            fetch('/pos/checkout_with_org', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    clientId: selectedClient.id,
+                    items: cart,
+                    orgType: selectedOrg,
+                    paymentMethod: 'pending',
+                    notes: 'Created from POS'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    alert('Error processing checkout: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error processing checkout. Please try again.');
+            });
+        });
+        
+        // Save for later button
+        saveForLaterBtn.addEventListener('click', function() {
+            if (cart.length === 0) {
+                alert('Cart is empty');
+                return;
+            }
+            
+            if (!selectedClient) {
+                alert('Please select a client first');
+                return;
+            }
+            
+            // Save cart for later
+            // This would normally be an AJAX call to the server
+            alert('Cart saved for later');
+        });
+    });
+</script>
+
+<!-- Enhanced POS features script -->
+<script src="{{ url_for('static', filename='js/pos_enhanced.js') }}"></script>
+
+<!-- Keypad functionality -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Initializing numeric keypad functionality');
+        
+        // Make sure all the keypad elements exist before continuing
+        if (!document.getElementById('keypad-modal')) {
+            console.error('Keypad modal element not found');
+            return;
+        }
+        
+        const keypadModal = document.getElementById('keypad-modal');
+        const keypadBtns = document.querySelectorAll('.keypad-btn');
+        const keypadDeleteBtn = document.querySelector('.keypad-delete');
+        const keypadDisplay = document.getElementById('keypad-display');
+        const keypadApplyBtn = document.getElementById('keypad-apply-btn');
+        const quickAmountBtns = document.querySelectorAll('[data-quick-amount]');
+        
+        let currentTargetInput = null;
+        let keypadType = 'amount'; // 'amount', 'card', 'discount', etc.
+        let keypadTitle = document.getElementById('keypad-title');
+        let keypadLabel = document.getElementById('keypad-label');
+        let keypadPrefix = document.getElementById('keypad-prefix');
+        
+        // Initialize keypad triggers
+        initializeKeypadTriggers();
+        
+        function initializeKeypadTriggers() {
+            // Show keypad button for donation amount
+            const showKeypadBtn = document.getElementById('show-keypad-btn');
+            if (showKeypadBtn) {
+                showKeypadBtn.addEventListener('click', function() {
+                    // Get target input ID
+                    const targetInputId = this.dataset.target || 'custom-tip-amount';
+                    currentTargetInput = document.getElementById(targetInputId);
+                    
+                    // Set keypad type
+                    keypadType = 'amount';
+                    configureKeypad(keypadType);
+                    
+                    // Set initial value in keypad display
+                    keypadDisplay.value = currentTargetInput.value || '';
+                    
+                    // Show the keypad modal
+                    const keypadModalInstance = new bootstrap.Modal(keypadModal);
+                    keypadModalInstance.show();
+                });
+            }
+            
+            // Add keypad triggers for any other inputs that need the keypad
+            // This could be added by specifying data-show-keypad and data-target attributes
+            document.querySelectorAll('[data-show-keypad]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const targetInputId = this.dataset.target;
+                    if (!targetInputId) return;
+                    
+                    currentTargetInput = document.getElementById(targetInputId);
+                    if (!currentTargetInput) return;
+                    
+                    // Set keypad type based on button data attribute
+                    keypadType = this.dataset.keypadType || 'amount';
+                    configureKeypad(keypadType);
+                    
+                    // Set initial value in keypad display
+                    keypadDisplay.value = currentTargetInput.value || '';
+                    
+                    // Show the keypad modal
+                    const keypadModalInstance = new bootstrap.Modal(keypadModal);
+                    keypadModalInstance.show();
+                });
+            });
+        }
+        
+        // Configure keypad based on type
+        function configureKeypad(type) {
+            switch(type) {
+                case 'amount':
+                    keypadTitle.textContent = 'Enter Amount';
+                    keypadLabel.textContent = 'Amount';
+                    keypadPrefix.textContent = '$';
+                    document.querySelector('.keypad-quick-amounts').style.display = 'flex';
+                    break;
+                case 'card':
+                    keypadTitle.textContent = 'Enter Card Number';
+                    keypadLabel.textContent = 'Card Number';
+                    keypadPrefix.textContent = '';
+                    document.querySelector('.keypad-quick-amounts').style.display = 'none';
+                    break;
+                case 'discount':
+                    keypadTitle.textContent = 'Enter Discount';
+                    keypadLabel.textContent = 'Discount Amount';
+                    keypadPrefix.textContent = '$';
+                    document.querySelector('.keypad-quick-amounts').style.display = 'flex';
+                    break;
+                default:
+                    keypadTitle.textContent = 'Numeric Keypad';
+                    keypadLabel.textContent = 'Enter Value';
+                    keypadPrefix.textContent = '';
+                    document.querySelector('.keypad-quick-amounts').style.display = 'none';
+            }
+        }
+        
+        // Set up keypad number buttons
+        keypadBtns.forEach(btn => {
+            if (!btn.classList.contains('keypad-delete')) {
+                btn.addEventListener('click', function() {
+                    const value = this.dataset.value;
+                    
+                    // Special handling for decimal point
+                    if (value === '.' && keypadDisplay.value.includes('.')) {
+                        return; // Don't allow multiple decimal points
+                    }
+                    
+                    // Special handling for card numbers
+                    if (keypadType === 'card') {
+                        // Add space after every 4 digits for card numbers
+                        if (keypadDisplay.value.replace(/\s/g, '').length % 4 === 0 && 
+                            keypadDisplay.value.length > 0 && 
+                            value !== '.') {
+                            keypadDisplay.value += ' ';
+                        }
+                        
+                        // Only allow numbers for card input
+                        if (value === '.') return;
+                    }
+                    
+                    keypadDisplay.value += value;
+                });
+            }
+        });
+        
+        // Keypad delete button
+        if (keypadDeleteBtn) {
+            keypadDeleteBtn.addEventListener('click', function() {
+                keypadDisplay.value = keypadDisplay.value.slice(0, -1);
+            });
+        }
+        
+        // Quick amount buttons
+        if (quickAmountBtns && quickAmountBtns.length > 0) {
+            quickAmountBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (this.dataset.quickAmount && !isNaN(parseFloat(this.dataset.quickAmount))) {
+                        const amount = parseFloat(this.dataset.quickAmount);
+                        keypadDisplay.value = amount.toFixed(2);
+                    }
+                });
+            });
+        }
+        
+        // Apply button
+        if (keypadApplyBtn) {
+            keypadApplyBtn.addEventListener('click', function() {
+                if (currentTargetInput) {
+                    currentTargetInput.value = keypadDisplay.value;
+                    
+                    // Trigger change event on the target input
+                    const event = new Event('change', { bubbles: true });
+                    currentTargetInput.dispatchEvent(event);
+                    
+                    // Handle specific inputs
+                    if (currentTargetInput.id === 'custom-tip-amount') {
+                        // If there's a donation preview update function, call it
+                        if (typeof updateDonationPreview === 'function') {
+                            updateDonationPreview();
+                        }
+                    }
+                }
+                
+                // Close the modal
+                const keypadModalInstance = bootstrap.Modal.getInstance(keypadModal);
+                keypadModalInstance.hide();
+            });
+        }
+    });
+</script>
+{% endblock %}
