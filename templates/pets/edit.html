@@ -291,62 +291,83 @@
         
         let searchTimeout;
 
-        clientSearchInput.addEventListener('input', function() {
-            clearTimeout(searchTimeout);
-            const searchTerm = this.value.trim();
-            
-            if (searchTerm.length < 2) {
-                clientSearchResults.style.display = 'none';
-                return;
-            }
-            
-            // Add a small delay to avoid too many requests
-            searchTimeout = setTimeout(() => {
-                // Make an AJAX request to search for clients
-                fetch(`/api/clients/search?term=${encodeURIComponent(searchTerm)}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        clientSearchResults.innerHTML = '';
-                        
-                        if (data.clients.length === 0) {
-                            const noResults = document.createElement('div');
-                            noResults.className = 'list-group-item';
-                            noResults.textContent = 'No clients found';
-                            clientSearchResults.appendChild(noResults);
-                        } else {
-                            data.clients.forEach(client => {
-                                const clientItem = document.createElement('a');
-                                clientItem.href = '#';
-                                clientItem.className = 'list-group-item list-group-item-action';
-                                clientItem.textContent = `${client.last_name}, ${client.first_name}`;
-                                clientItem.dataset.id = client.id;
-                                clientItem.dataset.name = `${client.last_name}, ${client.first_name}`;
-                                
-                                clientItem.addEventListener('click', function(e) {
-                                    e.preventDefault();
-                                    clientIdInput.value = this.dataset.id;
-                                    clientSearchInput.value = this.dataset.name;
-                                    clientSearchResults.style.display = 'none';
+        // Only setup event listeners if elements exist
+        if (clientSearchInput && clientSearchResults && clientIdInput) {
+            clientSearchInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                const searchTerm = this.value.trim();
+                
+                if (searchTerm.length < 2) {
+                    clientSearchResults.style.display = 'none';
+                    return;
+                }
+                
+                // Add a small delay to avoid too many requests
+                searchTimeout = setTimeout(() => {
+                    console.log('Searching for clients with term:', searchTerm);
+                    
+                    // Make an AJAX request to search for clients
+                    fetch(`/api/clients/search?term=${encodeURIComponent(searchTerm)}`)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error(`HTTP error! Status: ${response.status}`);
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            clientSearchResults.innerHTML = '';
+                            console.log('Search results:', data);
+                            
+                            if (!data.clients || data.clients.length === 0) {
+                                const noResults = document.createElement('div');
+                                noResults.className = 'list-group-item';
+                                noResults.textContent = 'No clients found';
+                                clientSearchResults.appendChild(noResults);
+                            } else {
+                                data.clients.forEach(client => {
+                                    const clientItem = document.createElement('a');
+                                    clientItem.href = '#';
+                                    clientItem.className = 'list-group-item list-group-item-action';
+                                    clientItem.textContent = `${client.last_name}, ${client.first_name}`;
+                                    clientItem.dataset.id = client.id;
+                                    clientItem.dataset.name = `${client.last_name}, ${client.first_name}`;
+                                    
+                                    clientItem.addEventListener('click', function(e) {
+                                        e.preventDefault();
+                                        clientIdInput.value = this.dataset.id;
+                                        clientSearchInput.value = this.dataset.name;
+                                        clientSearchResults.style.display = 'none';
+                                    });
+                                    
+                                    clientSearchResults.appendChild(clientItem);
                                 });
-                                
-                                clientSearchResults.appendChild(clientItem);
-                            });
-                        }
-                        
-                        clientSearchResults.style.display = 'block';
-                    })
-                    .catch(error => {
-                        console.error('Error searching for clients:', error);
-                    });
-            }, 300);
-        });
+                            }
+                            
+                            clientSearchResults.style.display = 'block';
+                        })
+                        .catch(error => {
+                            console.error('Error searching for clients:', error);
+                            
+                            // Show error message in search results
+                            clientSearchResults.innerHTML = '';
+                            const errorItem = document.createElement('div');
+                            errorItem.className = 'list-group-item text-danger';
+                            errorItem.textContent = 'Error searching for clients. Please try again.';
+                            clientSearchResults.appendChild(errorItem);
+                            clientSearchResults.style.display = 'block';
+                        });
+                }, 300);
+            });
+        }
         
-        // Clear client selection
-        clearClientBtn.addEventListener('click', function() {
-            clientIdInput.value = '';
-            clientSearchInput.value = '';
-            clientSearchResults.style.display = 'none';
-        });
+        // Clear client selection - only set up if element exists
+        if (clearClientBtn && clientIdInput && clientSearchInput && clientSearchResults) {
+            clearClientBtn.addEventListener('click', function() {
+                clientIdInput.value = '';
+                clientSearchInput.value = '';
+                clientSearchResults.style.display = 'none';
+            });
+        }
         
         // Hide search results when clicking outside
         document.addEventListener('click', function(e) {
