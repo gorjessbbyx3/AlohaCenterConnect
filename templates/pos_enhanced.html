@@ -635,19 +635,29 @@
                     <div class="col-md-5 d-flex flex-column justify-content-between">
                         <!-- Payment Method Indicator -->
                         <div class="payment-method-indicator mb-3">
-                            <h6 class="text-center mb-2">Payment Method</h6>
-                            <div class="d-flex justify-content-center">
-                                <span id="selected-payment-method-display" class="badge bg-primary px-3 py-2">Credit Card</span>
-                            </div>
-                            <!-- Card Reader/Manual Option (only shown when credit card is selected) -->
-                            <div id="card-entry-options" class="card-entry-options mt-2 text-center" style="display: none;">
-                                <div class="btn-group btn-group-sm">
-                                    <button class="btn btn-outline-secondary active" id="manual-card-entry">
-                                        <i class="fas fa-keyboard me-1"></i> Manual Entry
-                                    </button>
-                                    <button class="btn btn-outline-secondary" id="b250-reader-entry">
-                                        <i class="fas fa-bluetooth me-1"></i> B250 Reader
-                                    </button>
+                            <div class="card">
+                                <div class="card-header bg-light">
+                                    <h6 class="text-center mb-0"><i class="fas fa-money-bill-wave me-2"></i>Current Payment Method</h6>
+                                </div>
+                                <div class="card-body py-2">
+                                    <div class="d-flex justify-content-center align-items-center">
+                                        <button class="btn btn-sm btn-outline-secondary me-2" data-bs-toggle="modal" data-bs-target="#payment-method-modal">
+                                            <i class="fas fa-edit"></i> Change
+                                        </button>
+                                        <span id="selected-payment-method-display" class="badge bg-primary px-3 py-2">Credit Card</span>
+                                    </div>
+                                    <!-- Card Reader/Manual Option (only shown when credit card is selected) -->
+                                    <div id="card-entry-options" class="card-entry-options mt-2 text-center" style="display: none;">
+                                        <small class="text-muted d-block mb-1">Card Entry Method:</small>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-secondary active" id="manual-card-entry">
+                                                <i class="fas fa-keyboard me-1"></i> Manual Entry
+                                            </button>
+                                            <button class="btn btn-outline-secondary" id="b250-reader-entry">
+                                                <i class="fas fa-bluetooth me-1"></i> B250 Reader
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
