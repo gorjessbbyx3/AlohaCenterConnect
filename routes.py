@@ -1264,7 +1264,15 @@ def clients():
     clients_list = Client.query.order_by(Client.last_name, Client.first_name).all()
     pets_list = Pet.query.all()
     businesses_list = Business.query.order_by(Business.name).all()
-    return render_template('clients.html', clients=clients_list, pets=pets_list, businesses=businesses_list)
+    
+    # Determine client type based on request args (for filtering)
+    profile_type = request.args.get('type', 'all')
+    
+    return render_template('clients.html', 
+                          clients=clients_list, 
+                          pets=pets_list, 
+                          businesses=businesses_list,
+                          profile_type=profile_type)
     
 @app.route('/create-profile', methods=['POST'])
 @login_required

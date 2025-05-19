@@ -30,11 +30,19 @@
         <div class="card-header bg-light d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Client Directory</h5>
             
-            <div class="input-group" style="max-width: 300px;">
-                <input type="text" id="clientSearch" class="form-control" placeholder="Search clients...">
-                <button class="btn btn-outline-secondary" type="button" id="searchButton">
-                    <i class="fas fa-search"></i>
-                </button>
+            <div class="d-flex gap-2" style="max-width: 450px;">
+                <div class="input-group">
+                    <input type="text" id="clientSearch" class="form-control" placeholder="Search by name, phone, email...">
+                    <button class="btn btn-outline-secondary" type="button" id="searchButton">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <select class="form-select" id="profileTypeFilter" style="width: 120px;">
+                    <option value="all" selected>All Types</option>
+                    <option value="client">Clients</option>
+                    <option value="pet">Pets</option>
+                    <option value="business">Businesses</option>
+                </select>
             </div>
         </div>
         <div class="card-body p-0">
@@ -500,12 +508,24 @@
         
         function filterClients() {
             const searchTerm = searchInput.value.toLowerCase();
+            const profileType = document.getElementById('profileTypeFilter').value;
             
             clientRows.forEach(row => {
                 const clientName = row.querySelector('td:first-child')?.textContent.toLowerCase() || '';
                 const clientEmail = row.querySelector('td:nth-child(2)')?.textContent.toLowerCase() || '';
+                const clientPhone = row.querySelector('td:nth-child(3)')?.textContent.toLowerCase() || '';
+                const rowType = row.getAttribute('data-type') || 'client';
                 
-                if (clientName.includes(searchTerm) || clientEmail.includes(searchTerm)) {
+                // Check if search term matches
+                const matchesSearch = clientName.includes(searchTerm) || 
+                                     clientEmail.includes(searchTerm) || 
+                                     clientPhone.includes(searchTerm);
+                
+                // Check if profile type matches
+                const matchesType = profileType === 'all' || profileType === rowType;
+                
+                // Show row if both conditions are met
+                if (matchesSearch && matchesType) {
                     row.style.display = '';
                 } else {
                     row.style.display = 'none';
@@ -519,6 +539,12 @@
         
         if (searchButton) {
             searchButton.addEventListener('click', filterClients);
+        }
+        
+        // Add filter change event
+        const profileTypeFilter = document.getElementById('profileTypeFilter');
+        if (profileTypeFilter) {
+            profileTypeFilter.addEventListener('change', filterClients);
         }
         
         // Profile Type Tabs - Handle profile type selection
