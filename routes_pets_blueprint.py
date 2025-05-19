@@ -125,7 +125,9 @@ def pet_detail(pet_id):
         vaccinations=vaccinations,
         appointments=appointments,
         owner=owner,
-        now=datetime.now()
+        now=datetime.now(),
+        from_datetime=datetime,
+        timedelta=timedelta
     )
 
 @pets_bp.route('/new', methods=['GET', 'POST'])

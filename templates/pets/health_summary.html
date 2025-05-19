@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% from 'components/pet_health_summary_card.html' import pet_health_summary_card %}
+
+{% block title %}{{ pet.name }}'s Health Summary{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-3">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('pets.pets_list') }}">Pets</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}">{{ pet.name }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Health Summary</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            {{ pet_health_summary_card(pet) }}
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Recent Health Activity</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% if appointments %}
+                            {% for appointment in appointments %}
+                                <div class="timeline-item">
+                                    <div class="timeline-marker 
+                                        {% if appointment.status == 'completed' %}bg-success
+                                        {% elif appointment.status == 'cancelled' %}bg-danger
+                                        {% else %}bg-primary{% endif %}">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </div>
+                                    <div class="timeline-content">
+                                        <h6 class="mb-0">{{ appointment.start_time.strftime('%Y-%m-%d %H:%M') }}</h6>
+                                        <p class="mb-0">
+                                            {% for service in appointment.appointment_services %}
+                                                {{ service.service.name }}{% if not loop.last %}, {% endif %}
+                                            {% endfor %}
+                                        </p>
+                                        <span class="badge 
+                                            {% if appointment.status == 'scheduled' %}bg-primary
+                                            {% elif appointment.status == 'checked-in' %}bg-info
+                                            {% elif appointment.status == 'completed' %}bg-success
+                                            {% elif appointment.status == 'cancelled' %}bg-danger
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ appointment.status|title }}
+                                        </span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted">No recent health activity records found.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-footer bg-light text-center">
+                    <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="btn btn-primary">View Complete Health Record</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Additional recommendations section -->
+    <div class="row mt-4">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Health Recommendations</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        {% if pet.vaccination_status != 'up-to-date' %}
+                            <li class="list-group-item">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0 text-warning me-3">
+                                        <i class="fas fa-exclamation-triangle fa-lg"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-0">Vaccination Update Recommended</h6>
+                                        <p class="text-muted mb-0">
+                                            {% if pet.vaccination_status == 'expired' %}
+                                                Vaccinations have expired. Schedule a vaccination appointment.
+                                            {% else %}
+                                                Vaccination status is unknown. Consider scheduling a check-up.
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div class="flex-shrink-0">
+                                        <a href="{{ url_for('new_appointment') }}?pet_id={{ pet.id }}" class="btn btn-sm btn-outline-primary">Schedule</a>
+                                    </div>
+                                </div>
+                            </li>
+                        {% endif %}
+                        
+                        {% if not pet.last_treatment_date or (pet.last_treatment_date < (now - timedelta(days=180))) %}
+                            <li class="list-group-item">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0 text-info me-3">
+                                        <i class="fas fa-info-circle fa-lg"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-0">Regular Check-up Recommended</h6>
+                                        <p class="text-muted mb-0">
+                                            {% if not pet.last_treatment_date %}
+                                                No treatment history found. Consider scheduling a wellness check.
+                                            {% else %}
+                                                It's been over 6 months since the last treatment on {{ pet.last_treatment_date.strftime('%Y-%m-%d') }}.
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div class="flex-shrink-0">
+                                        <a href="{{ url_for('new_appointment') }}?pet_id={{ pet.id }}" class="btn btn-sm btn-outline-primary">Schedule</a>
+                                    </div>
+                                </div>
+                            </li>
+                        {% endif %}
+                        
+                        {% if pet.age and pet.age > 7 %}
+                            <li class="list-group-item">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0 text-primary me-3">
+                                        <i class="fas fa-heartbeat fa-lg"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-0">Senior Pet Care</h6>
+                                        <p class="text-muted mb-0">
+                                            Your pet is {{ pet.age }} years old. Consider senior pet wellness services.
+                                        </p>
+                                    </div>
+                                    <div class="flex-shrink-0">
+                                        <a href="{{ url_for('services') }}?category=senior" class="btn btn-sm btn-outline-primary">Learn More</a>
+                                    </div>
+                                </div>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Timeline styling */
+.timeline {
+    position: relative;
+    padding-left: 40px;
+}
+
+.timeline:before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    top: 0;
+    height: 100%;
+    width: 2px;
+    background: #e9ecef;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -40px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    z-index: 1;
+}
+
+.timeline-content {
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.timeline-item:last-child .timeline-content {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+</style>
+{% endblock %}
