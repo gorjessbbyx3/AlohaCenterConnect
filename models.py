@@ -355,6 +355,43 @@ class Appointment(db.Model):
     def is_pet_appointment(self):
         """Check if this is an appointment for a pet."""
         return self.pet_id is not None
+        
+    @property
+    def payment_status(self):
+        """Calculate the payment status based on transactions.
+        Returns 'paid', 'partial', or 'unpaid'
+        """
+        # Get all transactions associated with this appointment
+        transactions = Transaction.query.filter_by(appointment_id=self.id).all()
+        
+        if not transactions:
+            return 'unpaid'
+            
+        # Check for completed transactions (not refunded)
+        completed_transactions = [t for t in transactions if t.payment_status == 'completed']
+        
+        if not completed_transactions:
+            return 'unpaid'
+            
+        # Calculate the total amount paid
+        total_paid = sum(t.total for t in completed_transactions)
+        
+        # Calculate the total amount that should be paid based on appointment services
+        services_total = 0
+        for service in self.appointment_services:
+            services_total += service.price
+            
+        # If no services are associated, use a default amount estimation
+        if services_total == 0 and self.appointment_services:
+            services_total = sum(svc.service.price for svc in self.appointment_services if svc.service)
+            
+        # Consider it paid if there's a completed transaction and the amount is close to the services total
+        if total_paid >= services_total * 0.95:  # 95% or more of the expected total is paid
+            return 'paid'
+        elif total_paid > 0:
+            return 'partial'
+        else:
+            return 'unpaid'
     
     @property
     def is_event_appointment(self):
