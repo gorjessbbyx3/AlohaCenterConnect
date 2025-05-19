@@ -8,6 +8,43 @@
 <style>
     /* Enhanced POS System Styles */
     
+    /* Client search results */
+    .quick-search-results {
+        position: absolute;
+        width: 100%;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 0 0 5px 5px;
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 1000;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .quick-search-item {
+        padding: 8px 12px;
+        border-bottom: 1px solid #eee;
+        cursor: pointer;
+    }
+    
+    .quick-search-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .quick-search-item .client-name {
+        font-weight: bold;
+    }
+    
+    .quick-search-item .client-email {
+        font-size: 0.8rem;
+        color: #666;
+    }
+    
+    .client-quick-search {
+        position: relative;
+        margin-bottom: 15px;
+    }
+    
     /* Numeric Keypad Styles */
     .keypad-container {
         margin-top: 1rem;
@@ -427,9 +464,6 @@
                 <div class="section-title d-flex justify-content-between align-items-center mb-3">
                     <h5 class="mb-0">Client</h5>
                     <div class="d-flex">
-                        <button class="btn btn-sm btn-outline-primary me-2" data-bs-toggle="modal" data-bs-target="#client-search-modal">
-                            <i class="fas fa-search"></i> Find Client
-                        </button>
                         <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#new-client-modal">
                             <i class="fas fa-user-plus"></i> New Client
                         </button>
@@ -2057,7 +2091,65 @@
         
         // Initialize the invoice preview
         updateInvoicePreview();
+        
+        // Initialize client search
+        const quickClientSearch = document.getElementById('quick-client-search');
+        const quickSearchBtn = document.getElementById('quick-search-btn');
+        const quickSearchResults = document.getElementById('quick-search-results');
+        
+        if (quickClientSearch && quickSearchBtn) {
+            quickClientSearch.addEventListener('keyup', function(e) {
+                if (e.key === 'Enter') {
+                    searchClient(quickClientSearch.value);
+                }
+            });
+            
+            quickSearchBtn.addEventListener('click', function() {
+                searchClient(quickClientSearch.value);
+            });
+        }
     });
+    
+    // Client search functionality
+    function searchClient(query) {
+        if (!query || query.trim() === '') {
+            return;
+        }
+        
+        const quickSearchResults = document.getElementById('quick-search-results');
+        quickSearchResults.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Searching...</div>';
+        
+        fetch(`/api/clients/search?query=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                quickSearchResults.innerHTML = '';
+                
+                if (data.length === 0) {
+                    quickSearchResults.innerHTML = '<div class="p-2 text-center">No clients found</div>';
+                    return;
+                }
+                
+                data.forEach(client => {
+                    const clientEl = document.createElement('div');
+                    clientEl.className = 'quick-search-item';
+                    clientEl.innerHTML = `
+                        <div class="client-name">${client.first_name} ${client.last_name}</div>
+                        <div class="client-email">${client.email || 'No email'}</div>
+                    `;
+                    
+                    clientEl.addEventListener('click', function() {
+                        selectClient(client.id, `${client.first_name} ${client.last_name}`, client.email, client.loyalty_points || 0);
+                        quickSearchResults.innerHTML = '';
+                    });
+                    
+                    quickSearchResults.appendChild(clientEl);
+                });
+            })
+            .catch(error => {
+                console.error('Error searching for clients:', error);
+                quickSearchResults.innerHTML = '<div class="p-2 text-center text-danger">Error searching for clients</div>';
+            });
+    }
     
     // Initialize numeric keypad
     function initializeKeypad() {
