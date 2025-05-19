@@ -10,12 +10,12 @@ document.addEventListener('DOMContentLoaded', function() {
 // Initialize client search functionality
 function initializeClientSearch() {
   const searchInput = document.getElementById('client-search');
-  
+
   if (searchInput) {
     searchInput.addEventListener('keyup', function() {
       filterClients(this.value.toLowerCase());
     });
-    
+
     // Clear search button
     const clearSearchBtn = document.getElementById('clear-search');
     if (clearSearchBtn) {
@@ -30,12 +30,12 @@ function initializeClientSearch() {
 // Filter clients based on search term
 function filterClients(searchTerm) {
   const clientRows = document.querySelectorAll('.client-row');
-  
+
   clientRows.forEach(row => {
     const clientName = row.querySelector('.client-name').textContent.toLowerCase();
     const clientEmail = row.querySelector('.client-email').textContent.toLowerCase();
     const clientPhone = row.querySelector('.client-phone').textContent.toLowerCase();
-    
+
     if (clientName.includes(searchTerm) || 
         clientEmail.includes(searchTerm) || 
         clientPhone.includes(searchTerm)) {
@@ -44,7 +44,7 @@ function filterClients(searchTerm) {
       row.style.display = 'none';
     }
   });
-  
+
   // Show/hide "no results" message
   const noResults = document.getElementById('no-clients-found');
   if (noResults) {
@@ -64,7 +64,7 @@ function initializeClientForms() {
       }
     });
   }
-  
+
   // Edit client form
   const editClientForm = document.getElementById('edit-client-form');
   if (editClientForm) {
@@ -74,7 +74,7 @@ function initializeClientForms() {
       }
     });
   }
-  
+
   // Open new client modal if URL has ?new=true parameter
   if (window.location.search.includes('new=true')) {
     const newClientModal = document.getElementById('newClientModal');
@@ -88,7 +88,7 @@ function initializeClientForms() {
 // Validate client form
 function validateClientForm(form) {
   let isValid = true;
-  
+
   // Required fields
   const requiredFields = ['first_name', 'last_name', 'email'];
   requiredFields.forEach(field => {
@@ -100,7 +100,7 @@ function validateClientForm(form) {
       input.classList.remove('is-invalid');
     }
   });
-  
+
   // Email validation
   const emailInput = form.querySelector('[name="email"]');
   if (emailInput && emailInput.value.trim()) {
@@ -108,7 +108,7 @@ function validateClientForm(form) {
     if (!emailPattern.test(emailInput.value)) {
       isValid = false;
       emailInput.classList.add('is-invalid');
-      
+
       // Add custom error message
       let errorDiv = emailInput.nextElementSibling;
       if (!errorDiv || !errorDiv.classList.contains('invalid-feedback')) {
@@ -119,7 +119,7 @@ function validateClientForm(form) {
       errorDiv.textContent = 'Please enter a valid email address';
     }
   }
-  
+
   // Phone validation (optional but if provided should be valid)
   const phoneInput = form.querySelector('[name="phone"]');
   if (phoneInput && phoneInput.value.trim()) {
@@ -127,7 +127,7 @@ function validateClientForm(form) {
     if (!phonePattern.test(phoneInput.value)) {
       isValid = false;
       phoneInput.classList.add('is-invalid');
-      
+
       // Add custom error message
       let errorDiv = phoneInput.nextElementSibling;
       if (!errorDiv || !errorDiv.classList.contains('invalid-feedback')) {
@@ -140,7 +140,7 @@ function validateClientForm(form) {
       phoneInput.classList.remove('is-invalid');
     }
   }
-  
+
   return isValid;
 }
 
@@ -155,7 +155,7 @@ function initializeClientProfile() {
       history.replaceState(null, null, `?tab=${tabId}`);
     });
   });
-  
+
   // Show tab based on URL parameter
   const urlParams = new URLSearchParams(window.location.search);
   const tabParam = urlParams.get('tab');
@@ -166,7 +166,7 @@ function initializeClientProfile() {
       tab.show();
     }
   }
-  
+
   // Delete client button
   const deleteClientBtn = document.getElementById('delete-client-btn');
   if (deleteClientBtn) {
@@ -177,14 +177,14 @@ function initializeClientProfile() {
       }
     });
   }
-  
+
   // Add note button
   const addNoteBtn = document.getElementById('add-note-btn');
   if (addNoteBtn) {
     addNoteBtn.addEventListener('click', function() {
       const clientId = this.getAttribute('data-client-id');
       const noteText = document.getElementById('client-note').value;
-      
+
       if (noteText.trim()) {
         addClientNote(clientId, noteText);
       }
@@ -218,7 +218,7 @@ function deleteClient(clientId) {
 function addClientNote(clientId, noteText) {
   const formData = new FormData();
   formData.append('note', noteText);
-  
+
   fetch(`/clients/${clientId}/add-note`, {
     method: 'POST',
     body: formData
@@ -228,7 +228,7 @@ function addClientNote(clientId, noteText) {
     if (data.success) {
       // Clear note input
       document.getElementById('client-note').value = '';
-      
+
       // Add note to the list
       const notesList = document.getElementById('client-notes-list');
       if (notesList) {
@@ -243,7 +243,7 @@ function addClientNote(clientId, noteText) {
         `;
         notesList.insertAdjacentHTML('afterbegin', noteHtml);
       }
-      
+
       showToast('Note added successfully', 'success');
     } else {
       showToast(data.error || 'Failed to add note', 'error');
@@ -266,7 +266,7 @@ function initializePetForms() {
       }
     });
   }
-  
+
   // Edit pet form
   const editPetForm = document.getElementById('edit-pet-form');
   if (editPetForm) {
@@ -276,7 +276,7 @@ function initializePetForms() {
       }
     });
   }
-  
+
   // Delete pet buttons
   document.querySelectorAll('.delete-pet-btn').forEach(btn => {
     btn.addEventListener('click', function() {
@@ -292,7 +292,7 @@ function initializePetForms() {
 // Validate pet form
 function validatePetForm(form) {
   let isValid = true;
-  
+
   // Required fields
   const nameInput = form.querySelector('[name="name"]');
   if (nameInput && !nameInput.value.trim()) {
@@ -301,14 +301,14 @@ function validatePetForm(form) {
   } else if (nameInput) {
     nameInput.classList.remove('is-invalid');
   }
-  
+
   // Age validation (if provided should be a number)
   const ageInput = form.querySelector('[name="age"]');
   if (ageInput && ageInput.value.trim()) {
     if (isNaN(ageInput.value) || parseInt(ageInput.value) < 0) {
       isValid = false;
       ageInput.classList.add('is-invalid');
-      
+
       // Add custom error message
       let errorDiv = ageInput.nextElementSibling;
       if (!errorDiv || !errorDiv.classList.contains('invalid-feedback')) {
@@ -321,7 +321,7 @@ function validatePetForm(form) {
       ageInput.classList.remove('is-invalid');
     }
   }
-  
+
   return isValid;
 }
 
@@ -341,7 +341,7 @@ function deletePet(clientId, petId) {
       if (petCard) {
         petCard.remove();
       }
-      
+
       showToast('Pet deleted successfully', 'success');
     } else {
       showToast(data.error || 'Failed to delete pet', 'error');
@@ -364,14 +364,14 @@ function initializeIntakeForms() {
       }
     });
   }
-  
+
   // Form type select
   const formTypeSelect = document.getElementById('form-type');
   if (formTypeSelect) {
     formTypeSelect.addEventListener('change', function() {
       showFormFields(this.value);
     });
-    
+
     // Initialize form fields based on default selection
     if (formTypeSelect.value) {
       showFormFields(formTypeSelect.value);
@@ -382,7 +382,7 @@ function initializeIntakeForms() {
 // Validate intake form
 function validateIntakeForm(form) {
   let isValid = true;
-  
+
   // Check form type is selected
   const formTypeSelect = form.querySelector('[name="form_type"]');
   if (formTypeSelect && !formTypeSelect.value) {
@@ -391,11 +391,11 @@ function validateIntakeForm(form) {
   } else if (formTypeSelect) {
     formTypeSelect.classList.remove('is-invalid');
   }
-  
+
   // Validate required fields based on form type
   const formType = formTypeSelect ? formTypeSelect.value : '';
   const formFieldsContainer = document.getElementById(`${formType}-fields`);
-  
+
   if (formFieldsContainer) {
     const requiredFields = formFieldsContainer.querySelectorAll('[required]');
     requiredFields.forEach(field => {
@@ -407,7 +407,7 @@ function validateIntakeForm(form) {
       }
     });
   }
-  
+
   return isValid;
 }
 
@@ -417,7 +417,7 @@ function showFormFields(formType) {
   document.querySelectorAll('.form-fields').forEach(container => {
     container.style.display = 'none';
   });
-  
+
   // Show selected form fields
   const selectedFormFields = document.getElementById(`${formType}-fields`);
   if (selectedFormFields) {
@@ -434,7 +434,7 @@ function showToast(message, type = 'info') {
     toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
     document.body.appendChild(toastContainer);
   }
-  
+
   // Create the toast element
   const toastId = 'toast-' + Date.now();
   const toastHtml = `
@@ -449,10 +449,10 @@ function showToast(message, type = 'info') {
       </div>
     </div>
   `;
-  
+
   // Add the toast to the container
   toastContainer.insertAdjacentHTML('beforeend', toastHtml);
-  
+
   // Initialize and show the toast
   const toastElement = document.getElementById(toastId);
   const toast = new bootstrap.Toast(toastElement, {
@@ -460,7 +460,7 @@ function showToast(message, type = 'info') {
     delay: 5000
   });
   toast.show();
-  
+
   // Clean up the toast after it's hidden
   toastElement.addEventListener('hidden.bs.toast', function() {
     toastElement.remove();
@@ -468,7 +468,7 @@ function showToast(message, type = 'info') {
 }
 function searchClient(searchTerm) {
     if (!searchTerm) return;
-    
+
     fetch(`/api/clients/search?q=${encodeURIComponent(searchTerm)}`)
         .then(response => response.json())
         .then(data => {
