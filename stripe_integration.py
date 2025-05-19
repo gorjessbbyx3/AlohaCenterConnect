@@ -3,6 +3,7 @@ Stripe Integration Module for Aloha Light Center
 
 This module provides functions to interact with the Stripe API
 for payment processing and subscription management.
+It supports multiple organizations with different Stripe accounts.
 """
 
 import os
@@ -10,8 +11,34 @@ import logging
 import stripe
 from datetime import datetime
 
-# Initialize Stripe with the API key from environment variables
-stripe.api_key = os.environ.get('STRIPE_SECRET_KEY')
+# Default Stripe API key from environment variables
+DEFAULT_API_KEY = os.environ.get('STRIPE_SECRET_KEY')
+FOUNDATION_API_KEY = os.environ.get('STRIPE_SECRET_KEY')  # Same key for now
+WELLNESS_CENTER_API_KEY = os.environ.get('STRIPE_SECRET_KEY')  # Same key for now
+
+# Initialize Stripe with the default API key
+stripe.api_key = DEFAULT_API_KEY
+
+# Organization constants
+FOUNDATION = 'foundation'
+WELLNESS_CENTER = 'wellness_center'
+
+def get_api_key_for_organization(organization):
+    """
+    Get the Stripe API key for a specific organization.
+    
+    Args:
+        organization (str): Organization identifier ('foundation' or 'wellness_center')
+        
+    Returns:
+        str: Stripe API key for the specified organization
+    """
+    if organization == FOUNDATION:
+        return FOUNDATION_API_KEY
+    elif organization == WELLNESS_CENTER:
+        return WELLNESS_CENTER_API_KEY
+    else:
+        return DEFAULT_API_KEY
 
 def get_publishable_key():
     """
@@ -22,7 +49,7 @@ def get_publishable_key():
     """
     return os.environ.get('STRIPE_PUBLISHABLE_KEY')
 
-def create_checkout_session(items, success_url, cancel_url, client=None, metadata=None, tax_rates=None):
+def create_checkout_session(items, success_url, cancel_url, client=None, metadata=None, tax_rates=None, organization=None):
     """
     Create a Stripe Checkout Session for one-time payments.
     
@@ -34,11 +61,15 @@ def create_checkout_session(items, success_url, cancel_url, client=None, metadat
         client (dict, optional): Client information (email, name)
         metadata (dict, optional): Additional metadata for the session
         tax_rates (list, optional): List of tax rate IDs to apply
+        organization (str, optional): Organization identifier to use a specific API key
         
     Returns:
         dict: Stripe Checkout Session object
     """
-    if not stripe.api_key:
+    # Get the appropriate API key for the organization
+    api_key = get_api_key_for_organization(organization) if organization else DEFAULT_API_KEY
+    
+    if not api_key:
         raise ValueError("Stripe API key is missing. Please set STRIPE_SECRET_KEY environment variable.")
     
     # Prepare line items for Stripe Checkout
@@ -82,15 +113,25 @@ def create_checkout_session(items, success_url, cancel_url, client=None, metadat
     if metadata:
         session_params['metadata'] = metadata
         
-    # Create Stripe Checkout Session
+    # Add organization info to metadata if provided
+    if organization and (not metadata or 'organization' not in metadata):
+        if not metadata:
+            metadata = {}
+        metadata['organization'] = organization
+        session_params['metadata'] = metadata
+        
+    # Create Stripe Checkout Session with the appropriate API key
     try:
-        checkout_session = stripe.checkout.Session.create(**session_params)
+        checkout_session = stripe.checkout.Session.create(
+            api_key=api_key,
+            **session_params
+        )
         return checkout_session
     except Exception as e:
-        logging.error(f"Error creating Stripe Checkout Session: {str(e)}")
+        logging.error(f"Error creating Stripe Checkout Session for {organization}: {str(e)}")
         raise
         
-def create_payment_intent(amount, currency='usd', customer=None, payment_method=None, metadata=None):
+def create_payment_intent(amount, currency='usd', customer=None, payment_method=None, metadata=None, organization=None):
     """
     Create a Stripe Payment Intent for custom payment flows.
     
@@ -100,11 +141,15 @@ def create_payment_intent(amount, currency='usd', customer=None, payment_method=
         customer (str, optional): Stripe Customer ID
         payment_method (str, optional): Payment method ID
         metadata (dict, optional): Additional metadata
+        organization (str, optional): Organization identifier to use a specific API key
         
     Returns:
         dict: Stripe Payment Intent object
     """
-    if not stripe.api_key:
+    # Get the appropriate API key for the organization
+    api_key = get_api_key_for_organization(organization) if organization else DEFAULT_API_KEY
+    
+    if not api_key:
         raise ValueError("Stripe API key is missing. Please set STRIPE_SECRET_KEY environment variable.")
     
     # Convert amount to cents (Stripe uses smallest currency unit)
@@ -127,12 +172,22 @@ def create_payment_intent(amount, currency='usd', customer=None, payment_method=
     if metadata:
         intent_params['metadata'] = metadata
     
-    # Create the payment intent
+    # Add organization info to metadata if provided
+    if organization and (not metadata or 'organization' not in metadata):
+        if not metadata:
+            metadata = {}
+        metadata['organization'] = organization
+        intent_params['metadata'] = metadata
+    
+    # Create the payment intent with the appropriate API key
     try:
-        payment_intent = stripe.PaymentIntent.create(**intent_params)
+        payment_intent = stripe.PaymentIntent.create(
+            api_key=api_key,
+            **intent_params
+        )
         return payment_intent
     except Exception as e:
-        logging.error(f"Error creating Stripe Payment Intent: {str(e)}")
+        logging.error(f"Error creating Stripe Payment Intent for {organization}: {str(e)}")
         raise
 
 def retrieve_checkout_session(session_id):
@@ -254,3 +309,15 @@ def format_stripe_timestamp(timestamp):
     """
     dt = datetime.fromtimestamp(timestamp)
     return dt.strftime('%Y-%m-%d %H:%M:%S')
+
+def format_amount_for_stripe(amount):
+    """
+    Format an amount in dollars to the format expected by Stripe (cents).
+    
+    Args:
+        amount (float): Amount in dollars
+        
+    Returns:
+        int: Amount in cents
+    """
+    return int(float(amount) * 100)
