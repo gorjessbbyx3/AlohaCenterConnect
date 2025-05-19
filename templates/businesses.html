@@ -134,7 +134,7 @@
                                         <span class="avatar-text">{{ business.name[0]|upper }}</span>
                                     </div>
                                     <div>
-                                        <span class="fw-bold">{{ business.name }}</span>
+                                        <a href="{{ url_for('business_detail', business_id=business.id) }}" class="fw-bold text-decoration-none">{{ business.name }}</a>
                                         {% if business.contact_person %}
                                         <div class="small text-muted">
                                             Contact: {{ business.contact_person }}
