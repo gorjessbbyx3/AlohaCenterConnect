@@ -558,10 +558,10 @@ def reports():
     """
     try:
         # Get transactions for financial reports
-        transactions = Transaction.query.order_by(Transaction.created_at.desc()).limit(50).all()
+        transactions = Transaction.query.order_by(Transaction.transaction_date.desc()).limit(50).all()
         
         # Calculate statistics
-        total_revenue = sum(t.total_amount for t in transactions) if transactions else 0
+        total_revenue = sum(t.total for t in transactions) if transactions else 0
         avg_transaction = total_revenue / len(transactions) if transactions else 0
         
         # Get recent financial activity
