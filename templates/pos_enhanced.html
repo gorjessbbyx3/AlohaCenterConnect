@@ -573,14 +573,19 @@
         </div>
         
         <div class="right-panel">
-            <!-- Loyalty Points Toggle -->
-            <div class="loyalty-toggle">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="loyalty-points-toggle" checked>
-                    <label class="form-check-label" for="loyalty-points-toggle">
-                        Apply transaction to loyalty points
-                    </label>
+            <!-- Loyalty Points Toggle and Cart Transfer -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="loyalty-toggle">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="loyalty-points-toggle" checked>
+                        <label class="form-check-label" for="loyalty-points-toggle">
+                            Apply transaction to loyalty points
+                        </label>
+                    </div>
                 </div>
+                <button class="btn btn-sm btn-outline-primary" id="transfer-cart-btn" data-bs-toggle="modal" data-bs-target="#transfer-cart-modal">
+                    <i class="fas fa-exchange-alt me-1"></i> Transfer Cart
+                </button>
             </div>
             
             <!-- Invoice Preview -->
@@ -1217,6 +1222,63 @@
     </div>
 </div>
 
+<!-- Transfer Cart Modal -->
+<div class="modal fade" id="transfer-cart-modal" tabindex="-1" aria-labelledby="transferCartModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="transferCartModalLabel">Transfer Cart Items</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Transfer the current cart items to another client
+                </div>
+                
+                <div class="mb-3">
+                    <label for="transfer-client-search" class="form-label">Search for Client</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="transfer-client-search" placeholder="Search by name, email, or phone">
+                        <button class="btn btn-outline-secondary" type="button" id="transfer-client-search-btn">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="transfer-client-search-results" class="mb-3" style="max-height: 200px; overflow-y: auto; display: none;">
+                    <!-- Search results will appear here -->
+                </div>
+                
+                <div id="transfer-selected-client" class="mb-3 p-3 border rounded d-none">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 id="transfer-client-name" class="mb-1">Client Name</h6>
+                            <div id="transfer-client-details" class="small text-muted">
+                                client@example.com | (555) 123-4567
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-secondary" id="transfer-change-client-btn">
+                            Change
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Items to Transfer</label>
+                    <div id="transfer-cart-items" class="p-2 border rounded" style="max-height: 200px; overflow-y: auto;">
+                        <!-- Cart items will be listed here -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirm-transfer-btn" disabled>Transfer Cart</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Receipt Preview Modal -->
 <div class="modal fade" id="receipt-preview-modal" tabindex="-1" aria-labelledby="receiptPreviewModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -1261,6 +1323,225 @@
 
 {% block additional_js %}
 <script>
+    // Function to initialize cart transfer functionality
+    function initializeCartTransfer() {
+        const transferCartBtn = document.getElementById('transfer-cart-btn');
+        const transferClientSearch = document.getElementById('transfer-client-search');
+        const transferClientSearchBtn = document.getElementById('transfer-client-search-btn');
+        const transferClientSearchResults = document.getElementById('transfer-client-search-results');
+        const transferSelectedClient = document.getElementById('transfer-selected-client');
+        const transferClientName = document.getElementById('transfer-client-name');
+        const transferClientDetails = document.getElementById('transfer-client-details');
+        const transferChangeClientBtn = document.getElementById('transfer-change-client-btn');
+        const transferCartItems = document.getElementById('transfer-cart-items');
+        const confirmTransferBtn = document.getElementById('confirm-transfer-btn');
+        
+        let selectedTransferClient = null;
+        
+        // Initialize transfer modal
+        const transferModal = document.getElementById('transfer-cart-modal');
+        transferModal.addEventListener('show.bs.modal', function() {
+            // Clear previous selections
+            transferClientSearch.value = '';
+            transferClientSearchResults.style.display = 'none';
+            transferSelectedClient.classList.add('d-none');
+            confirmTransferBtn.disabled = true;
+            selectedTransferClient = null;
+            
+            // Populate cart items to transfer
+            populateTransferCartItems();
+        });
+        
+        // Search for clients
+        transferClientSearchBtn.addEventListener('click', function() {
+            const searchTerm = transferClientSearch.value.trim();
+            if (searchTerm.length < 2) {
+                alert('Please enter at least 2 characters to search');
+                return;
+            }
+            
+            // Show loading state
+            transferClientSearchResults.innerHTML = '<div class="text-center"><div class="spinner-border spinner-border-sm" role="status"></div> Searching...</div>';
+            transferClientSearchResults.style.display = 'block';
+            
+            // Perform search
+            fetch(`/api/search/clients?q=${encodeURIComponent(searchTerm)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.results && data.results.length > 0) {
+                        displayTransferClientResults(data.results);
+                    } else {
+                        transferClientSearchResults.innerHTML = '<div class="text-center text-muted">No clients found</div>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error searching for clients:', error);
+                    transferClientSearchResults.innerHTML = '<div class="text-center text-danger">Error searching for clients</div>';
+                });
+        });
+        
+        // Handle Enter key in search box
+        transferClientSearch.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                transferClientSearchBtn.click();
+            }
+        });
+        
+        // Change selected client
+        transferChangeClientBtn.addEventListener('click', function() {
+            transferSelectedClient.classList.add('d-none');
+            transferClientSearchResults.style.display = 'none';
+            transferClientSearch.value = '';
+            selectedTransferClient = null;
+            confirmTransferBtn.disabled = true;
+        });
+        
+        // Confirm transfer
+        confirmTransferBtn.addEventListener('click', function() {
+            if (!selectedTransferClient || !selectedClient) {
+                alert('Please select both source and destination clients');
+                return;
+            }
+            
+            if (selectedTransferClient.id === selectedClient.id) {
+                alert('Cannot transfer to the same client');
+                return;
+            }
+            
+            // Create transfer payload
+            const transfer = {
+                source_client_id: selectedClient.id,
+                destination_client_id: selectedTransferClient.id,
+                cart_items: cart.map(item => ({
+                    item_id: item.id,
+                    item_type: item.type,
+                    quantity: item.quantity,
+                    price: item.price
+                }))
+            };
+            
+            // Perform transfer
+            fetch('/pos/transfer-cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(transfer)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Transfer failed');
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Clear cart
+                cart = [];
+                updateCartDisplay();
+                calculateTotals();
+                
+                // Close modal and show success message
+                const transferCartModal = bootstrap.Modal.getInstance(transferModal);
+                transferCartModal.hide();
+                
+                // Show success toast
+                const toast = document.getElementById('pos-toast');
+                toast.classList.remove('bg-success', 'bg-danger');
+                toast.classList.add('bg-success');
+                toast.querySelector('.toast-body').textContent = `Cart successfully transferred to ${selectedTransferClient.name}`;
+                const bsToast = new bootstrap.Toast(toast);
+                bsToast.show();
+            })
+            .catch(error => {
+                console.error('Error transferring cart:', error);
+                alert('Failed to transfer cart. Please try again.');
+            });
+        });
+        
+        // Display search results
+        function displayTransferClientResults(clients) {
+            transferClientSearchResults.innerHTML = '';
+            
+            clients.forEach(client => {
+                const clientDiv = document.createElement('div');
+                clientDiv.className = 'p-2 border-bottom client-search-result';
+                clientDiv.style.cursor = 'pointer';
+                
+                const nameElement = document.createElement('div');
+                nameElement.className = 'fw-bold';
+                nameElement.textContent = `${client.first_name} ${client.last_name}`;
+                
+                const detailsElement = document.createElement('div');
+                detailsElement.className = 'small text-muted';
+                
+                const details = [];
+                if (client.email) details.push(client.email);
+                if (client.phone) details.push(client.phone);
+                
+                detailsElement.textContent = details.join(' | ');
+                
+                clientDiv.appendChild(nameElement);
+                clientDiv.appendChild(detailsElement);
+                
+                clientDiv.addEventListener('click', function() {
+                    selectTransferClient(client);
+                });
+                
+                transferClientSearchResults.appendChild(clientDiv);
+            });
+            
+            transferClientSearchResults.style.display = 'block';
+        }
+        
+        // Select a client for transfer
+        function selectTransferClient(client) {
+            selectedTransferClient = {
+                id: client.id,
+                name: `${client.first_name} ${client.last_name}`
+            };
+            
+            transferClientName.textContent = selectedTransferClient.name;
+            
+            const details = [];
+            if (client.email) details.push(client.email);
+            if (client.phone) details.push(client.phone);
+            
+            transferClientDetails.textContent = details.join(' | ');
+            
+            transferClientSearchResults.style.display = 'none';
+            transferSelectedClient.classList.remove('d-none');
+            confirmTransferBtn.disabled = false;
+        }
+        
+        // Populate cart items in transfer modal
+        function populateTransferCartItems() {
+            transferCartItems.innerHTML = '';
+            
+            if (cart.length === 0) {
+                transferCartItems.innerHTML = '<div class="text-center text-muted">Cart is empty</div>';
+                return;
+            }
+            
+            cart.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'd-flex justify-content-between align-items-center p-2 border-bottom';
+                
+                const nameElement = document.createElement('div');
+                nameElement.className = 'fw-bold';
+                nameElement.textContent = item.name;
+                
+                const priceElement = document.createElement('div');
+                priceElement.className = 'text-success';
+                priceElement.textContent = `$${(item.price * item.quantity).toFixed(2)}`;
+                
+                itemDiv.appendChild(nameElement);
+                itemDiv.appendChild(priceElement);
+                
+                transferCartItems.appendChild(itemDiv);
+            });
+        }
+    }
     // Variables
     let cart = [];
     let selectedClient = null;
@@ -1279,6 +1560,9 @@
         tooltips.forEach(tooltip => {
             new bootstrap.Tooltip(tooltip);
         });
+        
+        // Initialize transfer cart functionality
+        initializeCartTransfer();
         
         // Initialize category tabs
         const categoryTabs = document.querySelectorAll('.category-tab');
