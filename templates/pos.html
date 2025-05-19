@@ -924,7 +924,7 @@
                     <div class="input-group">
                         <span class="input-group-text">$</span>
                         <input type="number" class="form-control" id="custom-tip-amount" min="0" step="0.01">
-                        <button class="btn btn-outline-primary" type="button" id="show-keypad-btn" data-target="custom-tip-amount">
+                        <button class="btn btn-outline-primary" type="button" id="show-keypad-btn" data-target="custom-tip-amount" data-keypad-type="amount">
                             <i class="fas fa-calculator"></i>
                         </button>
                     </div>
@@ -1948,6 +1948,12 @@
     document.addEventListener('DOMContentLoaded', function() {
         console.log('Initializing numeric keypad functionality');
         
+        // Make sure all the keypad elements exist before continuing
+        if (!document.getElementById('keypad-modal')) {
+            console.error('Keypad modal element not found');
+            return;
+        }
+        
         const keypadModal = document.getElementById('keypad-modal');
         const keypadBtns = document.querySelectorAll('.keypad-btn');
         const keypadDeleteBtn = document.querySelector('.keypad-delete');
@@ -2076,12 +2082,16 @@
         }
         
         // Quick amount buttons
-        quickAmountBtns.forEach(btn => {
-            btn.addEventListener('click', function() {
-                const amount = parseFloat(this.dataset.quickAmount);
-                keypadDisplay.value = amount.toFixed(2);
+        if (quickAmountBtns && quickAmountBtns.length > 0) {
+            quickAmountBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (this.dataset.quickAmount && !isNaN(parseFloat(this.dataset.quickAmount))) {
+                        const amount = parseFloat(this.dataset.quickAmount);
+                        keypadDisplay.value = amount.toFixed(2);
+                    }
+                });
             });
-        });
+        }
         
         // Apply button
         if (keypadApplyBtn) {
