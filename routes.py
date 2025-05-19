@@ -2812,7 +2812,7 @@ def mark_all_notifications_read():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 # Settings routes
-@app.route('/settings')
+@app.route('/settings', methods=['GET', 'POST'])
 @login_required
 def settings():
     rooms = Room.query.all()
@@ -2825,10 +2825,61 @@ def settings():
         {'id': 'list', 'name': 'List View'}
     ]
     
+    # Handle POST requests for different settings forms
+    if request.method == 'POST':
+        action = request.form.get('action')
+        
+        # Handle invoice template settings
+        if action == 'invoice_template':
+            try:
+                # Get current user preferences or create new
+                if not current_user.preferences_json:
+                    preferences = {}
+                else:
+                    preferences = json.loads(current_user.preferences_json)
+                
+                # If no invoice settings exist, initialize the section
+                if 'invoice_settings' not in preferences:
+                    preferences['invoice_settings'] = {}
+                
+                # Update invoice settings from form
+                preferences['invoice_settings'].update({
+                    'header_text': request.form.get('header_text', 'Aloha Light Center - Invoice'),
+                    'footer_text': request.form.get('invoice_footer', 'Thank you for your business!'),
+                    'primary_color': request.form.get('invoice_color', '#4f46e5'),
+                    'include_logo': 'include_logo' in request.form,
+                    'show_tax_details': 'show_tax_details' in request.form,
+                    'include_payment_methods': 'include_payment_methods' in request.form,
+                    'payment_methods': request.form.get('payment_methods', 'Cash, Check, Credit Card'),
+                    'custom_css': request.form.get('custom_css', '')
+                })
+                
+                # Save updated preferences back to user
+                current_user.preferences_json = json.dumps(preferences)
+                db.session.commit()
+                
+                flash('Invoice template settings updated successfully', 'success')
+                return redirect(url_for('settings') + '#invoice-editor')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error updating invoice settings: {str(e)}', 'error')
+                return redirect(url_for('settings') + '#invoice-editor')
+    
+    # Get current invoice settings for template
+    invoice_settings = {}
+    if current_user.preferences_json:
+        try:
+            preferences = json.loads(current_user.preferences_json)
+            invoice_settings = preferences.get('invoice_settings', {})
+        except:
+            # If there's an error parsing JSON, use empty settings
+            pass
+    
     return render_template('settings.html', 
                           rooms=rooms, 
                           users=users, 
-                          appointment_view_types=appointment_view_types)
+                          appointment_view_types=appointment_view_types,
+                          invoice_settings=invoice_settings)
                           
 @app.route('/rooms/manage', methods=['GET', 'POST'])
 @login_required

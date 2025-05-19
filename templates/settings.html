@@ -134,17 +134,17 @@
                                         <div class="mb-3">
                                             <label for="header_text" class="form-label">Invoice Header Text</label>
                                             <input type="text" class="form-control" id="header_text" name="header_text" 
-                                                value="Aloha Light Center - Invoice">
+                                                value="{{ invoice_settings.get('header_text', 'Aloha Light Center - Invoice') }}">
                                         </div>
                                         
                                         <div class="mb-3">
                                             <label for="invoice_footer" class="form-label">Invoice Footer Text</label>
-                                            <textarea class="form-control" id="invoice_footer" name="invoice_footer" rows="2">Thank you for your business!</textarea>
+                                            <textarea class="form-control" id="invoice_footer" name="invoice_footer" rows="2">{{ invoice_settings.get('footer_text', 'Thank you for your business!') }}</textarea>
                                         </div>
                                         
                                         <div class="mb-3">
                                             <label for="invoice_color" class="form-label">Primary Color</label>
-                                            <input type="color" class="form-control form-control-color" id="invoice_color" name="invoice_color" value="#4f46e5">
+                                            <input type="color" class="form-control form-control-color" id="invoice_color" name="invoice_color" value="{{ invoice_settings.get('primary_color', '#4f46e5') }}">
                                         </div>
                                     </div>
                                     
@@ -152,19 +152,22 @@
                                         <div class="mb-3">
                                             <label for="include_logo" class="form-check-label">Invoice Elements</label>
                                             <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" id="include_logo" name="include_logo" checked>
+                                                <input class="form-check-input" type="checkbox" id="include_logo" name="include_logo" 
+                                                       {% if invoice_settings.get('include_logo', True) %}checked{% endif %}>
                                                 <label class="form-check-label" for="include_logo">
                                                     Include Logo
                                                 </label>
                                             </div>
                                             <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" id="show_tax_details" name="show_tax_details" checked>
+                                                <input class="form-check-input" type="checkbox" id="show_tax_details" name="show_tax_details" 
+                                                       {% if invoice_settings.get('show_tax_details', True) %}checked{% endif %}>
                                                 <label class="form-check-label" for="show_tax_details">
                                                     Show Tax Details
                                                 </label>
                                             </div>
                                             <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" id="include_payment_methods" name="include_payment_methods" checked>
+                                                <input class="form-check-input" type="checkbox" id="include_payment_methods" name="include_payment_methods" 
+                                                       {% if invoice_settings.get('include_payment_methods', True) %}checked{% endif %}>
                                                 <label class="form-check-label" for="include_payment_methods">
                                                     Include Payment Methods
                                                 </label>
@@ -173,16 +176,16 @@
                                         
                                         <div class="mb-3">
                                             <label for="payment_methods" class="form-label">Accepted Payment Methods</label>
-                                            <textarea class="form-control" id="payment_methods" name="payment_methods" rows="3">Cash, Check, Credit Card, Gift Card</textarea>
+                                            <textarea class="form-control" id="payment_methods" name="payment_methods" rows="3">{{ invoice_settings.get('payment_methods', 'Cash, Check, Credit Card, Gift Card') }}</textarea>
                                         </div>
                                     </div>
                                 </div>
                                 
                                 <div class="mb-4">
                                     <label for="custom_css" class="form-label">Custom CSS (Advanced)</label>
-                                    <textarea class="form-control font-monospace" id="custom_css" name="custom_css" rows="5" style="font-size: 0.85rem;">.invoice-header { font-weight: bold; }
+                                    <textarea class="form-control font-monospace" id="custom_css" name="custom_css" rows="5" style="font-size: 0.85rem;">{{ invoice_settings.get('custom_css', '.invoice-header { font-weight: bold; }
 .invoice-item { border-bottom: 1px solid #eee; }
-.invoice-total { font-size: 1.2em; font-weight: bold; }</textarea>
+.invoice-total { font-size: 1.2em; font-weight: bold; }') }}</textarea>
                                 </div>
                                 
                                 <div class="d-flex justify-content-between align-items-center">
