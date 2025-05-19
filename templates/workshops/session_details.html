@@ -1,0 +1,524 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ workshop.name }} Session Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <h1 class="mt-4">{{ workshop.name }}</h1>
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('workshops_home') }}">Workshops & Classes</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('workshop_details', workshop_id=workshop.id) }}">{{ workshop.name }}</a></li>
+        <li class="breadcrumb-item active">Session Details</li>
+    </ol>
+    
+    <div class="row">
+        <!-- Session Details Card -->
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div><i class="fas fa-calendar-day me-1"></i> Session Details</div>
+                        <a href="{{ url_for('edit_session', session_id=session.id) }}" class="btn btn-warning btn-sm">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ workshop.name }}</h5>
+                    <div class="mb-3">
+                        <strong><i class="far fa-calendar-alt me-1"></i> Date:</strong> 
+                        {{ session.start_time.strftime('%A, %B %d, %Y') }}
+                    </div>
+                    <div class="mb-3">
+                        <strong><i class="far fa-clock me-1"></i> Time:</strong> 
+                        {{ session.start_time.strftime('%I:%M %p') }} - {{ session.end_time.strftime('%I:%M %p') }}
+                    </div>
+                    <div class="mb-3">
+                        <strong><i class="fas fa-map-marker-alt me-1"></i> Location:</strong> 
+                        {{ session.room.name }}
+                    </div>
+                    <div class="mb-3">
+                        <strong><i class="fas fa-chalkboard-teacher me-1"></i> Instructor:</strong> 
+                        {{ session.instructor.first_name }} {{ session.instructor.last_name }}
+                    </div>
+                    <div class="mb-3">
+                        <strong><i class="fas fa-users me-1"></i> Enrollment:</strong> 
+                        <div class="d-flex align-items-center">
+                            <div class="me-2">{{ session.current_participants }}/{{ session.max_participants or workshop.capacity }}</div>
+                            <div class="progress flex-grow-1" style="height: 10px;">
+                                {% set capacity = session.max_participants or workshop.capacity %}
+                                {% set percentage = (session.current_participants / capacity) * 100 %}
+                                {% if percentage < 50 %}
+                                    {% set bar_class = "bg-success" %}
+                                {% elif percentage < 80 %}
+                                    {% set bar_class = "bg-warning" %}
+                                {% else %}
+                                    {% set bar_class = "bg-danger" %}
+                                {% endif %}
+                                <div class="progress-bar {{ bar_class }}" role="progressbar" style="width: {{ percentage }}%;" 
+                                     aria-valuenow="{{ session.current_participants }}" aria-valuemin="0" 
+                                     aria-valuemax="{{ capacity }}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <strong><i class="fas fa-tag me-1"></i> Status:</strong> 
+                        {% if session.status == 'scheduled' %}
+                        <span class="badge bg-primary">{{ session.status|title }}</span>
+                        {% elif session.status == 'in-progress' %}
+                        <span class="badge bg-info">{{ session.status|title }}</span>
+                        {% elif session.status == 'completed' %}
+                        <span class="badge bg-success">{{ session.status|title }}</span>
+                        {% elif session.status == 'cancelled' %}
+                        <span class="badge bg-danger">{{ session.status|title }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ session.status|title }}</span>
+                        {% endif %}
+                    </div>
+                    {% if session.notes %}
+                    <div class="mb-3">
+                        <strong><i class="fas fa-sticky-note me-1"></i> Notes:</strong>
+                        <p class="mt-1">{{ session.notes }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    <form action="{{ url_for('update_session_status', session_id=session.id) }}" method="POST" id="updateStatusForm">
+                        <div class="input-group">
+                            <select class="form-select" name="status" id="sessionStatus">
+                                <option value="scheduled" {% if session.status == 'scheduled' %}selected{% endif %}>Scheduled</option>
+                                <option value="in-progress" {% if session.status == 'in-progress' %}selected{% endif %}>In Progress</option>
+                                <option value="completed" {% if session.status == 'completed' %}selected{% endif %}>Completed</option>
+                                <option value="cancelled" {% if session.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                            </select>
+                            <button class="btn btn-outline-primary" type="submit">Update Status</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-bolt me-1"></i> Quick Actions
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('register_client', session_id=session.id) }}" class="btn btn-success">
+                            <i class="fas fa-user-plus"></i> Register New Client
+                        </a>
+                        <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#sendReminderModal">
+                            <i class="fas fa-envelope"></i> Send Reminder Email
+                        </button>
+                        {% if session.start_time > now and session.status != 'cancelled' %}
+                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelSessionModal">
+                            <i class="fas fa-ban"></i> Cancel Session
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Registrations Card -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div><i class="fas fa-users me-1"></i> Registrations</div>
+                        <a href="{{ url_for('register_client', session_id=session.id) }}" class="btn btn-success btn-sm">
+                            <i class="fas fa-user-plus"></i> Add Client
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if registrations %}
+                    <table id="registrations-table" class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Registration Date</th>
+                                <th>Status</th>
+                                <th>Payment</th>
+                                <th>Check-In</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for registration in registrations %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('client_profile', client_id=registration.client.id) }}">
+                                        {{ registration.client.first_name }} {{ registration.client.last_name }}
+                                    </a>
+                                    {% if registration.special_needs %}
+                                    <span class="badge bg-info" data-bs-toggle="tooltip" title="{{ registration.special_needs }}">
+                                        <i class="fas fa-info-circle"></i> Special Needs
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ registration.registration_date.strftime('%m/%d/%Y %I:%M %p') }}</td>
+                                <td>
+                                    {% if registration.status == 'registered' %}
+                                    <span class="badge bg-primary">{{ registration.status|title }}</span>
+                                    {% elif registration.status == 'cancelled' %}
+                                    <span class="badge bg-danger">{{ registration.status|title }}</span>
+                                    {% elif registration.status == 'attended' %}
+                                    <span class="badge bg-success">{{ registration.status|title }}</span>
+                                    {% elif registration.status == 'no-show' %}
+                                    <span class="badge bg-warning">No-Show</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if registration.payment_status == 'paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                    {% elif registration.payment_status == 'pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                    {% elif registration.payment_status == 'refunded' %}
+                                    <span class="badge bg-info">Refunded</span>
+                                    {% endif %}
+                                    
+                                    {% if registration.transaction_id %}
+                                    <a href="{{ url_for('transaction_details', transaction_id=registration.transaction_id) }}" class="ms-1 small">
+                                        <i class="fas fa-receipt"></i>
+                                    </a>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if registration.checked_in %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check"></i> Checked In
+                                        <small>{{ registration.check_in_time.strftime('%I:%M %p') }}</small>
+                                    </span>
+                                    {% elif registration.status != 'cancelled' and session.status != 'cancelled' %}
+                                    <form action="{{ url_for('check_in_client', registration_id=registration.id) }}" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-outline-success btn-sm">
+                                            <i class="fas fa-sign-in-alt"></i> Check In
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <span class="badge bg-secondary">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-sm btn-info view-notes" data-bs-toggle="modal" data-bs-target="#viewNotesModal" 
+                                                data-notes="{{ registration.notes }}" data-client="{{ registration.client.first_name }} {{ registration.client.last_name }}">
+                                            <i class="fas fa-sticky-note"></i>
+                                        </button>
+                                        {% if registration.status != 'cancelled' %}
+                                        <form action="{{ url_for('cancel_registration', registration_id=registration.id) }}" method="POST" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to cancel this registration?');">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> No clients have registered for this session yet. 
+                        <a href="{{ url_for('register_client', session_id=session.id) }}">Register the first client now</a>.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Waitlist Card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div><i class="fas fa-hourglass-half me-1"></i> Waitlist</div>
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addToWaitlistModal">
+                            <i class="fas fa-plus"></i> Add to Waitlist
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if waitlist %}
+                    <table id="waitlist-table" class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Join Date</th>
+                                <th>Priority</th>
+                                <th>Notes</th>
+                                <th>Notified</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in waitlist %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('client_profile', client_id=entry.client.id) }}">
+                                        {{ entry.client.first_name }} {{ entry.client.last_name }}
+                                    </a>
+                                </td>
+                                <td>{{ entry.join_date.strftime('%m/%d/%Y %I:%M %p') }}</td>
+                                <td>
+                                    {% if entry.priority > 0 %}
+                                    <span class="badge bg-warning">High</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Normal</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ entry.notes }}</td>
+                                <td>
+                                    {% if entry.notified %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check"></i> Notified
+                                        <small>{{ entry.notification_date.strftime('%m/%d/%Y') }}</small>
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Not Yet</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-sm btn-success manual-register" 
+                                                data-client-id="{{ entry.client.id }}" 
+                                                data-client-name="{{ entry.client.first_name }} {{ entry.client.last_name }}"
+                                                data-waitlist-id="{{ entry.id }}">
+                                            <i class="fas fa-user-plus"></i>
+                                        </button>
+                                        <form action="{{ url_for('remove_from_waitlist', waitlist_id=entry.id) }}" method="POST" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to remove this client from the waitlist?');">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> There are no clients on the waitlist for this session.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add to Waitlist Modal -->
+<div class="modal fade" id="addToWaitlistModal" tabindex="-1" aria-labelledby="addToWaitlistModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addToWaitlistModalLabel">Add Client to Waitlist</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('add_to_waitlist', session_id=session.id) }}" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="clientSelect" class="form-label">Select Client</label>
+                        <select class="form-select" id="clientSelect" name="client_id" required>
+                            <option value="">Select a client...</option>
+                            {% for client in clients %}
+                            <option value="{{ client.id }}">{{ client.last_name }}, {{ client.first_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="prioritySelect" class="form-label">Priority</label>
+                        <select class="form-select" id="prioritySelect" name="priority">
+                            <option value="0">Normal</option>
+                            <option value="1">High</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="waitlistNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="waitlistNotes" name="notes" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add to Waitlist</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Send Reminder Modal -->
+<div class="modal fade" id="sendReminderModal" tabindex="-1" aria-labelledby="sendReminderModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="sendReminderModalLabel">Send Reminder Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('send_session_reminder', session_id=session.id) }}" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="sendToAll" name="send_to_all" value="1" checked>
+                            <label class="form-check-label" for="sendToAll">
+                                Send to all registered clients
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reminderSubject" class="form-label">Email Subject</label>
+                        <input type="text" class="form-control" id="reminderSubject" name="subject" 
+                               value="Reminder: {{ workshop.name }} on {{ session.start_time.strftime('%A, %B %d') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="reminderMessage" class="form-label">Additional Message (Optional)</label>
+                        <textarea class="form-control" id="reminderMessage" name="message" rows="4" 
+                                  placeholder="Any additional information you'd like to include in the reminder email..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Send Reminder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Session Modal -->
+<div class="modal fade" id="cancelSessionModal" tabindex="-1" aria-labelledby="cancelSessionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cancelSessionModalLabel">Cancel Workshop Session</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('cancel_session', session_id=session.id) }}" method="post">
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> Are you sure you want to cancel this session?
+                        This will notify all registered clients about the cancellation.
+                    </div>
+                    <div class="mb-3">
+                        <label for="cancellationReason" class="form-label">Cancellation Reason</label>
+                        <textarea class="form-control" id="cancellationReason" name="reason" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="notifyClients" name="notify_clients" value="1" checked>
+                        <label class="form-check-label" for="notifyClients">
+                            Send cancellation emails to registered clients
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Never Mind</button>
+                    <button type="submit" class="btn btn-danger">Cancel Session</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- View Notes Modal -->
+<div class="modal fade" id="viewNotesModal" tabindex="-1" aria-labelledby="viewNotesModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewNotesModalLabel">Notes for <span id="notesClientName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="notesContent"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manual Register from Waitlist Modal -->
+<div class="modal fade" id="manualRegisterModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Register from Waitlist</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="manualRegisterForm" action="{{ url_for('register_from_waitlist', session_id=session.id) }}" method="post">
+                <div class="modal-body">
+                    <p>Are you sure you want to register <strong id="waitlistClientName"></strong> from the waitlist?</p>
+                    <input type="hidden" id="waitlistClientId" name="client_id">
+                    <input type="hidden" id="waitlistEntryId" name="waitlist_id">
+                    
+                    <div class="mb-3">
+                        <label for="specialNeeds" class="form-label">Special Needs or Accommodations</label>
+                        <textarea class="form-control" id="specialNeeds" name="special_needs" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="registrationNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="registrationNotes" name="notes" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Register Client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    $(document).ready(function() {
+        $('#registrations-table').DataTable({
+            responsive: true,
+            order: [[1, 'desc']]
+        });
+        
+        $('#waitlist-table').DataTable({
+            responsive: true,
+            order: [[2, 'desc'], [1, 'asc']]
+        });
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // View Notes Modal
+        $('.view-notes').click(function() {
+            const notes = $(this).data('notes') || 'No notes available for this registration.';
+            const clientName = $(this).data('client');
+            $('#notesClientName').text(clientName);
+            $('#notesContent').text(notes);
+        });
+        
+        // Manual Register from Waitlist
+        $('.manual-register').click(function() {
+            const clientId = $(this).data('client-id');
+            const clientName = $(this).data('client-name');
+            const waitlistId = $(this).data('waitlist-id');
+            
+            $('#waitlistClientId').val(clientId);
+            $('#waitlistClientName').text(clientName);
+            $('#waitlistEntryId').val(waitlistId);
+            
+            $('#manualRegisterModal').modal('show');
+        });
+        
+        // Session Status Update
+        $('#sessionStatus').change(function() {
+            if (confirm('Are you sure you want to update the session status?')) {
+                $('#updateStatusForm').submit();
+            }
+        });
+    });
+</script>
+{% endblock %}
