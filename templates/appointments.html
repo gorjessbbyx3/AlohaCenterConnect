@@ -177,24 +177,41 @@
     }
     
     /* Reminder sent indicator styling */
-    .reminder-sent-indicator {
+    .reminder-sent-indicator, .payment-status-indicator {
         display: inline-block;
         font-size: 0.85em;
         vertical-align: middle;
     }
     
-    .weekly-view .reminder-sent-indicator {
+    .weekly-view .reminder-sent-indicator, 
+    .weekly-view .payment-status-indicator {
         margin-left: 5px;
     }
     
-    .appointment-card .reminder-sent-indicator {
+    .appointment-card .reminder-sent-indicator,
+    .appointment-card .payment-status-indicator {
         position: relative;
         z-index: 2;
     }
     
     .daily-appointment .reminder-sent-indicator i,
-    .appointment-card .reminder-sent-indicator i {
+    .appointment-card .reminder-sent-indicator i,
+    .daily-appointment .payment-status-indicator i,
+    .appointment-card .payment-status-indicator i {
         filter: drop-shadow(0px 0px 2px rgba(255,255,255,0.8));
+    }
+    
+    /* Payment status indicators */
+    .payment-status-paid i {
+        color: #25c76f;
+    }
+    
+    .payment-status-unpaid i {
+        color: #ff9800;
+    }
+    
+    .payment-status-partial i {
+        color: #03a9f4;
     }
     
     /* Enhanced Daily View Styling */
@@ -495,6 +512,21 @@
                                         {% if appointment.reminder_sent %}
                                             <span class="reminder-sent-indicator" data-bs-toggle="tooltip" title="Reminder sent">
                                                 <i class="fas fa-bell text-success"></i>
+                                            </span>
+                                        {% endif %}
+                                        
+                                        <!-- Payment status indicator -->
+                                        {% if appointment.payment_status == 'paid' %}
+                                            <span class="payment-status-indicator payment-status-paid" data-bs-toggle="tooltip" title="Payment complete">
+                                                <i class="fas fa-check-circle"></i>
+                                            </span>
+                                        {% elif appointment.payment_status == 'partial' %}
+                                            <span class="payment-status-indicator payment-status-partial" data-bs-toggle="tooltip" title="Partially paid">
+                                                <i class="fas fa-circle-half-stroke"></i>
+                                            </span>
+                                        {% else %}
+                                            <span class="payment-status-indicator payment-status-unpaid" data-bs-toggle="tooltip" title="Not paid">
+                                                <i class="fas fa-dollar-sign"></i>
                                             </span>
                                         {% endif %}
                                     </div>

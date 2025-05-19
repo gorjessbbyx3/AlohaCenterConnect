@@ -474,6 +474,80 @@ def reorder_pos_favorites():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+# API route for transferring cart items between clients
+@app.route('/api/pos/transfer-cart', methods=['POST'])
+@login_required
+def transfer_cart():
+    """Transfer cart items from one client to another"""
+    data = request.get_json()
+    
+    # Validate required fields
+    required_fields = ['source_client_id', 'destination_client_id', 'cart_items']
+    for field in required_fields:
+        if field not in data:
+            return jsonify({'success': False, 'error': f'Missing required field: {field}'}), 400
+    
+    source_client_id = data['source_client_id']
+    destination_client_id = data['destination_client_id']
+    cart_items = data['cart_items']
+    
+    # Verify clients exist
+    source_client = Client.query.get(source_client_id)
+    destination_client = Client.query.get(destination_client_id)
+    
+    if not source_client:
+        return jsonify({'success': False, 'error': 'Source client not found'}), 404
+    if not destination_client:
+        return jsonify({'success': False, 'error': 'Destination client not found'}), 404
+    
+    # Create a cart session key for the destination client if one doesn't exist
+    dest_cart_key = f"cart_{destination_client_id}"
+    
+    # Get destination client's current cart
+    destination_cart = session.get(dest_cart_key, [])
+    
+    # Add items to destination cart
+    for item in cart_items:
+        # For each item in source cart, create a new item in destination cart
+        new_item = {
+            'id': item['item_id'],
+            'type': item['item_type'],
+            'quantity': item['quantity'],
+            'price': item['price']
+        }
+        
+        # Add additional details based on item type
+        if item['item_type'] == 'service':
+            service = Service.query.get(item['item_id'])
+            if service:
+                new_item['name'] = service.name
+                new_item['duration'] = service.duration
+                new_item['category_id'] = service.category_id
+        
+        elif item['item_type'] == 'package':
+            package = Package.query.get(item['item_id'])
+            if package:
+                new_item['name'] = package.name
+                new_item['category'] = 'packages'
+        
+        # Add item to destination cart
+        destination_cart.append(new_item)
+    
+    # Save updated destination cart
+    session[dest_cart_key] = destination_cart
+    
+    # Create a log entry of the transfer
+    logger.info(f"Cart transferred from client {source_client_id} to client {destination_client_id}: {len(cart_items)} items")
+    
+    return jsonify({
+        'success': True,
+        'destination_client': {
+            'id': destination_client.id,
+            'name': f"{destination_client.first_name} {destination_client.last_name}",
+            'cart_items': len(destination_cart)
+        }
+    })
+
 # API route to redeem loyalty points
 @app.route('/api/pos/redeem-points', methods=['POST'])
 @login_required
