@@ -6,6 +6,8 @@
 <!-- Receipt Preview CSS -->
 <link rel="stylesheet" href="{{ url_for('static', filename='css/receipt-preview.css') }}">
 <style>
+    /* Enhanced POS System Styles */
+    
     /* Numeric Keypad Styles */
     .keypad-container {
         margin-top: 1rem;
@@ -48,6 +50,102 @@
         display: flex;
         justify-content: space-between;
         gap: 5px;
+    }
+    
+    /* Enhanced Client Section */
+    .client-quick-search {
+        position: relative;
+    }
+    
+    .quick-search-results {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+    }
+    
+    .quick-search-results.active {
+        display: block;
+    }
+    
+    .search-result-item {
+        padding: 8px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .search-result-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    /* POS Action Buttons */
+    .pos-actions .btn {
+        font-size: 0.85rem;
+        padding: 0.4rem;
+    }
+    
+    /* Invoice Preview */
+    .invoice-preview {
+        border: 1px solid #ddd;
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    /* Loyalty Points Toggle */
+    .loyalty-toggle {
+        margin-bottom: 15px;
+    }
+    
+    /* Payment Methods */
+    .payment-methods {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 15px;
+    }
+    
+    .payment-method-btn {
+        flex: 1;
+        min-width: 100px;
+        text-align: center;
+    }
+    
+    /* Cart Enhancements */
+    .cart-item {
+        position: relative;
+    }
+    
+    .cart-item-edit {
+        position: absolute;
+        right: -5px;
+        top: -5px;
+        background: #6c757d;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    
+    .cart-item:hover .cart-item-edit {
+        opacity: 1;
     }
     .pos-container {
         height: calc(100vh - 56px);
