@@ -84,6 +84,16 @@
                             <div class="d-inline-block rounded-circle" style="width: 12px; height: 12px; 
                                 background-color: {% if room.status == 'available' %}#4caf50{% elif room.status == 'occupied' %}#f44336{% elif room.status == 'maintenance' %}#ffc107{% else %}#bdbdbd{% endif %};">
                             </div>
+                            
+                            {% if room.is_group_room %}
+                            <div class="mt-2 d-flex justify-content-center gap-1">
+                                {% for i in range(6) %}
+                                    <div class="rounded-circle" style="width: 8px; height: 8px; 
+                                        background-color: {% if i < room.occupied_seats %}#f44336{% else %}#4caf50{% endif %};">
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
                         </div>
                         {% endfor %}
                     </div>
