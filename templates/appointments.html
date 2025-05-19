@@ -67,17 +67,135 @@
         padding: 5px;
         font-size: 12px;
         overflow: hidden;
-        cursor: pointer;
+        cursor: grab;
         box-shadow: 0 1px 3px rgba(0,0,0,0.12);
         z-index: 10;
         color: white;
+        transition: all 0.2s ease;
     }
     
-    /* Appointment status colors */
-    .status-scheduled { background-color: #4dabf7; border-left: 4px solid #1971c2; }
-    .status-checked-in { background-color: #82c91e; border-left: 4px solid #5c940d; }
-    .status-completed { background-color: #adb5bd; border-left: 4px solid #495057; }
-    .status-cancelled { background-color: #ff6b6b; border-left: 4px solid #c92a2a; }
+    .appointment-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    }
+    
+    .appointment-card:active {
+        cursor: grabbing;
+    }
+    
+    .appointment-card.dragging {
+        opacity: 0.7;
+        transform: scale(1.05);
+        z-index: 1000;
+    }
+    
+    .appointment-tooltip {
+        position: absolute;
+        background: white;
+        border-radius: 6px;
+        color: #333;
+        padding: 10px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.2);
+        font-size: 14px;
+        width: 280px;
+        z-index: 1000;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    
+    .appointment-tooltip h6 {
+        margin-bottom: 5px;
+        font-weight: bold;
+        font-size: 16px;
+    }
+    
+    .appointment-tooltip p {
+        margin-bottom: 5px;
+        font-size: 12px;
+    }
+    
+    .appointment-tooltip-visible {
+        opacity: 1;
+    }
+    
+    /* Enhanced Appointment status colors with better contrast */
+    .status-scheduled { 
+        background-color: #4dabf7; 
+        border-left: 4px solid #1971c2; 
+        position: relative;
+    }
+    .status-scheduled::after {
+        content: "";
+        position: absolute;
+        right: 4px;
+        top: 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #1971c2;
+    }
+    
+    .status-checked-in { 
+        background-color: #82c91e; 
+        border-left: 4px solid #5c940d; 
+        position: relative;
+    }
+    .status-checked-in::after {
+        content: "";
+        position: absolute;
+        right: 4px;
+        top: 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #5c940d;
+    }
+    
+    .status-completed { 
+        background-color: #adb5bd; 
+        border-left: 4px solid #495057; 
+        position: relative;
+    }
+    .status-completed::after {
+        content: "";
+        position: absolute;
+        right: 4px;
+        top: 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #495057;
+    }
+    
+    .status-cancelled { 
+        background-color: #ff6b6b; 
+        border-left: 4px solid #c92a2a; 
+        position: relative;
+    }
+    .status-cancelled::after {
+        content: "";
+        position: absolute;
+        right: 4px;
+        top: 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #c92a2a;
+    }
+    
+    /* Payment status indicators directly on appointment card */
+    .payment-indicator {
+        position: absolute;
+        right: 15px;
+        top: 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+    .payment-paid { background-color: #25c76f; }
+    .payment-unpaid { background-color: #ff9800; }
+    .payment-partial { background-color: #03a9f4; }
     
     /* Color indicators for different practitioners */
     .practitioner-1 { border-left: 4px solid #da77f2; }
