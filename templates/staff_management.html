@@ -353,6 +353,124 @@
         </div>
         {% endfor %}
     </div>
+        </div>
+        
+        <!-- Weekly Schedule Tab -->
+        <div class="tab-pane fade" id="weekly-schedule" role="tabpanel" aria-labelledby="weekly-schedule-tab">
+            <div class="weekly-calendar">
+                <div class="calendar-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">Staff Weekly Schedule</h4>
+                        <div>
+                            <button class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <span class="mx-2">May 19 - May 25, 2025</span>
+                            <button class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="calendar-body">
+                    <!-- Days of week header -->
+                    <div class="calendar-row">
+                        <div class="calendar-hours"></div>
+                        <div class="calendar-day-header">Monday</div>
+                        <div class="calendar-day-header">Tuesday</div>
+                        <div class="calendar-day-header">Wednesday</div>
+                        <div class="calendar-day-header">Thursday</div>
+                        <div class="calendar-day-header">Friday</div>
+                        <div class="calendar-day-header">Saturday</div>
+                        <div class="calendar-day-header">Sunday</div>
+                    </div>
+                    
+                    <!-- Morning shift -->
+                    <div class="calendar-row">
+                        <div class="calendar-hours">Morning<br/>(8am-12pm)</div>
+                        {% for day in range(7) %}
+                        <div class="calendar-cell">
+                            {% if day < 5 %}
+                                {% for i in range(1, users|length + 1) %}
+                                    {% if i % (day + 3) == 0 %}
+                                        {% set user = users[i % users|length] %}
+                                        <div class="staff-shift {% if user.employment_type == 'volunteer' %}volunteer{% elif user.employment_type == 'contractor' %}contractor{% endif %}">
+                                            {{ user.username }}
+                                            <small class="d-block">{{ 'Volunteer' if user.employment_type == 'volunteer' else 'Contractor' if user.employment_type == 'contractor' else 'Staff' }}</small>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Afternoon shift -->
+                    <div class="calendar-row">
+                        <div class="calendar-hours">Afternoon<br/>(12pm-5pm)</div>
+                        {% for day in range(7) %}
+                        <div class="calendar-cell">
+                            {% if day != 6 %}  <!-- All days except Sunday -->
+                                {% for i in range(1, users|length + 1) %}
+                                    {% if i % (day + 2) == 0 %}
+                                        {% set user = users[i % users|length] %}
+                                        <div class="staff-shift {% if user.employment_type == 'volunteer' %}volunteer{% elif user.employment_type == 'contractor' %}contractor{% endif %}">
+                                            {{ user.username }}
+                                            <small class="d-block">{{ 'Volunteer' if user.employment_type == 'volunteer' else 'Contractor' if user.employment_type == 'contractor' else 'Staff' }}</small>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Evening shift -->
+                    <div class="calendar-row">
+                        <div class="calendar-hours">Evening<br/>(5pm-9pm)</div>
+                        {% for day in range(7) %}
+                        <div class="calendar-cell">
+                            {% if day in [1, 3, 4] %}  <!-- Tuesday, Thursday, Friday -->
+                                {% for i in range(1, users|length + 1) %}
+                                    {% if i % (day + 1) == 0 %}
+                                        {% set user = users[i % users|length] %}
+                                        <div class="staff-shift {% if user.employment_type == 'volunteer' %}volunteer{% elif user.employment_type == 'contractor' %}contractor{% endif %}">
+                                            {{ user.username }}
+                                            <small class="d-block">{{ 'Volunteer' if user.employment_type == 'volunteer' else 'Contractor' if user.employment_type == 'contractor' else 'Staff' }}</small>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="p-3 bg-light">
+                    <h5 class="mb-3">Schedule Legend</h5>
+                    <div class="d-flex flex-wrap gap-3">
+                        <div class="d-flex align-items-center">
+                            <div class="staff-shift me-2" style="width: 25px; height: 15px;"></div>
+                            <span>Staff</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="staff-shift volunteer me-2" style="width: 25px; height: 15px;"></div>
+                            <span>Volunteer</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="staff-shift contractor me-2" style="width: 25px; height: 15px;"></div>
+                            <span>Contractor</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editScheduleModal">
+                            <i class="fas fa-edit me-1"></i> Edit Schedule
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     {% if not users %}
     <div class="alert alert-info">
@@ -385,6 +503,14 @@
                             <option value="Admin">Admin</option>
                             <option value="Staff" selected>Staff</option>
                             <option value="Practitioner">Practitioner</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_employment_type" class="form-label">Employment Type</label>
+                        <select class="form-select" id="new_employment_type" name="employment_type">
+                            <option value="staff" selected>Staff</option>
+                            <option value="volunteer">Volunteer</option>
+                            <option value="contractor">Contractor</option>
                         </select>
                     </div>
                     <div class="mb-3">
@@ -424,4 +550,159 @@
         </div>
     </div>
 </div>
+
+<!-- Edit Schedule Modal -->
+<div class="modal fade" id="editScheduleModal" tabindex="-1" aria-labelledby="editScheduleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editScheduleModalLabel">Edit Weekly Schedule</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('update_schedule') }}" method="POST">
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i> Assign staff members to different shifts throughout the week.
+                    </div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Staff Member</label>
+                            <select class="form-select" id="schedule_staff_member" name="staff_id">
+                                {% for user in users %}
+                                <option value="{{ user.id }}">{{ user.username }} ({{ user.employment_type }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Day of Week</label>
+                            <select class="form-select" id="schedule_day" name="day">
+                                <option value="0">Monday</option>
+                                <option value="1">Tuesday</option>
+                                <option value="2">Wednesday</option>
+                                <option value="3">Thursday</option>
+                                <option value="4">Friday</option>
+                                <option value="5">Saturday</option>
+                                <option value="6">Sunday</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Shift</label>
+                            <select class="form-select" id="schedule_shift" name="shift">
+                                <option value="morning">Morning (8am-12pm)</option>
+                                <option value="afternoon">Afternoon (12pm-5pm)</option>
+                                <option value="evening">Evening (5pm-9pm)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2 mb-4">
+                        <button type="button" class="btn btn-success" id="add_to_schedule">
+                            <i class="fas fa-plus me-1"></i> Add Shift
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" id="remove_from_schedule">
+                            <i class="fas fa-minus me-1"></i> Remove Shift
+                        </button>
+                    </div>
+                    
+                    <h6 class="mb-3">Current Assignments</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered" id="schedule_table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Staff Member</th>
+                                    <th>Day</th>
+                                    <th>Shift</th>
+                                    <th>Employment Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users[:5] %}
+                                <tr>
+                                    <td>{{ user.username }}</td>
+                                    <td>{{ ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'][user.id % 5] }}</td>
+                                    <td>{{ ['Morning', 'Afternoon', 'Evening'][user.id % 3] }}</td>
+                                    <td>{{ user.employment_type|capitalize }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <input type="hidden" name="schedule_data" id="schedule_data" value="">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for Schedule Editor -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Code for schedule editor would go here
+    // This would handle adding and removing shifts
+    // and storing the schedule data in the hidden input
+    
+    const addBtn = document.getElementById('add_to_schedule');
+    const removeBtn = document.getElementById('remove_from_schedule');
+    const scheduleTable = document.getElementById('schedule_table').getElementsByTagName('tbody')[0];
+    const staffSelect = document.getElementById('schedule_staff_member');
+    const daySelect = document.getElementById('schedule_day');
+    const shiftSelect = document.getElementById('schedule_shift');
+    const scheduleDataInput = document.getElementById('schedule_data');
+    
+    addBtn.addEventListener('click', function() {
+        const staffId = staffSelect.value;
+        const staffName = staffSelect.options[staffSelect.selectedIndex].text.split(' (')[0];
+        const employmentType = staffSelect.options[staffSelect.selectedIndex].text.split(' (')[1].replace(')', '');
+        const dayValue = daySelect.value;
+        const dayName = daySelect.options[daySelect.selectedIndex].text;
+        const shiftValue = shiftSelect.value;
+        const shiftName = shiftSelect.options[shiftSelect.selectedIndex].text;
+        
+        const newRow = scheduleTable.insertRow();
+        newRow.insertCell(0).textContent = staffName;
+        newRow.insertCell(1).textContent = dayName;
+        newRow.insertCell(2).textContent = shiftName;
+        newRow.insertCell(3).textContent = employmentType.charAt(0).toUpperCase() + employmentType.slice(1);
+        
+        // Highlight the newly added row
+        newRow.style.backgroundColor = '#d1e7dd';
+        setTimeout(() => {
+            newRow.style.backgroundColor = '';
+        }, 1500);
+        
+        // Update the hidden schedule data
+        updateScheduleData();
+    });
+    
+    removeBtn.addEventListener('click', function() {
+        if (scheduleTable.rows.length > 0) {
+            scheduleTable.deleteRow(scheduleTable.rows.length - 1);
+            updateScheduleData();
+        }
+    });
+    
+    function updateScheduleData() {
+        const scheduleData = [];
+        for (let i = 0; i < scheduleTable.rows.length; i++) {
+            const row = scheduleTable.rows[i];
+            scheduleData.push({
+                staff: row.cells[0].textContent,
+                day: row.cells[1].textContent,
+                shift: row.cells[2].textContent,
+                type: row.cells[3].textContent.toLowerCase()
+            });
+        }
+        scheduleDataInput.value = JSON.stringify(scheduleData);
+    }
+    
+    // Initialize schedule data
+    updateScheduleData();
+});
+</script>
 {% endblock %}
