@@ -3015,6 +3015,10 @@ def create_user():
         email = request.form.get('email')
         password = request.form.get('password')
         role = request.form.get('role')
+        employment_type = request.form.get('employment_type', 'staff')
+        specialty = request.form.get('specialty')
+        phone = request.form.get('phone')
+        profile_image_url = request.form.get('profile_image_url')
         
         # Validate input
         if not username or not email or not password:
@@ -3027,7 +3031,15 @@ def create_user():
             flash('A user with this username or email already exists', 'error')
             return redirect(url_for('settings'))
         
-        user = User(username=username, email=email, role=role)
+        user = User(
+            username=username, 
+            email=email, 
+            role=role,
+            employment_type=employment_type,
+            specialty=specialty,
+            phone=phone,
+            profile_image_url=profile_image_url
+        )
         user.set_password(password)
         
         db.session.add(user)
@@ -3056,6 +3068,10 @@ def admin_update_user(user_id):
         username = request.form.get('username')
         email = request.form.get('email')
         role = request.form.get('role')
+        employment_type = request.form.get('employment_type')
+        specialty = request.form.get('specialty')
+        phone = request.form.get('phone')
+        profile_image_url = request.form.get('profile_image_url')
         password = request.form.get('password')
         
         # Validate required fields
@@ -3078,6 +3094,14 @@ def admin_update_user(user_id):
         user.email = email
         if role:
             user.role = role
+        if employment_type:
+            user.employment_type = employment_type
+        if specialty:
+            user.specialty = specialty
+        if phone:
+            user.phone = phone
+        if profile_image_url:
+            user.profile_image_url = profile_image_url
             
         # Only update password if provided
         if password and password.strip():
