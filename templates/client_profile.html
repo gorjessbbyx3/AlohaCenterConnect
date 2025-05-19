@@ -197,7 +197,7 @@
             <div class="card">
                 <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Pets</h5>
-                    <a href="{{ url_for('pets.new_pet', client_id=client.id) }}" class="btn btn-sm btn-light">
+                    <a href="{{ url_for('pets.pet_new') }}?client_id={{ client.id }}&owner_type=client" class="btn btn-sm btn-light">
                         <i class="fas fa-plus"></i> Add Pet
                     </a>
                 </div>
@@ -205,7 +205,7 @@
                     {% if client.pets %}
                         <div class="list-group">
                             {% for pet in client.pets %}
-                            <a href="{{ url_for('pets.pet_details', pet_id=pet.id) }}" class="list-group-item list-group-item-action">
+                            <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="list-group-item list-group-item-action">
                                 <div class="d-flex align-items-center">
                                     <div class="pet-avatar rounded-circle bg-light d-flex justify-content-center align-items-center me-3" style="min-width: 50px; min-height: 50px;">
                                         {% if pet.photo_url %}
