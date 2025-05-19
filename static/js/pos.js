@@ -29,7 +29,7 @@ function initializeCart() {
   document.addEventListener('cart:updated', function() {
     updateCartUI();
   });
-  
+
   // Set up event listeners for cart controls
   document.addEventListener('click', function(e) {
     // Remove item button
@@ -38,21 +38,21 @@ function initializeCart() {
       const itemType = e.target.closest('.cart-item').getAttribute('data-type');
       removeFromCart(itemId, itemType);
     }
-    
+
     // Quantity adjustment buttons
     if (e.target.matches('.qty-decrease')) {
       const itemId = e.target.closest('.cart-item').getAttribute('data-id');
       const itemType = e.target.closest('.cart-item').getAttribute('data-type');
       updateCartItemQuantity(itemId, itemType, -1);
     }
-    
+
     if (e.target.matches('.qty-increase')) {
       const itemId = e.target.closest('.cart-item').getAttribute('data-id');
       const itemType = e.target.closest('.cart-item').getAttribute('data-type');
       updateCartItemQuantity(itemId, itemType, 1);
     }
   });
-  
+
   // Set up discount input
   const discountInput = document.getElementById('discount-amount');
   if (discountInput) {
@@ -62,7 +62,7 @@ function initializeCart() {
       updateCartTotals();
     });
   }
-  
+
   // Set up notes input
   const notesInput = document.getElementById('transaction-notes');
   if (notesInput) {
@@ -70,7 +70,7 @@ function initializeCart() {
       cart.notes = this.value;
     });
   }
-  
+
   // Clear cart button
   const clearCartBtn = document.getElementById('clear-cart-btn');
   if (clearCartBtn) {
@@ -86,7 +86,7 @@ function addToCart(item) {
   const existingItemIndex = cart.items.findIndex(i => 
     i.id === item.id && i.type === item.type
   );
-  
+
   if (existingItemIndex !== -1) {
     // Item exists, increase quantity
     cart.items[existingItemIndex].quantity += 1;
@@ -102,13 +102,13 @@ function addToCart(item) {
       total: parseFloat(item.price)
     });
   }
-  
+
   // Update cart totals
   updateCartTotals();
-  
+
   // Trigger cart updated event
   document.dispatchEvent(new CustomEvent('cart:updated'));
-  
+
   // Show feedback
   showToast(`${item.name} added to cart`, 'success');
 }
@@ -118,20 +118,20 @@ function removeFromCart(itemId, itemType) {
   const itemIndex = cart.items.findIndex(i => 
     i.id === itemId && i.type === itemType
   );
-  
+
   if (itemIndex !== -1) {
     // Get item name for feedback
     const itemName = cart.items[itemIndex].name;
-    
+
     // Remove item
     cart.items.splice(itemIndex, 1);
-    
+
     // Update cart totals
     updateCartTotals();
-    
+
     // Trigger cart updated event
     document.dispatchEvent(new CustomEvent('cart:updated'));
-    
+
     // Show feedback
     showToast(`${itemName} removed from cart`, 'info');
   }
@@ -142,23 +142,23 @@ function updateCartItemQuantity(itemId, itemType, change) {
   const itemIndex = cart.items.findIndex(i => 
     i.id === itemId && i.type === itemType
   );
-  
+
   if (itemIndex !== -1) {
     // Update quantity
     cart.items[itemIndex].quantity += change;
-    
+
     // If quantity is zero or less, remove item
     if (cart.items[itemIndex].quantity <= 0) {
       removeFromCart(itemId, itemType);
       return;
     }
-    
+
     // Update item total
     cart.items[itemIndex].total = cart.items[itemIndex].price * cart.items[itemIndex].quantity;
-    
+
     // Update cart totals
     updateCartTotals();
-    
+
     // Trigger cart updated event
     document.dispatchEvent(new CustomEvent('cart:updated'));
   }
@@ -169,30 +169,30 @@ function clearCart() {
   cart.items = [];
   cart.discount = 0;
   cart.tip = 0;
-  
+
   // Reset discount input
   const discountInput = document.getElementById('discount-amount');
   if (discountInput) {
     discountInput.value = '0';
   }
-  
+
   // Reset tip options
   document.querySelectorAll('.tip-option').forEach(option => {
     option.classList.remove('active');
   });
-  
+
   // Reset tip input
   const tipInput = document.getElementById('tip-amount');
   if (tipInput) {
     tipInput.value = '0';
   }
-  
+
   // Update cart totals
   updateCartTotals();
-  
+
   // Trigger cart updated event
   document.dispatchEvent(new CustomEvent('cart:updated'));
-  
+
   // Show feedback
   showToast('Cart cleared', 'info');
 }
@@ -201,13 +201,13 @@ function clearCart() {
 function updateCartTotals() {
   // Calculate subtotal
   cart.subtotal = cart.items.reduce((sum, item) => sum + item.total, 0);
-  
+
   // Calculate tax (8.25% of subtotal)
   cart.tax = cart.subtotal * 0.0825;
-  
+
   // Calculate total
   cart.total = cart.subtotal + cart.tax + cart.tip - cart.discount;
-  
+
   // Update UI
   updateCartUI();
 }
@@ -220,11 +220,11 @@ function updateCartUI() {
   const discountEl = document.getElementById('cart-discount');
   const tipEl = document.getElementById('cart-tip');
   const totalEl = document.getElementById('cart-total');
-  
+
   if (cartItemsContainer) {
     // Clear current items
     cartItemsContainer.innerHTML = '';
-    
+
     // Add each item
     if (cart.items.length === 0) {
       cartItemsContainer.innerHTML = '<div class="text-center text-muted py-4">Your cart is empty</div>';
@@ -249,14 +249,14 @@ function updateCartUI() {
       });
     }
   }
-  
+
   // Update totals
   if (subtotalEl) subtotalEl.textContent = '$' + cart.subtotal.toFixed(2);
   if (taxEl) taxEl.textContent = '$' + cart.tax.toFixed(2);
   if (discountEl) discountEl.textContent = '$' + cart.discount.toFixed(2);
   if (tipEl) tipEl.textContent = '$' + cart.tip.toFixed(2);
   if (totalEl) totalEl.textContent = '$' + cart.total.toFixed(2);
-  
+
   // Update checkout button state
   const checkoutBtn = document.getElementById('checkout-btn');
   if (checkoutBtn) {
@@ -272,16 +272,16 @@ function initializeProductSelection() {
     tab.addEventListener('click', function() {
       // Remove active class from all tabs
       categoryTabs.forEach(t => t.classList.remove('active'));
-      
+
       // Add active class to clicked tab
       this.classList.add('active');
-      
+
       // Filter products by category
       const categoryId = this.getAttribute('data-category');
       filterProductsByCategory(categoryId);
     });
   });
-  
+
   // Product card click handlers
   document.querySelectorAll('.product-card').forEach(card => {
     card.addEventListener('click', function() {
@@ -291,7 +291,7 @@ function initializeProductSelection() {
         name: this.getAttribute('data-name'),
         price: this.getAttribute('data-price')
       };
-      
+
       addToCart(product);
     });
   });
@@ -300,10 +300,10 @@ function initializeProductSelection() {
 // Filter products by category
 function filterProductsByCategory(categoryId) {
   const productCards = document.querySelectorAll('.product-card');
-  
+
   productCards.forEach(card => {
     const cardCategory = card.getAttribute('data-category');
-    
+
     if (categoryId === 'all' || cardCategory === categoryId) {
       card.style.display = 'block';
     } else {
@@ -316,18 +316,18 @@ function filterProductsByCategory(categoryId) {
 function initializeClientSelection() {
   const clientSelect = document.getElementById('client-select');
   const selectedClientContainer = document.getElementById('selected-client');
-  
+
   if (clientSelect) {
     clientSelect.addEventListener('change', function() {
       const clientId = this.value;
-      
+
       if (clientId) {
         fetchClientDetails(clientId);
       } else {
         // Clear selected client
         cart.client = null;
         selectedClientContainer.innerHTML = '';
-        
+
         // Update cart UI
         updateCartUI();
       }
@@ -348,7 +348,7 @@ function fetchClientDetails(clientId) {
         phone: client.phone,
         loyalty_points: client.loyalty_points
       };
-      
+
       // Update UI
       const selectedClientContainer = document.getElementById('selected-client');
       if (selectedClientContainer) {
@@ -358,10 +358,10 @@ function fetchClientDetails(clientId) {
           <div class="client-loyalty">Loyalty Points: ${client.loyalty_points}</div>
         `;
       }
-      
+
       // Update cart UI
       updateCartUI();
-      
+
       // Fetch client's appointments for today
       fetchClientAppointments(clientId);
     })
@@ -376,10 +376,10 @@ function fetchClientAppointments(clientId) {
   // In a real app, this would fetch from the server
   // For now, we'll just show/hide the appropriate appointments in the list
   const appointmentCards = document.querySelectorAll('.appointment-card');
-  
+
   appointmentCards.forEach(card => {
     const cardClientId = card.getAttribute('data-client-id');
-    
+
     if (cardClientId === clientId) {
       card.style.display = 'block';
     } else {
@@ -396,18 +396,18 @@ function initializeAppointmentSelection() {
       document.querySelectorAll('.appointment-card').forEach(c => {
         c.classList.remove('selected');
       });
-      
+
       // Add selected class to clicked card
       this.classList.add('selected');
-      
+
       // Get appointment details
       const appointmentId = this.getAttribute('data-id');
-      
+
       // Update cart
       cart.appointment = {
         id: appointmentId
       };
-      
+
       // Fetch appointment services and add to cart
       fetchAppointmentServices(appointmentId);
     });
@@ -421,7 +421,7 @@ function fetchAppointmentServices(appointmentId) {
     .then(appointment => {
       // Clear existing items
       cart.items = [];
-      
+
       // Add each service to the cart
       appointment.services.forEach(service => {
         addToCart({
@@ -431,9 +431,9 @@ function fetchAppointmentServices(appointmentId) {
           price: service.price
         });
       });
-      
+
       // Update cart totals (addToCart already does this for each item)
-      
+
       // Show feedback
       showToast('Appointment services added to cart', 'success');
     })
@@ -451,14 +451,14 @@ function initializePaymentOptions() {
     tab.addEventListener('click', function() {
       // Remove active class from all tabs
       paymentTabs.forEach(t => t.classList.remove('active'));
-      
+
       // Add active class to clicked tab
       this.classList.add('active');
-      
+
       // Show relevant content
       const method = this.getAttribute('data-method');
       cart.paymentMethod = method;
-      
+
       document.querySelectorAll('.payment-method-content').forEach(content => {
         if (content.getAttribute('data-method') === method) {
           content.style.display = 'block';
@@ -468,37 +468,37 @@ function initializePaymentOptions() {
       });
     });
   });
-  
+
   // Tip options
   const tipOptions = document.querySelectorAll('.tip-option');
   tipOptions.forEach(option => {
     option.addEventListener('click', function() {
       // Remove active class from all options
       tipOptions.forEach(o => o.classList.remove('active'));
-      
+
       // Add active class to clicked option
       this.classList.add('active');
-      
+
       // Get tip percentage
       const percentage = parseFloat(this.getAttribute('data-percentage'));
-      
+
       if (percentage === -1) {
         // Custom tip amount
         document.getElementById('custom-tip-container').style.display = 'block';
-        
+
         // Focus the input
         document.getElementById('tip-amount').focus();
       } else {
         // Calculate tip amount
         cart.tip = cart.subtotal * (percentage / 100);
         document.getElementById('custom-tip-container').style.display = 'none';
-        
+
         // Update cart totals
         updateCartTotals();
       }
     });
   });
-  
+
   // Custom tip input
   const tipInput = document.getElementById('tip-amount');
   if (tipInput) {
@@ -508,7 +508,7 @@ function initializePaymentOptions() {
       updateCartTotals();
     });
   }
-  
+
   // Gift card lookup
   const giftCardLookupBtn = document.getElementById('gift-card-lookup');
   if (giftCardLookupBtn) {
@@ -525,7 +525,7 @@ function initializePaymentOptions() {
 function checkGiftCard(code) {
   const formData = new FormData();
   formData.append('code', code);
-  
+
   fetch('/giftcards/check', {
     method: 'POST',
     body: formData
@@ -543,13 +543,13 @@ function checkGiftCard(code) {
           </div>
         `;
       }
-      
+
       // Store gift card code
       cart.giftCardCode = code;
-      
+
       // Update checkout button state if needed
       updateCartUI();
-      
+
       // Show feedback
       showToast('Gift card verified', 'success');
     } else {
@@ -562,10 +562,10 @@ function checkGiftCard(code) {
           </div>
         `;
       }
-      
+
       // Clear gift card code
       cart.giftCardCode = null;
-      
+
       // Show feedback
       showToast('Invalid gift card: ' + data.error, 'error');
     }
@@ -594,17 +594,17 @@ function validateCheckout() {
     showToast('Please select a client', 'error');
     return false;
   }
-  
+
   if (cart.items.length === 0) {
     showToast('Cart is empty', 'error');
     return false;
   }
-  
+
   if (cart.paymentMethod === 'gift_card' && !cart.giftCardCode) {
     showToast('Please enter a gift card code', 'error');
     return false;
   }
-  
+
   return true;
 }
 
@@ -624,7 +624,7 @@ function processCheckout() {
     gift_card_code: cart.giftCardCode,
     notes: cart.notes
   };
-  
+
   // Send checkout request
   fetch('/pos/checkout', {
     method: 'POST',
@@ -638,10 +638,10 @@ function processCheckout() {
     if (data.success) {
       // Show success message
       showTransactionSuccessModal(data.transaction_id, data.points_earned);
-      
+
       // Clear the cart
       clearCart();
-      
+
       // Update client loyalty points if available
       if (cart.client && data.points_earned) {
         const loyaltyPointsEl = document.querySelector('.client-loyalty');
@@ -649,7 +649,7 @@ function processCheckout() {
           const currentPoints = parseInt(cart.client.loyalty_points || 0);
           const newPoints = currentPoints + data.points_earned;
           loyaltyPointsEl.textContent = `Loyalty Points: ${newPoints}`;
-          
+
           // Update cart client state
           cart.client.loyalty_points = newPoints;
         }
@@ -699,23 +699,23 @@ function showTransactionSuccessModal(transactionId, pointsEarned) {
       </div>
     </div>
   `;
-  
+
   // Add modal to body
   document.body.insertAdjacentHTML('beforeend', modalHtml);
-  
+
   // Initialize modal
   const modal = new bootstrap.Modal(document.getElementById(modalId));
   modal.show();
-  
+
   // Event listeners for modal buttons
   document.getElementById('print-receipt-btn').addEventListener('click', function() {
     printReceipt(transactionId);
   });
-  
+
   document.getElementById('email-receipt-btn').addEventListener('click', function() {
     emailReceipt(transactionId);
   });
-  
+
   // Clean up modal after it's hidden
   document.getElementById(modalId).addEventListener('hidden.bs.modal', function() {
     this.remove();
@@ -743,7 +743,7 @@ function showToast(message, type = 'info') {
     toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
     document.body.appendChild(toastContainer);
   }
-  
+
   // Create the toast element
   const toastId = 'toast-' + Date.now();
   const toastHtml = `
@@ -758,10 +758,10 @@ function showToast(message, type = 'info') {
       </div>
     </div>
   `;
-  
+
   // Add the toast to the container
   toastContainer.insertAdjacentHTML('beforeend', toastHtml);
-  
+
   // Initialize and show the toast
   const toastElement = document.getElementById(toastId);
   const toast = new bootstrap.Toast(toastElement, {
@@ -769,9 +769,14 @@ function showToast(message, type = 'info') {
     delay: 5000
   });
   toast.show();
-  
+
   // Clean up the toast after it's hidden
   toastElement.addEventListener('hidden.bs.toast', function() {
     toastElement.remove();
   });
+}
+
+function updateTotal() {
+    if (!document.getElementById('subtotal')) return;
+    const subtotal = calculateSubtotal() || 0;
 }

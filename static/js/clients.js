@@ -466,3 +466,13 @@ function showToast(message, type = 'info') {
     toastElement.remove();
   });
 }
+function searchClient(searchTerm) {
+    if (!searchTerm) return;
+    
+    fetch(`/api/clients/search?q=${encodeURIComponent(searchTerm)}`)
+        .then(response => response.json())
+        .then(data => {
+            updateClientList(data.clients);
+        })
+        .catch(error => console.error('Error searching clients:', error));
+}

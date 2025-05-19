@@ -35,7 +35,8 @@ def get_headers():
         'Content-Type': 'application/json'
     }
 
-def get_calendly_event_types(max_retries=3):
+def get_calendly_event_types(max_retries=3, delay_seconds=1):
+    import time
     """
     Get all event types from Calendly with retries.
     
@@ -71,6 +72,7 @@ def get_calendly_event_types(max_retries=3):
         except Exception as e:
             logger.error(f"Error on attempt {attempt+1}: {str(e)}")
             if attempt < max_retries - 1:
+                time.sleep(delay_seconds)
                 continue
     
     # If we get here, all attempts failed or we need to fall back to user/me flow
