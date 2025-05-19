@@ -447,7 +447,7 @@ def list_packages():
 
 @app.route('/intake-forms/packages/new', methods=['GET', 'POST'])
 @login_required
-def create_package():
+def create_intake_package():
     """
     Create a new document package
     """
@@ -475,7 +475,7 @@ def create_package():
             db.session.commit()
             
             flash(f'Document package "{name}" created successfully', 'success')
-            return redirect(url_for('list_packages'))
+            return redirect(url_for('intake_forms_home'))
             
         except Exception as e:
             db.session.rollback()
@@ -639,12 +639,13 @@ def send_package_invitation_email(invitation_id):
     template_names = [t.name for t in templates]
     
     # Email content
+    template_list = "\n    - ".join(template_names)
     text_content = f"""
     Dear {client.first_name},
     
     Please complete the following forms in the {package.name} package at your earliest convenience:
     
-    - {'\n    - '.join(template_names)}
+    - {template_list}
     
     You can access these forms using this link:
     {package_url}

@@ -34,6 +34,11 @@ app.register_blueprint(pets_bp)
 from routes_documents import documents_bp, register_documents_routes
 register_documents_routes(app)
 
+# Import newly added SpaSoft feature routes
+import routes_workshops  # Import workshop management routes
+import routes_intake  # Import digital intake forms routes
+import routes_journey  # Import client journey tracking routes
+
 # Initialize the Calendly service sync module with app context
 with app.app_context():
     calendly_service_sync.init_calendly_service_sync()

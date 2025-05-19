@@ -1,10 +1,14 @@
 import random
 import string
 import logging
+import os
 from datetime import datetime
 from app import app, db
 from models import Notification, User
 from flask_login import current_user
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 def calculate_tax(amount, rate=0.0825):
     """Calculate tax amount based on the given rate."""
@@ -130,6 +134,63 @@ def nl2br_filter(text):
         return ""
     return text.replace('\n', '<br>')
 
+def send_email(to_email, subject, text_content=None, html_content=None):
+    """
+    Send an email using SendGrid
+    
+    Args:
+        to_email (str): Recipient email address
+        subject (str): Email subject
+        text_content (str, optional): Plain text content
+        html_content (str, optional): HTML content
+        
+    Returns:
+        bool: True if email sent successfully, False otherwise
+    """
+    try:
+        # Check if SENDGRID_API_KEY is available
+        api_key = os.environ.get('SENDGRID_API_KEY')
+        if not api_key:
+            app.logger.warning("SendGrid API key not found in environment variables")
+            return False
+            
+        from sendgrid import SendGridAPIClient
+        from sendgrid.helpers.mail import Mail, Content
+        
+        # Create email message
+        message = Mail(
+            from_email=os.environ.get('SENDER_EMAIL', 'no-reply@alohalightcenter.com'),
+            to_emails=to_email,
+            subject=subject
+        )
+        
+        # Add content
+        if html_content:
+            message.add_content(Content("text/html", html_content))
+        elif text_content:
+            message.add_content(Content("text/plain", text_content))
+        else:
+            app.logger.warning("No content provided for email")
+            return False
+            
+        # Send email
+        sg = SendGridAPIClient(api_key)
+        response = sg.send(message)
+        
+        # Log success
+        app.logger.info(f"Email sent to {to_email}. Status code: {response.status_code}")
+        return response.status_code in [200, 201, 202]
+        
+    except Exception as e:
+        app.logger.error(f"Error sending email to {to_email}: {str(e)}")
+        return False
+
+def format_datetime(dt, format_str='%B %d, %Y %I:%M %p'):
+    """Format a datetime object as a string"""
+    if dt is None:
+        return ""
+    return dt.strftime(format_str)
+
 # Make utility functions available to templates
 @app.context_processor
 def utility_processor():
@@ -139,5 +200,6 @@ def utility_processor():
         'get_unread_notifications_count': get_unread_notifications_count,
         'get_recent_notifications': get_recent_notifications,
         'now': datetime.now,
-        'current_year': datetime.now().year
+        'current_year': datetime.now().year,
+        'format_datetime': format_datetime
     }
