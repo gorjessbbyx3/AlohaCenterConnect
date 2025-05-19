@@ -2635,5 +2635,39 @@
             receiptModal.hide();
         });
     }
+    
+    // Initialize when the document is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize the POS system
+        console.log("Enhanced POS system initializing...");
+        
+        // Set up payment buttons
+        document.getElementById('pay-button-wellness').addEventListener('click', function() {
+            if (validateCheckout()) {
+                processPayment('wellness_center');
+            }
+        });
+        
+        document.getElementById('pay-button-foundation').addEventListener('click', function() {
+            if (validateCheckout()) {
+                processPayment('foundation');
+            }
+        });
+        
+        // Set up refund button
+        document.getElementById('refund-button').addEventListener('click', function() {
+            alert('Refund processing will be implemented in the next update.');
+        });
+        
+        // Set up other button events
+        document.getElementById('search-client-btn').addEventListener('click', searchClient);
+        document.getElementById('clear-cart-btn').addEventListener('click', clearCart);
+        document.getElementById('add-donation-quick-btn').addEventListener('click', showDonationModal);
+        document.getElementById('add-discount-quick-btn').addEventListener('click', showDiscountModal);
+        document.getElementById('add-custom-item-btn').addEventListener('click', showCustomItemModal);
+        document.getElementById('transfer-cart-btn').addEventListener('click', showTransferCartModal);
+        
+        console.log("Enhanced POS system initialized");
+    });
 </script>
 {% endblock %}
