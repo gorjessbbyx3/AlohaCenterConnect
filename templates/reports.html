@@ -1,608 +1,340 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
 
-{% block title %}Financial Reports - Aloha Light Center{% endblock %}
-
-{% block additional_css %}
-<style>
-    .reports-container {
-        max-width: 1400px;
-        margin: 0 auto;
-        padding: 30px 15px;
-    }
-    
-    .financial-card {
-        background-color: white;
-        border-radius: 8px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        padding: 20px;
-        margin-bottom: 20px;
-    }
-    
-    .metric-card {
-        background-color: #fff;
-        border-radius: 8px;
-        padding: 20px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        transition: all 0.2s ease;
-        height: 100%;
-    }
-    
-    .metric-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 3px 6px rgba(0,0,0,0.15);
-    }
-    
-    .metric-value {
-        font-size: 1.8rem;
-        font-weight: 600;
-        margin-bottom: 0;
-    }
-    
-    .metric-label {
-        color: #6c757d;
-        font-size: 0.9rem;
-        margin-top: 5px;
-    }
-    
-    .transactions-table {
-        width: 100%;
-        margin-top: 15px;
-    }
-    
-    .transactions-table th {
-        font-weight: 600;
-        color: #495057;
-        background-color: #f8f9fa;
-        padding: 12px 15px;
-        text-align: left;
-        border-bottom: 1px solid #dee2e6;
-    }
-    
-    .transactions-table td {
-        padding: 12px 15px;
-        border-bottom: 1px solid #e9ecef;
-        color: #212529;
-    }
-    
-    .transactions-table tr:last-child td {
-        border-bottom: none;
-    }
-    
-    .transactions-table tr:hover {
-        background-color: #f8f9fa;
-    }
-    
-    .table-responsive {
-        overflow-x: auto;
-    }
-    
-    .amount {
-        font-weight: 600;
-        text-align: right;
-    }
-    
-    .positive {
-        color: #28a745;
-    }
-    
-    .negative {
-        color: #dc3545;
-    }
-    
-    .transaction-date {
-        color: #6c757d;
-        font-size: 0.85rem;
-    }
-    
-    .tab-container {
-        margin-bottom: 20px;
-    }
-    
-    .tab-menu {
-        display: flex;
-        border-bottom: 1px solid #dee2e6;
-        margin-bottom: 20px;
-    }
-    
-    .tab-item {
-        padding: 12px 20px;
-        cursor: pointer;
-        color: #495057;
-        border-bottom: 3px solid transparent;
-        font-weight: 500;
-    }
-    
-    .tab-item.active {
-        color: #007bff;
-        border-bottom-color: #007bff;
-    }
-    
-    .tab-content {
-        display: none;
-    }
-    
-    .tab-content.active {
-        display: block;
-    }
-    
-    .date-filter {
-        display: flex;
-        align-items: center;
-        margin-bottom: 20px;
-    }
-    
-    .date-filter label {
-        margin-right: 10px;
-        font-weight: 500;
-    }
-    
-    .date-filter input {
-        padding: 8px 10px;
-        border: 1px solid #ced4da;
-        border-radius: 4px;
-        margin-right: 15px;
-    }
-    
-    .btn-filter {
-        padding: 8px 15px;
-        background-color: #007bff;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-        font-weight: 500;
-    }
-    
-    .btn-filter:hover {
-        background-color: #0069d9;
-    }
-    
-    .export-btn {
-        padding: 8px 15px;
-        background-color: #28a745;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-        font-weight: 500;
-        margin-left: auto;
-    }
-    
-    .export-btn:hover {
-        background-color: #218838;
-    }
-    
-    .chart-container {
-        height: 300px;
-        margin-bottom: 30px;
-    }
-</style>
-{% endblock %}
+{% block title %}Reports{% endblock %}
 
 {% block content %}
-<div class="reports-container">
-    <h1 class="mb-4">Financial Reports</h1>
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="mb-3">Reports</h1>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+    </div>
     
-    <div class="tab-container">
-        <div class="tab-menu">
-            <div class="tab-item active" data-tab="transactions">Transactions</div>
-            <div class="tab-item" data-tab="revenue">Revenue Analysis</div>
-            <div class="tab-item" data-tab="services">Services Performance</div>
-            <div class="tab-item" data-tab="grants">Grant Funding</div>
-        </div>
-        
-        <div class="tab-content active" id="transactions-tab">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="mb-0">Recent Transactions</h2>
-                <div>
-                    <button class="export-btn">
-                        <i class="fas fa-download me-2"></i> Export
-                    </button>
+    <div class="row row-cols-1 row-cols-md-2 g-4 mb-5">
+        <!-- Financial Reports -->
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Financial Reports</h5>
                 </div>
-            </div>
-            
-            <div class="row mb-4">
-                <div class="col-md-4">
-                    <div class="metric-card">
-                        <p class="metric-value">${{ "%.2f"|format(total_revenue) }}</p>
-                        <p class="metric-label">Total Revenue</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="metric-card">
-                        <p class="metric-value">${{ "%.2f"|format(avg_transaction) }}</p>
-                        <p class="metric-label">Average Transaction</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="metric-card">
-                        <p class="metric-value">{{ transactions|length }}</p>
-                        <p class="metric-label">Total Transactions</p>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="financial-card">
-                <div class="date-filter">
-                    <label for="from-date">From:</label>
-                    <input type="date" id="from-date" name="from-date">
-                    <label for="to-date">To:</label>
-                    <input type="date" id="to-date" name="to-date">
-                    <button class="btn-filter">Apply Filter</button>
-                </div>
-                
-                <div class="table-responsive">
-                    <table class="transactions-table">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Transaction ID</th>
-                                <th>Client</th>
-                                <th>Description</th>
-                                <th>Payment Method</th>
-                                <th class="text-right">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for transaction in transactions %}
-                            <tr>
-                                <td>
-                                    <div>{{ transaction.created_at.strftime('%b %d, %Y') }}</div>
-                                    <div class="transaction-date">{{ transaction.created_at.strftime('%I:%M %p') }}</div>
-                                </td>
-                                <td>{{ transaction.id }}</td>
-                                <td>{{ transaction.client.first_name }} {{ transaction.client.last_name }}</td>
-                                <td>{{ transaction.description }}</td>
-                                <td>{{ transaction.payment_method }}</td>
-                                <td class="amount positive">${{ "%.2f"|format(transaction.total_amount) }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-        
-        <div class="tab-content" id="revenue-tab">
-            <h2 class="mb-4">Revenue Analysis</h2>
-            
-            <div class="financial-card">
-                <h3 class="mb-3">Monthly Revenue Trend</h3>
-                <div class="chart-container">
-                    <canvas id="revenue-chart"></canvas>
-                </div>
-            </div>
-            
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="financial-card">
-                        <h3 class="mb-3">Revenue by Service Category</h3>
-                        <div class="chart-container">
-                            <canvas id="category-chart"></canvas>
+                <div class="card-body">
+                    <form action="{{ url_for('generate_financial_report') }}" method="POST" class="mb-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="start_date" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="start_date" name="start_date" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="end_date" class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="end_date" name="end_date" required>
+                            </div>
+                            <div class="col-12">
+                                <label for="report_type" class="form-label">Report Type</label>
+                                <select class="form-select" id="report_type" name="report_type" required>
+                                    <option value="">Select a report type</option>
+                                    <option value="revenue_summary">Revenue Summary</option>
+                                    <option value="sales_by_service">Sales by Service</option>
+                                    <option value="sales_by_package">Sales by Package</option>
+                                    <option value="payment_methods">Payment Methods</option>
+                                    <option value="daily_revenue">Daily Revenue</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label for="format" class="form-label">Format</label>
+                                <select class="form-select" id="format" name="format" required>
+                                    <option value="pdf">PDF</option>
+                                    <option value="csv">CSV</option>
+                                    <option value="excel">Excel</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-file-download"></i> Generate Report
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="financial-card">
-                        <h3 class="mb-3">Payment Methods</h3>
-                        <div class="chart-container">
-                            <canvas id="payment-chart"></canvas>
+                    </form>
+                    
+                    <h6 class="mb-3">Recent Reports</h6>
+                    <div class="list-group">
+                        {% for report in financial_reports[:5] %}
+                        <a href="{{ url_for('download_report', report_id=report.id) }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ report.name }}</h6>
+                                <small>{{ report.created_at.strftime('%m/%d/%Y') }}</small>
+                            </div>
+                            <p class="mb-1 small text-muted">
+                                {{ report.description }}
+                            </p>
+                            <small>{{ report.format.upper() }} • {{ report.file_size }}</small>
+                        </a>
+                        {% else %}
+                        <div class="list-group-item text-center text-muted">
+                            No recent reports
                         </div>
+                        {% endfor %}
                     </div>
                 </div>
             </div>
         </div>
         
-        <div class="tab-content" id="services-tab">
-            <h2 class="mb-4">Services Performance</h2>
-            
-            <div class="financial-card">
-                <h3 class="mb-3">Most Popular Services</h3>
-                <div class="chart-container">
-                    <canvas id="popular-services-chart"></canvas>
+        <!-- Appointment Reports -->
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Appointment Reports</h5>
                 </div>
-            </div>
-            
-            <div class="financial-card">
-                <h3 class="mb-3">Services by Revenue</h3>
-                <div class="table-responsive">
-                    <table class="transactions-table">
-                        <thead>
-                            <tr>
-                                <th>Service</th>
-                                <th>Category</th>
-                                <th>Bookings</th>
-                                <th>Price</th>
-                                <th class="text-right">Total Revenue</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Sample data - this would be populated from actual services data -->
-                            <tr>
-                                <td>Energy Harmonization</td>
-                                <td>Healing</td>
-                                <td>42</td>
-                                <td>$95.00</td>
-                                <td class="amount positive">$3,990.00</td>
-                            </tr>
-                            <tr>
-                                <td>Spiritual Counseling</td>
-                                <td>Counseling</td>
-                                <td>36</td>
-                                <td>$75.00</td>
-                                <td class="amount positive">$2,700.00</td>
-                            </tr>
-                            <tr>
-                                <td>Guided Meditation</td>
-                                <td>Meditation</td>
-                                <td>28</td>
-                                <td>$60.00</td>
-                                <td class="amount positive">$1,680.00</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="card-body">
+                    <form action="{{ url_for('generate_appointment_report') }}" method="POST" class="mb-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="appointment_start_date" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="appointment_start_date" name="start_date" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="appointment_end_date" class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="appointment_end_date" name="end_date" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="appointment_report_type" class="form-label">Report Type</label>
+                                <select class="form-select" id="appointment_report_type" name="report_type" required>
+                                    <option value="">Select a report type</option>
+                                    <option value="appointment_summary">Appointment Summary</option>
+                                    <option value="no_shows">No Shows</option>
+                                    <option value="cancellations">Cancellations</option>
+                                    <option value="appointment_by_room">Appointments by Room</option>
+                                    <option value="appointment_by_service">Appointments by Service</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="appointment_format" class="form-label">Format</label>
+                                <select class="form-select" id="appointment_format" name="format" required>
+                                    <option value="pdf">PDF</option>
+                                    <option value="csv">CSV</option>
+                                    <option value="excel">Excel</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-file-download"></i> Generate Report
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <h6 class="mb-3">Recent Reports</h6>
+                    <div class="list-group">
+                        {% for report in appointment_reports[:5] %}
+                        <a href="{{ url_for('download_report', report_id=report.id) }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ report.name }}</h6>
+                                <small>{{ report.created_at.strftime('%m/%d/%Y') }}</small>
+                            </div>
+                            <p class="mb-1 small text-muted">
+                                {{ report.description }}
+                            </p>
+                            <small>{{ report.format.upper() }} • {{ report.file_size }}</small>
+                        </a>
+                        {% else %}
+                        <div class="list-group-item text-center text-muted">
+                            No recent reports
+                        </div>
+                        {% endfor %}
+                    </div>
                 </div>
             </div>
         </div>
         
-        <div class="tab-content" id="grants-tab">
-            <h2 class="mb-4">Grant Funding Reports</h2>
-            
-            <div class="row mb-4">
-                <div class="col-md-4">
-                    <div class="metric-card">
-                        <p class="metric-value">$32,500.00</p>
-                        <p class="metric-label">Total Grant Funding</p>
-                    </div>
+        <!-- Grant Reports -->
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Grant Reports</h5>
                 </div>
-                <div class="col-md-4">
-                    <div class="metric-card">
-                        <p class="metric-value">$18,275.00</p>
-                        <p class="metric-label">Spent</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="metric-card">
-                        <p class="metric-value">$14,225.00</p>
-                        <p class="metric-label">Remaining</p>
+                <div class="card-body">
+                    <form action="{{ url_for('generate_grant_report') }}" method="POST" class="mb-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="grant_select" class="form-label">Grant</label>
+                                <select class="form-select" id="grant_select" name="grant_id">
+                                    <option value="">All Grants</option>
+                                    {% for grant in grants %}
+                                    <option value="{{ grant.id }}">{{ grant.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="grant_report_type" class="form-label">Report Type</label>
+                                <select class="form-select" id="grant_report_type" name="report_type" required>
+                                    <option value="">Select a report type</option>
+                                    <option value="grant_summary">Grant Summary</option>
+                                    <option value="goal_progress">Goal Progress</option>
+                                    <option value="grant_expenses">Grant Expenses</option>
+                                    <option value="accomplishments">Accomplishments</option>
+                                    <option value="testimonials">Testimonials</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="grant_period" class="form-label">Reporting Period</label>
+                                <select class="form-select" id="grant_period" name="period">
+                                    <option value="current">Current Quarter</option>
+                                    <option value="previous">Previous Quarter</option>
+                                    <option value="year_to_date">Year to Date</option>
+                                    <option value="all_time">All Time</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="grant_format" class="form-label">Format</label>
+                                <select class="form-select" id="grant_format" name="format" required>
+                                    <option value="pdf">PDF</option>
+                                    <option value="docx">Word (DOCX)</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-info text-white">
+                                    <i class="fas fa-file-download"></i> Generate Report
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <h6 class="mb-3">Recent Reports</h6>
+                    <div class="list-group">
+                        {% for report in grant_reports[:5] %}
+                        <a href="{{ url_for('download_report', report_id=report.id) }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ report.name }}</h6>
+                                <small>{{ report.created_at.strftime('%m/%d/%Y') }}</small>
+                            </div>
+                            <p class="mb-1 small text-muted">
+                                {{ report.description }}
+                            </p>
+                            <small>{{ report.format.upper() }} • {{ report.file_size }}</small>
+                        </a>
+                        {% else %}
+                        <div class="list-group-item text-center text-muted">
+                            No recent reports
+                        </div>
+                        {% endfor %}
                     </div>
                 </div>
             </div>
-            
-            <div class="financial-card">
-                <h3 class="mb-3">Grant Allocation by Program</h3>
-                <div class="chart-container">
-                    <canvas id="grants-chart"></canvas>
+        </div>
+        
+        <!-- Fundraising Reports -->
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">Fundraising Reports</h5>
                 </div>
-            </div>
-            
-            <div class="financial-card">
-                <h3 class="mb-3">Grant Utilization</h3>
-                <div class="table-responsive">
-                    <table class="transactions-table">
-                        <thead>
-                            <tr>
-                                <th>Grant Name</th>
-                                <th>Program</th>
-                                <th>Total Amount</th>
-                                <th>Used</th>
-                                <th>Remaining</th>
-                                <th>% Used</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Sample data - this would be populated from actual grants data -->
-                            <tr>
-                                <td>Harmony Within</td>
-                                <td>Community Outreach</td>
-                                <td>$15,000.00</td>
-                                <td>$8,750.00</td>
-                                <td>$6,250.00</td>
-                                <td>58.3%</td>
-                            </tr>
-                            <tr>
-                                <td>Healing Hearts</td>
-                                <td>Trauma Recovery</td>
-                                <td>$10,000.00</td>
-                                <td>$7,225.00</td>
-                                <td>$2,775.00</td>
-                                <td>72.3%</td>
-                            </tr>
-                            <tr>
-                                <td>Youth Meditation</td>
-                                <td>Education</td>
-                                <td>$7,500.00</td>
-                                <td>$2,300.00</td>
-                                <td>$5,200.00</td>
-                                <td>30.7%</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="card-body">
+                    <form action="{{ url_for('generate_fundraising_report') }}" method="POST" class="mb-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="campaign_select" class="form-label">Campaign</label>
+                                <select class="form-select" id="campaign_select" name="campaign_id">
+                                    <option value="">All Campaigns</option>
+                                    {% for campaign in campaigns %}
+                                    <option value="{{ campaign.id }}">{{ campaign.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="fundraising_report_type" class="form-label">Report Type</label>
+                                <select class="form-select" id="fundraising_report_type" name="report_type" required>
+                                    <option value="">Select a report type</option>
+                                    <option value="campaign_summary">Campaign Summary</option>
+                                    <option value="donor_list">Donor List</option>
+                                    <option value="donation_history">Donation History</option>
+                                    <option value="donor_demographics">Donor Demographics</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="fundraising_date_range" class="form-label">Date Range</label>
+                                <select class="form-select" id="fundraising_date_range" name="date_range">
+                                    <option value="last_30_days">Last 30 Days</option>
+                                    <option value="last_quarter">Last Quarter</option>
+                                    <option value="year_to_date">Year to Date</option>
+                                    <option value="all_time">All Time</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="fundraising_format" class="form-label">Format</label>
+                                <select class="form-select" id="fundraising_format" name="format" required>
+                                    <option value="pdf">PDF</option>
+                                    <option value="csv">CSV</option>
+                                    <option value="excel">Excel</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-warning text-dark">
+                                    <i class="fas fa-file-download"></i> Generate Report
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <h6 class="mb-3">Recent Reports</h6>
+                    <div class="list-group">
+                        {% for report in fundraising_reports[:5] %}
+                        <a href="{{ url_for('download_report', report_id=report.id) }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ report.name }}</h6>
+                                <small>{{ report.created_at.strftime('%m/%d/%Y') }}</small>
+                            </div>
+                            <p class="mb-1 small text-muted">
+                                {{ report.description }}
+                            </p>
+                            <small>{{ report.format.upper() }} • {{ report.file_size }}</small>
+                        </a>
+                        {% else %}
+                        <div class="list-group-item text-center text-muted">
+                            No recent reports
+                        </div>
+                        {% endfor %}
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
-
 {% endblock %}
 
-{% block additional_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% block scripts %}
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Tab switching functionality
-        const tabItems = document.querySelectorAll('.tab-item');
-        const tabContents = document.querySelectorAll('.tab-content');
-        
-        tabItems.forEach(item => {
-            item.addEventListener('click', function() {
-                const tabId = this.getAttribute('data-tab');
-                
-                // Remove active class from all tabs
-                tabItems.forEach(tab => tab.classList.remove('active'));
-                tabContents.forEach(content => content.classList.remove('active'));
-                
-                // Add active class to current tab
-                this.classList.add('active');
-                document.getElementById(`${tabId}-tab`).classList.add('active');
-                
-                // Initialize charts when tab is active
-                if (tabId === 'revenue') {
-                    initRevenueCharts();
-                } else if (tabId === 'services') {
-                    initServicesCharts();
-                } else if (tabId === 'grants') {
-                    initGrantsCharts();
-                }
-            });
-        });
-        
-        // Initialize revenue charts
-        function initRevenueCharts() {
-            // Monthly Revenue Chart
-            const revenueCtx = document.getElementById('revenue-chart').getContext('2d');
-            new Chart(revenueCtx, {
-                type: 'line',
-                data: {
-                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-                    datasets: [{
-                        label: 'Monthly Revenue',
-                        data: [8500, 7200, 9800, 11200, 10500, 12300, 14500, 13200, 15800, 16200, 17500, 18200],
-                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                        borderColor: 'rgba(75, 192, 192, 1)',
-                        borderWidth: 2,
-                        tension: 0.3
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                callback: function(value) {
-                                    return '$' + value.toLocaleString();
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-            
-            // Category Chart
-            const categoryCtx = document.getElementById('category-chart').getContext('2d');
-            new Chart(categoryCtx, {
-                type: 'pie',
-                data: {
-                    labels: ['Healing Services', 'Meditation', 'Counseling', 'Workshops', 'Products'],
-                    datasets: [{
-                        data: [35, 20, 25, 15, 5],
-                        backgroundColor: [
-                            'rgba(75, 192, 192, 0.7)',
-                            'rgba(153, 102, 255, 0.7)',
-                            'rgba(255, 159, 64, 0.7)',
-                            'rgba(255, 99, 132, 0.7)',
-                            'rgba(54, 162, 235, 0.7)'
-                        ],
-                        borderWidth: 1
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false
-                }
-            });
-            
-            // Payment Methods Chart
-            const paymentCtx = document.getElementById('payment-chart').getContext('2d');
-            new Chart(paymentCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Credit Card', 'Cash', 'Bank Transfer', 'PayPal', 'Gift Card'],
-                    datasets: [{
-                        data: [65, 15, 10, 8, 2],
-                        backgroundColor: [
-                            'rgba(255, 99, 132, 0.7)',
-                            'rgba(54, 162, 235, 0.7)',
-                            'rgba(255, 206, 86, 0.7)',
-                            'rgba(75, 192, 192, 0.7)',
-                            'rgba(153, 102, 255, 0.7)'
-                        ],
-                        borderWidth: 1
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false
-                }
-            });
-        }
-        
-        // Initialize services charts
-        function initServicesCharts() {
-            const servicesCtx = document.getElementById('popular-services-chart').getContext('2d');
-            new Chart(servicesCtx, {
-                type: 'bar',
-                data: {
-                    labels: ['Energy Harmonization', 'Spiritual Counseling', 'Guided Meditation', 'Chakra Balancing', 'Reiki Session', 'Sound Healing'],
-                    datasets: [{
-                        label: 'Number of Bookings',
-                        data: [42, 36, 28, 24, 20, 18],
-                        backgroundColor: 'rgba(75, 192, 192, 0.7)',
-                        borderColor: 'rgba(75, 192, 192, 1)',
-                        borderWidth: 1
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            beginAtZero: true
-                        }
-                    }
-                }
-            });
-        }
-        
-        // Initialize grants charts
-        function initGrantsCharts() {
-            const grantsCtx = document.getElementById('grants-chart').getContext('2d');
-            new Chart(grantsCtx, {
-                type: 'bar',
-                data: {
-                    labels: ['Community Outreach', 'Trauma Recovery', 'Education', 'Research'],
-                    datasets: [{
-                        label: 'Allocated',
-                        data: [15000, 10000, 7500, 0],
-                        backgroundColor: 'rgba(54, 162, 235, 0.7)',
-                        borderColor: 'rgba(54, 162, 235, 1)',
-                        borderWidth: 1
-                    }, {
-                        label: 'Spent',
-                        data: [8750, 7225, 2300, 0],
-                        backgroundColor: 'rgba(255, 99, 132, 0.7)',
-                        borderColor: 'rgba(255, 99, 132, 1)',
-                        borderWidth: 1
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                callback: function(value) {
-                                    return '$' + value.toLocaleString();
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
+document.addEventListener('DOMContentLoaded', function() {
+    // Set default dates (current month)
+    const now = new Date();
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    
+    // Format dates as YYYY-MM-DD for input fields
+    const formatDate = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+    
+    // Set default date ranges for all date pickers
+    const startDateInputs = document.querySelectorAll('input[name="start_date"]');
+    const endDateInputs = document.querySelectorAll('input[name="end_date"]');
+    
+    startDateInputs.forEach(input => {
+        input.value = formatDate(firstDay);
     });
+    
+    endDateInputs.forEach(input => {
+        input.value = formatDate(lastDay);
+    });
+});
 </script>
 {% endblock %}

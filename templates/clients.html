@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+
+{% block title %}Clients{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h1 class="mb-0">Clients</h1>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newClientModal">
+                <i class="fas fa-plus"></i> New Client
+            </button>
+        </div>
+    </div>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <div class="card">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Client Directory</h5>
+            
+            <div class="input-group" style="max-width: 300px;">
+                <input type="text" id="clientSearch" class="form-control" placeholder="Search clients...">
+                <button class="btn btn-outline-secondary" type="button" id="searchButton">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Address</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for client in clients %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="client-avatar rounded-circle bg-light d-flex justify-content-center align-items-center me-2" style="width: 36px; height: 36px;">
+                                        <i class="fas fa-user text-primary" style="font-size: 16px;"></i>
+                                    </div>
+                                    <div>
+                                        <a href="{{ url_for('client_profile', client_id=client.id) }}" class="text-decoration-none">
+                                            {{ client.first_name }} {{ client.last_name }}
+                                        </a>
+                                        {% if client.notes %}
+                                        <i class="fas fa-sticky-note text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ client.notes|truncate(100) }}"></i>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <a href="mailto:{{ client.email }}" class="text-decoration-none">{{ client.email }}</a>
+                            </td>
+                            <td>
+                                {% if client.phone %}
+                                <a href="tel:{{ client.phone }}" class="text-decoration-none">{{ client.phone }}</a>
+                                {% else %}
+                                <span class="text-muted">Not provided</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if client.city and client.state %}
+                                    {{ client.city }}, {{ client.state }}
+                                {% elif client.city %}
+                                    {{ client.city }}
+                                {% elif client.state %}
+                                    {{ client.state }}
+                                {% else %}
+                                    <span class="text-muted">Not provided</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ client.created_at.strftime('%m/%d/%Y') }}</td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="dropdownMenuButton{{ client.id }}" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Actions
+                                    </button>
+                                    <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton{{ client.id }}">
+                                        <li>
+                                            <a class="dropdown-item" href="{{ url_for('client_profile', client_id=client.id) }}">
+                                                <i class="fas fa-user me-2"></i> View Profile
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ url_for('new_appointment', client_id=client.id) }}">
+                                                <i class="fas fa-calendar-plus me-2"></i> Schedule Appointment
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ url_for('pos_view', client_id=client.id) }}">
+                                                <i class="fas fa-cash-register me-2"></i> New Transaction
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="{{ url_for('pets.new_pet', client_id=client.id) }}">
+                                                <i class="fas fa-paw me-2"></i> Add Pet
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item text-danger" href="#" 
+                                               data-bs-toggle="modal" 
+                                               data-bs-target="#deleteClientModal"
+                                               data-client-id="{{ client.id }}"
+                                               data-client-name="{{ client.first_name }} {{ client.last_name }}">
+                                                <i class="fas fa-trash-alt me-2"></i> Delete
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <div class="text-muted">
+                                    <i class="fas fa-users mb-3" style="font-size: 48px;"></i>
+                                    <p class="lead">No clients found</p>
+                                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newClientModal">
+                                        <i class="fas fa-plus"></i> Add Your First Client
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if pagination and pagination.pages > 1 %}
+        <div class="card-footer bg-light">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item {{ 'disabled' if pagination.page == 1 else '' }}">
+                        <a class="page-link" href="{{ url_for('clients', page=pagination.page-1) if pagination.page > 1 else '#' }}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% for page_num in range(1, pagination.pages + 1) %}
+                    <li class="page-item {{ 'active' if page_num == pagination.page else '' }}">
+                        <a class="page-link" href="{{ url_for('clients', page=page_num) }}">{{ page_num }}</a>
+                    </li>
+                    {% endfor %}
+                    <li class="page-item {{ 'disabled' if pagination.page == pagination.pages else '' }}">
+                        <a class="page-link" href="{{ url_for('clients', page=pagination.page+1) if pagination.page < pagination.pages else '#' }}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- New Client Modal -->
+<div class="modal fade" id="newClientModal" tabindex="-1" aria-labelledby="newClientModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newClientModalLabel">New Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('create_client_with_pet') }}" method="POST">
+                <div class="modal-body">
+                    <ul class="nav nav-tabs mb-4" id="clientTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="client-info-tab" data-bs-toggle="tab" data-bs-target="#client-info" type="button" role="tab" aria-controls="client-info" aria-selected="true">Client Information</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="pet-info-tab" data-bs-toggle="tab" data-bs-target="#pet-info" type="button" role="tab" aria-controls="pet-info" aria-selected="false">Pet Information (Optional)</button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="clientTabsContent">
+                        <!-- Client Information Tab -->
+                        <div class="tab-pane fade show active" id="client-info" role="tabpanel" aria-labelledby="client-info-tab">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="first_name" class="form-label">First Name</label>
+                                    <input type="text" class="form-control" id="first_name" name="first_name" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="last_name" class="form-label">Last Name</label>
+                                    <input type="text" class="form-control" id="last_name" name="last_name" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="email" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="email" name="email" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="phone" class="form-label">Phone</label>
+                                    <input type="tel" class="form-control" id="phone" name="phone">
+                                </div>
+                                <div class="col-12">
+                                    <label for="address" class="form-label">Address</label>
+                                    <input type="text" class="form-control" id="address" name="address">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="city" class="form-label">City</label>
+                                    <input type="text" class="form-control" id="city" name="city">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="state" class="form-label">State</label>
+                                    <input type="text" class="form-control" id="state" name="state">
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="zip_code" class="form-label">Zip Code</label>
+                                    <input type="text" class="form-control" id="zip_code" name="zip_code">
+                                </div>
+                                <div class="col-12">
+                                    <label for="notes" class="form-label">Notes</label>
+                                    <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Pet Information Tab -->
+                        <div class="tab-pane fade" id="pet-info" role="tabpanel" aria-labelledby="pet-info-tab">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="add_pet" name="add_pet" value="yes">
+                                <label class="form-check-label" for="add_pet">
+                                    Add a pet for this client
+                                </label>
+                            </div>
+                            
+                            <div id="petInfoFields" class="row g-3" style="display: none;">
+                                <div class="col-md-6">
+                                    <label for="pet_name" class="form-label">Pet Name</label>
+                                    <input type="text" class="form-control" id="pet_name" name="pet_name">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="pet_species" class="form-label">Species</label>
+                                    <select class="form-select" id="pet_species" name="pet_species">
+                                        <option value="">Select Species</option>
+                                        <option value="Dog">Dog</option>
+                                        <option value="Cat">Cat</option>
+                                        <option value="Bird">Bird</option>
+                                        <option value="Rabbit">Rabbit</option>
+                                        <option value="Reptile">Reptile</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="pet_breed" class="form-label">Breed</label>
+                                    <input type="text" class="form-control" id="pet_breed" name="pet_breed">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="pet_age" class="form-label">Age (Years)</label>
+                                    <input type="number" class="form-control" id="pet_age" name="pet_age" min="0">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="pet_weight" class="form-label">Weight (lbs)</label>
+                                    <input type="number" class="form-control" id="pet_weight" name="pet_weight" min="0" step="0.1">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="pet_color" class="form-label">Color</label>
+                                    <input type="text" class="form-control" id="pet_color" name="pet_color">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="pet_microchip" class="form-label">Microchip ID (if any)</label>
+                                    <input type="text" class="form-control" id="pet_microchip" name="pet_microchip">
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="pet_spayed_neutered" name="pet_spayed_neutered" value="yes">
+                                        <label class="form-check-label" for="pet_spayed_neutered">
+                                            Spayed/Neutered
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="pet_vaccination_status" class="form-label">Vaccination Status</label>
+                                    <select class="form-select" id="pet_vaccination_status" name="pet_vaccination_status">
+                                        <option value="unknown">Unknown</option>
+                                        <option value="up-to-date">Up-to-date</option>
+                                        <option value="expired">Expired</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label for="pet_special_needs" class="form-label">Special Needs or Notes</label>
+                                    <textarea class="form-control" id="pet_special_needs" name="pet_special_needs" rows="3"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Client Modal -->
+<div class="modal fade" id="deleteClientModal" tabindex="-1" aria-labelledby="deleteClientModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteClientModalLabel">Delete Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteClientName"></strong>?</p>
+                <p class="text-danger">This action cannot be undone. All associated data including appointments, transactions, and pet records will be permanently deleted.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a href="#" id="confirmDeleteButton" class="btn btn-danger">Delete Client</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Setup delete client modal
+        const deleteModal = document.getElementById('deleteClientModal');
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', function(event) {
+                const button = event.relatedTarget;
+                const clientId = button.getAttribute('data-client-id');
+                const clientName = button.getAttribute('data-client-name');
+                
+                const deleteClientNameElement = document.getElementById('deleteClientName');
+                const confirmDeleteButton = document.getElementById('confirmDeleteButton');
+                
+                if (deleteClientNameElement) deleteClientNameElement.textContent = clientName;
+                if (confirmDeleteButton) confirmDeleteButton.href = `/clients/${clientId}/delete`;
+            });
+        }
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Client search functionality
+        const searchInput = document.getElementById('clientSearch');
+        const searchButton = document.getElementById('searchButton');
+        const clientRows = document.querySelectorAll('tbody tr');
+        
+        function filterClients() {
+            const searchTerm = searchInput.value.toLowerCase();
+            
+            clientRows.forEach(row => {
+                const clientName = row.querySelector('td:first-child')?.textContent.toLowerCase() || '';
+                const clientEmail = row.querySelector('td:nth-child(2)')?.textContent.toLowerCase() || '';
+                
+                if (clientName.includes(searchTerm) || clientEmail.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        if (searchInput) {
+            searchInput.addEventListener('keyup', filterClients);
+        }
+        
+        if (searchButton) {
+            searchButton.addEventListener('click', filterClients);
+        }
+        
+        // Pet information toggle
+        const addPetCheckbox = document.getElementById('add_pet');
+        const petInfoFields = document.getElementById('petInfoFields');
+        
+        if (addPetCheckbox && petInfoFields) {
+            addPetCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    petInfoFields.style.display = 'flex';
+                    // Make pet name required when add_pet is checked
+                    document.getElementById('pet_name').setAttribute('required', '');
+                    document.getElementById('pet_species').setAttribute('required', '');
+                } else {
+                    petInfoFields.style.display = 'none';
+                    // Remove required attribute when unchecked
+                    document.getElementById('pet_name').removeAttribute('required');
+                    document.getElementById('pet_species').removeAttribute('required');
+                }
+            });
+        }
+        
+        // Tab navigation - ensure pet fields are properly shown/hidden when switching tabs
+        const petInfoTab = document.getElementById('pet-info-tab');
+        if (petInfoTab) {
+            petInfoTab.addEventListener('shown.bs.tab', function() {
+                // Check the current state of the checkbox when tab is shown
+                if (addPetCheckbox && addPetCheckbox.checked && petInfoFields) {
+                    petInfoFields.style.display = 'flex';
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

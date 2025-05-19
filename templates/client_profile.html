@@ -1,0 +1,373 @@
+{% extends 'base.html' %}
+
+{% block title %}Client Profile: {{ client.first_name }} {{ client.last_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="mb-2">Client Profile</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('clients') }}">Clients</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ client.first_name }} {{ client.last_name }}</li>
+                </ol>
+            </nav>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Client Information Card -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Client Information</h5>
+                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#editClientModal">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="client-avatar rounded-circle bg-light d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 100px; height: 100px;">
+                            <i class="fas fa-user text-primary" style="font-size: 48px;"></i>
+                        </div>
+                        <h3 class="client-name mb-0">{{ client.first_name }} {{ client.last_name }}</h3>
+                        <div class="text-muted small">Client since {{ client.created_at.strftime('%B %Y') }}</div>
+                        {% if client.loyalty_points %}
+                        <div class="badge bg-success mt-2">
+                            <i class="fas fa-star"></i> {{ client.loyalty_points }} Loyalty Points
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="client-details">
+                        <div class="row mb-2">
+                            <div class="col-4 fw-bold">Email:</div>
+                            <div class="col-8">
+                                <a href="mailto:{{ client.email }}">{{ client.email }}</a>
+                            </div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-4 fw-bold">Phone:</div>
+                            <div class="col-8">
+                                <a href="tel:{{ client.phone }}">{{ client.phone }}</a>
+                            </div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-4 fw-bold">Address:</div>
+                            <div class="col-8">
+                                {{ client.address or 'Not provided' }}<br>
+                                {% if client.city or client.state or client.zip_code %}
+                                    {{ client.city or '' }}{{ ', ' if client.city and client.state else '' }}{{ client.state or '' }} {{ client.zip_code or '' }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if client.notes %}
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6 class="fw-bold">Notes:</h6>
+                                <p class="client-notes">{{ client.notes }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="d-flex justify-content-between">
+                        {% if client.pets %}
+                        <span>
+                            <i class="fas fa-paw"></i> {{ client.pets|length }} Pet{{ 's' if client.pets|length != 1 }}
+                        </span>
+                        {% endif %}
+                        {% if client.appointments %}
+                        <span>
+                            <i class="fas fa-calendar-check"></i> {{ client.appointments|length }} Appointment{{ 's' if client.appointments|length != 1 }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Appointments Card -->
+        <div class="col-md-8 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Appointments</h5>
+                    <a href="{{ url_for('new_appointment', client_id=client.id) }}" class="btn btn-sm btn-light">
+                        <i class="fas fa-plus"></i> New Appointment
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if upcoming_appointments %}
+                        <h6 class="card-subtitle mb-3 text-muted">Upcoming Appointments</h6>
+                        <div class="list-group mb-4">
+                            {% for appointment in upcoming_appointments %}
+                            <a href="{{ url_for('appointment_detail', appointment_id=appointment.id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold">{{ appointment.start_time.strftime('%A, %B %d, %Y') }}</div>
+                                        <div>{{ appointment.start_time.strftime('%I:%M %p') }} - {{ appointment.end_time.strftime('%I:%M %p') }}</div>
+                                        <div class="text-muted">
+                                            {% if appointment.status == 'scheduled' %}
+                                                <span class="badge bg-primary">Scheduled</span>
+                                            {% elif appointment.status == 'checked-in' %}
+                                                <span class="badge bg-success">Checked In</span>
+                                            {% elif appointment.status == 'completed' %}
+                                                <span class="badge bg-info">Completed</span>
+                                            {% elif appointment.status == 'cancelled' %}
+                                                <span class="badge bg-danger">Cancelled</span>
+                                            {% endif %}
+                                            {% if appointment.services %}
+                                                {% for service in appointment.services %}
+                                                    {{ service.name }}{{ ', ' if not loop.last else '' }}
+                                                {% endfor %}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-light text-dark">{{ appointment.room.name }}</span>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    {% if past_appointments %}
+                        <h6 class="card-subtitle mb-3 text-muted">Past Appointments</h6>
+                        <div class="list-group">
+                            {% for appointment in past_appointments %}
+                            <a href="{{ url_for('appointment_detail', appointment_id=appointment.id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold">{{ appointment.start_time.strftime('%A, %B %d, %Y') }}</div>
+                                        <div>{{ appointment.start_time.strftime('%I:%M %p') }} - {{ appointment.end_time.strftime('%I:%M %p') }}</div>
+                                        <div class="text-muted">
+                                            {% if appointment.status == 'scheduled' %}
+                                                <span class="badge bg-primary">Scheduled</span>
+                                            {% elif appointment.status == 'checked-in' %}
+                                                <span class="badge bg-success">Checked In</span>
+                                            {% elif appointment.status == 'completed' %}
+                                                <span class="badge bg-info">Completed</span>
+                                            {% elif appointment.status == 'cancelled' %}
+                                                <span class="badge bg-danger">Cancelled</span>
+                                            {% endif %}
+                                            {% if appointment.services %}
+                                                {% for service in appointment.services %}
+                                                    {{ service.name }}{{ ', ' if not loop.last else '' }}
+                                                {% endfor %}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-light text-dark">{{ appointment.room.name }}</span>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    {% if not upcoming_appointments and not past_appointments %}
+                        <div class="text-center p-5">
+                            <i class="fas fa-calendar-alt text-muted mb-3" style="font-size: 48px;"></i>
+                            <p class="lead">No appointments found</p>
+                            <p class="text-muted">Schedule a new appointment to get started</p>
+                            <a href="{{ url_for('new_appointment', client_id=client.id) }}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> New Appointment
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pets Card -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Pets</h5>
+                    <a href="{{ url_for('pets.new_pet', client_id=client.id) }}" class="btn btn-sm btn-light">
+                        <i class="fas fa-plus"></i> Add Pet
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if client.pets %}
+                        <div class="list-group">
+                            {% for pet in client.pets %}
+                            <a href="{{ url_for('pets.pet_details', pet_id=pet.id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex align-items-center">
+                                    <div class="pet-avatar rounded-circle bg-light d-flex justify-content-center align-items-center me-3" style="min-width: 50px; min-height: 50px;">
+                                        {% if pet.photo_url %}
+                                            <img src="{{ pet.photo_url }}" alt="{{ pet.name }}" class="rounded-circle" style="width: 50px; height: 50px; object-fit: cover;">
+                                        {% else %}
+                                            <i class="fas fa-paw text-primary" style="font-size: 24px;"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ pet.name }}</div>
+                                        <div class="text-muted small">
+                                            {{ pet.species or 'Unknown species' }}
+                                            {% if pet.breed %}
+                                                ({{ pet.breed }})
+                                            {% endif %}
+                                        </div>
+                                        {% if pet.vaccination_status %}
+                                            <div class="mt-1">
+                                                {% if pet.vaccination_status == 'up-to-date' %}
+                                                    <span class="badge bg-success">Vaccinations up-to-date</span>
+                                                {% elif pet.vaccination_status == 'expired' %}
+                                                    <span class="badge bg-danger">Vaccinations expired</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning text-dark">Vaccination status unknown</span>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center p-4">
+                            <i class="fas fa-paw text-muted mb-3" style="font-size: 48px;"></i>
+                            <p class="lead">No pets registered</p>
+                            <a href="{{ url_for('pets.new_pet', client_id=client.id) }}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Add Pet
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Transactions Card -->
+        <div class="col-md-8 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Transactions</h5>
+                    <a href="{{ url_for('pos_view', client_id=client.id) }}" class="btn btn-sm btn-light">
+                        <i class="fas fa-shopping-cart"></i> New Transaction
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if transactions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Amount</th>
+                                        <th>Items</th>
+                                        <th>Payment</th>
+                                        <th>Receipt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for transaction in transactions %}
+                                    <tr>
+                                        <td>{{ transaction.created_at.strftime('%m/%d/%Y %I:%M %p') }}</td>
+                                        <td>${{ transaction.total_amount|round(2) }}</td>
+                                        <td>
+                                            {% if transaction.items %}
+                                                {{ transaction.items|length }} item{{ 's' if transaction.items|length != 1 }}
+                                            {% else %}
+                                                No items
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ transaction.payment_method|capitalize }}</span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('view_receipt', transaction_id=transaction.id) }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-receipt"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center p-4">
+                            <i class="fas fa-shopping-cart text-muted mb-3" style="font-size: 48px;"></i>
+                            <p class="lead">No transactions found</p>
+                            <a href="{{ url_for('pos_view', client_id=client.id) }}" class="btn btn-primary">
+                                <i class="fas fa-shopping-cart"></i> New Transaction
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Client Modal -->
+<div class="modal fade" id="editClientModal" tabindex="-1" aria-labelledby="editClientModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editClientModalLabel">Edit Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('update_client', client_id=client.id) }}" method="POST">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="first_name" class="form-label">First Name</label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" value="{{ client.first_name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="last_name" class="form-label">Last Name</label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" value="{{ client.last_name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{ client.email }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" value="{{ client.phone }}">
+                        </div>
+                        <div class="col-12">
+                            <label for="address" class="form-label">Address</label>
+                            <input type="text" class="form-control" id="address" name="address" value="{{ client.address or '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="city" class="form-label">City</label>
+                            <input type="text" class="form-control" id="city" name="city" value="{{ client.city or '' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="state" class="form-label">State</label>
+                            <input type="text" class="form-control" id="state" name="state" value="{{ client.state or '' }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="zip_code" class="form-label">Zip Code</label>
+                            <input type="text" class="form-control" id="zip_code" name="zip_code" value="{{ client.zip_code or '' }}">
+                        </div>
+                        <div class="col-12">
+                            <label for="notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3">{{ client.notes or '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
