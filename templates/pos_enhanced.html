@@ -2963,14 +2963,15 @@
             $('#payment-method-modal').modal('hide');
         }
         
-        // Setup event handlers for payment method buttons
-        $('.payment-method-option').on('click', function() {
+        // Setup event handlers for payment method buttons using event delegation
+        // This ensures the handlers work even if elements are dynamically added
+        $(document).on('click', '.payment-method-option', function() {
             const method = $(this).data('method');
             updatePaymentMethodDisplay(method);
         });
         
         // Custom payment method button
-        $('#custom-payment-btn').on('click', function() {
+        $(document).on('click', '#custom-payment-btn', function() {
             const customMethod = $('#custom-payment-method').val().trim();
             if (customMethod) {
                 updatePaymentMethodDisplay(customMethod);
@@ -3006,11 +3007,7 @@
                         // Show the section
                         $('.saved-payment-methods').show();
                         
-                        // Add click handlers for saved methods
-                        $('.payment-method-saved').on('click', function() {
-                            const method = $(this).data('method');
-                            updatePaymentMethodDisplay(method);
-                        });
+                        // Saved methods use event delegation (handled below)
                     } else {
                         $('.saved-payment-methods').hide();
                     }
@@ -3027,6 +3024,12 @@
             if (clientId) {
                 updateSavedPaymentMethods(clientId);
             }
+        });
+        
+        // Event delegation for saved payment methods
+        $(document).on('click', '.payment-method-saved', function() {
+            const method = $(this).data('method');
+            updatePaymentMethodDisplay(method);
         });
         
         // Handle card entry mode selection (manual vs B250 reader)
