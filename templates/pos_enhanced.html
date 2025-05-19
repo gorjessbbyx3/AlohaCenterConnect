@@ -497,79 +497,50 @@
                 </div>
             </div>
             
-            <div class="menu-section">
-                <div class="categories-tabs">
-                    <div class="category-tab active" data-category="services">Services</div>
-                    <div class="category-tab" data-category="packages">Packages</div>
-                    <div class="category-tab" data-category="events">Events</div>
-                    <div class="category-tab" data-category="products">Products</div>
-                    <div class="category-tab" data-category="gift-cards">Gift Cards</div>
+            <!-- Replaced services grid with keypad -->
+            <div class="keypad-section mt-3">
+                <h5 class="mb-3">Payment Keypad</h5>
+                
+                <div class="keypad-amount-display mb-3">
+                    <input type="text" class="form-control form-control-lg text-end" id="main-keypad-display" value="0.00" readonly>
                 </div>
                 
-                <div class="items-grid" id="services-grid">
-                    {% for service in services %}
-                    <div class="item-card" data-item-id="{{ service.id }}" data-item-type="service" data-category="{{ service.category_id }}" data-bs-toggle="tooltip" title="{{ service.description }}">
-                        <div>
-                            <div class="item-name">{{ service.name }}</div>
-                            <div class="item-duration">{{ service.duration }} min</div>
-                        </div>
-                        <div class="item-price">${{ "%.2f"|format(service.price) }}</div>
-                    </div>
-                    {% endfor %}
+                <div class="keypad-quick-amounts d-flex justify-content-between mb-3">
+                    <button class="btn btn-outline-primary quick-amount" data-amount="5">$5</button>
+                    <button class="btn btn-outline-primary quick-amount" data-amount="10">$10</button>
+                    <button class="btn btn-outline-primary quick-amount" data-amount="20">$20</button>
+                    <button class="btn btn-outline-primary quick-amount" data-amount="50">$50</button>
+                    <button class="btn btn-outline-primary quick-amount" data-amount="100">$100</button>
                 </div>
                 
-                <div class="items-grid" id="packages-grid" style="display: none;">
-                    {% for package in packages %}
-                    <div class="item-card" data-item-id="{{ package.id }}" data-item-type="package" data-category="packages" data-bs-toggle="tooltip" title="{{ package.description }}">
-                        <div>
-                            <div class="item-name">{{ package.name }}</div>
-                            <div class="item-duration">Package</div>
-                        </div>
-                        <div class="item-price">${{ "%.2f"|format(package.price) }}</div>
-                    </div>
-                    {% endfor %}
+                <div class="keypad-grid">
+                    <div class="keypad-btn" data-value="1">1</div>
+                    <div class="keypad-btn" data-value="2">2</div>
+                    <div class="keypad-btn" data-value="3">3</div>
+                    <div class="keypad-btn" data-value="4">4</div>
+                    <div class="keypad-btn" data-value="5">5</div>
+                    <div class="keypad-btn" data-value="6">6</div>
+                    <div class="keypad-btn" data-value="7">7</div>
+                    <div class="keypad-btn" data-value="8">8</div>
+                    <div class="keypad-btn" data-value="9">9</div>
+                    <div class="keypad-btn" data-value="00">00</div>
+                    <div class="keypad-btn" data-value="0">0</div>
+                    <div class="keypad-btn" data-value=".">.</div>
+                    <div class="keypad-btn keypad-clear" data-action="clear">C</div>
+                    <div class="keypad-btn keypad-delete" data-action="backspace"><i class="fas fa-backspace"></i></div>
+                    <div class="keypad-btn keypad-enter" data-action="enter"><i class="fas fa-check"></i></div>
                 </div>
                 
-                <div class="items-grid" id="events-grid" style="display: none;">
-                    <!-- Events will be dynamically loaded here -->
-                </div>
-                
-                <div class="items-grid" id="products-grid" style="display: none;">
-                    <!-- Products will be dynamically loaded here -->
-                </div>
-                
-                <div class="items-grid" id="gift-cards-grid" style="display: none;">
-                    <div class="item-card" data-item-id="gift-card-25" data-item-type="gift-card" data-category="gift-cards">
-                        <div>
-                            <div class="item-name">Gift Card</div>
-                            <div class="item-duration">$25 Value</div>
-                        </div>
-                        <div class="item-price">$25.00</div>
-                    </div>
-                    
-                    <div class="item-card" data-item-id="gift-card-50" data-item-type="gift-card" data-category="gift-cards">
-                        <div>
-                            <div class="item-name">Gift Card</div>
-                            <div class="item-duration">$50 Value</div>
-                        </div>
-                        <div class="item-price">$50.00</div>
-                    </div>
-                    
-                    <div class="item-card" data-item-id="gift-card-100" data-item-type="gift-card" data-category="gift-cards">
-                        <div>
-                            <div class="item-name">Gift Card</div>
-                            <div class="item-duration">$100 Value</div>
-                        </div>
-                        <div class="item-price">$100.00</div>
-                    </div>
-                    
-                    <div class="item-card" id="create-gift-card" data-bs-toggle="modal" data-bs-target="#gift-card-modal">
-                        <div>
-                            <div class="item-name">Custom Gift Card</div>
-                            <div class="item-duration">Create a custom amount</div>
-                        </div>
-                        <div class="item-price"><i class="fas fa-plus-circle"></i></div>
-                    </div>
+                <div class="keypad-actions d-flex justify-content-between mt-3">
+                    <button id="add-donation-quick-btn" class="btn btn-warning">
+                        <i class="fas fa-hand-holding-heart me-1"></i> Donation
+                    </button>
+                    <button id="add-discount-quick-btn" class="btn btn-success">
+                        <i class="fas fa-percent me-1"></i> Discount
+                    </button>
+                    <button id="add-custom-item-btn" class="btn btn-primary">
+                        <i class="fas fa-plus-circle me-1"></i> Custom Item
+                    </button>
                 </div>
             </div>
         </div>
@@ -732,31 +703,11 @@
                     </button>
                 </div>
                 
-                <!-- Keypad for numeric entry -->
-                <div class="keypad-container mt-3" id="payment-keypad">
-                    <div class="keypad-amount-display">
-                        <input type="text" class="form-control form-control-lg text-end" id="keypad-display" value="0.00" readonly>
-                    </div>
-                    <div class="keypad-grid mt-2">
-                        <div class="keypad-btn" data-value="1">1</div>
-                        <div class="keypad-btn" data-value="2">2</div>
-                        <div class="keypad-btn" data-value="3">3</div>
-                        <div class="keypad-btn" data-value="4">4</div>
-                        <div class="keypad-btn" data-value="5">5</div>
-                        <div class="keypad-btn" data-value="6">6</div>
-                        <div class="keypad-btn" data-value="7">7</div>
-                        <div class="keypad-btn" data-value="8">8</div>
-                        <div class="keypad-btn" data-value="9">9</div>
-                        <div class="keypad-btn" data-value="00">00</div>
-                        <div class="keypad-btn" data-value="0">0</div>
-                        <div class="keypad-btn keypad-delete" data-value="delete"><i class="fas fa-backspace"></i></div>
-                    </div>
-                    <div class="keypad-quick-amounts mt-2">
-                        <button class="btn btn-sm btn-outline-secondary" data-amount="10">$10</button>
-                        <button class="btn btn-sm btn-outline-secondary" data-amount="20">$20</button>
-                        <button class="btn btn-sm btn-outline-secondary" data-amount="50">$50</button>
-                        <button class="btn btn-sm btn-outline-secondary" data-amount="100">$100</button>
-                    </div>
+                <!-- Payment message -->
+                <div class="mt-3 mb-3 text-center">
+                    <p class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i> Enter payment amount using the keypad on the left panel.
+                    </p>
                 </div>
                 
                 <div class="checkout-actions mt-3">
