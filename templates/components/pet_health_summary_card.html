@@ -1,198 +1,245 @@
 {% macro pet_health_summary_card(pet) %}
-<div class="card pet-health-card shadow-sm mb-3">
+<div class="card shadow pet-health-card">
     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
         <h5 class="mb-0">
             <i class="fas fa-paw me-2"></i> {{ pet.name }}'s Health Summary
         </h5>
-        <span class="badge {% if pet.vaccination_status == 'up-to-date' %}bg-success{% elif pet.vaccination_status == 'expired' %}bg-danger{% else %}bg-warning{% endif %}">
-            {{ pet.vaccination_status|title }}
-        </span>
+        <span class="badge bg-light text-dark">{{ pet.species }}{% if pet.breed %} - {{ pet.breed }}{% endif %}</span>
     </div>
+    
     <div class="card-body">
-        <div class="row">
+        <!-- Basic Info Section -->
+        <div class="row mb-4">
             <div class="col-md-6">
-                <div class="pet-detail">
-                    <i class="fas fa-paw text-primary"></i> 
-                    <strong>Species:</strong> {{ pet.species or 'Not specified' }}
+                <div class="d-flex align-items-center mb-3">
+                    {% if pet.photo_url %}
+                        <img src="{{ pet.photo_url }}" class="rounded-circle me-3" width="60" height="60" style="object-fit: cover;" alt="{{ pet.name }}">
+                    {% else %}
+                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                            <i class="fas fa-paw fa-2x text-primary"></i>
+                        </div>
+                    {% endif %}
+                    <div>
+                        <h5 class="mb-0">{{ pet.name }}</h5>
+                        <div class="text-muted small">
+                            {% if pet.age %}{{ pet.age }} years old{% endif %}
+                            {% if pet.weight %} • {{ pet.weight }} lbs{% endif %}
+                        </div>
+                    </div>
                 </div>
-                <div class="pet-detail">
-                    <i class="fas fa-dog text-primary"></i>
-                    <strong>Breed:</strong> {{ pet.breed or 'Not specified' }}
+                
+                <div class="mb-1">
+                    <small class="text-muted">Owner:</small>
+                    <span>{% if pet.client %}{{ pet.client.first_name }} {{ pet.client.last_name }}{% elif pet.business %}{{ pet.business.name }}{% else %}Unknown{% endif %}</span>
                 </div>
-                <div class="pet-detail">
-                    <i class="fas fa-birthday-cake text-primary"></i>
-                    <strong>Age:</strong> {{ pet.age|string + ' years' if pet.age else 'Not specified' }}
-                </div>
-                <div class="pet-detail">
-                    <i class="fas fa-weight text-primary"></i>
-                    <strong>Weight:</strong> {{ pet.weight|string + ' lbs' if pet.weight else 'Not specified' }}
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="pet-detail">
-                    <i class="fas fa-syringe text-primary"></i>
-                    <strong>Vaccinations:</strong> {{ pet.vaccinations|length if pet.vaccinations else 0 }} on record
-                </div>
-                {% if pet.vaccination_expiry %}
-                <div class="pet-detail">
-                    <i class="fas fa-calendar-alt text-primary"></i>
-                    <strong>Next Vaccination:</strong> {{ pet.vaccination_expiry.strftime('%Y-%m-%d') }}
+                
+                {% if pet.microchip_id %}
+                <div class="mb-1">
+                    <small class="text-muted">Microchip ID:</small>
+                    <span>{{ pet.microchip_id }}</span>
                 </div>
                 {% endif %}
-                <div class="pet-detail">
-                    <i class="fas fa-history text-primary"></i>
-                    <strong>Last Treatment:</strong> 
-                    {% if pet.last_treatment_date %}
-                        {{ pet.last_treatment_date.strftime('%Y-%m-%d') }}
-                    {% else %}
-                        None on record
-                    {% endif %}
-                </div>
-                <div class="pet-detail">
-                    <i class="fas fa-clipboard-list text-primary"></i>
-                    <strong>Special Needs:</strong> 
-                    {% if pet.special_needs %}
-                        <span class="text-muted">{{ pet.special_needs|truncate(40) }}</span>
-                    {% else %}
-                        None
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-        
-        <!-- Vaccination History -->
-        {% if pet.vaccinations %}
-        <div class="mt-3">
-            <h6 class="border-bottom pb-2">Vaccination History</h6>
-            <div class="table-responsive">
-                <table class="table table-sm table-striped">
-                    <thead>
-                        <tr>
-                            <th>Type</th>
-                            <th>Date</th>
-                            <th>Expires</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for vax in pet.vaccinations[:3] %}
-                        <tr>
-                            <td>{{ vax.type }}</td>
-                            <td>{{ vax.date_administered.strftime('%Y-%m-%d') }}</td>
-                            <td>{{ vax.expiry_date.strftime('%Y-%m-%d') }}</td>
-                            <td>
-                                {% if vax.is_valid() %}
-                                <span class="badge bg-success">Valid</span>
-                                {% else %}
-                                <span class="badge bg-danger">Expired</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                        {% if pet.vaccinations|length > 3 %}
-                        <tr>
-                            <td colspan="4" class="text-center">
-                                <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}#vaccinations" class="text-primary small">
-                                    View all {{ pet.vaccinations|length }} vaccinations
-                                </a>
-                            </td>
-                        </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Health Metrics -->
-        <div class="mt-3">
-            <h6 class="border-bottom pb-2">Health Metrics</h6>
-            <div class="row">
-                <!-- Vaccination Status Indicator -->
-                <div class="col-md-4 text-center">
-                    <div class="metric-circle 
-                        {% if pet.vaccination_status == 'up-to-date' %}bg-success{% 
-                        elif pet.vaccination_status == 'expired' %}bg-danger{% 
-                        else %}bg-warning{% endif %}">
-                        <i class="fas fa-syringe"></i>
-                    </div>
-                    <div class="metric-label">Vaccinations</div>
-                </div>
                 
-                <!-- Weight Trend Indicator (placeholder for future data) -->
-                <div class="col-md-4 text-center">
-                    <div class="metric-circle bg-info">
-                        <i class="fas fa-weight"></i>
-                    </div>
-                    <div class="metric-label">Weight Tracking</div>
+                {% if pet.is_spayed_neutered %}
+                <div class="mb-1">
+                    <span class="badge bg-info">Spayed/Neutered</span>
                 </div>
-                
-                <!-- Treatment Status Indicator -->
-                <div class="col-md-4 text-center">
-                    <div class="metric-circle 
-                        {% if pet.last_treatment_date and (pet.last_treatment_date > (now - timedelta(days=180))) %}
-                            bg-success
-                        {% elif pet.last_treatment_date %}
-                            bg-warning
+                {% endif %}
+            </div>
+            
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <h6 class="border-bottom pb-2">Vaccination Status</h6>
+                    <div class="d-flex align-items-center mt-2">
+                        {% if pet.vaccination_status == 'up-to-date' %}
+                            <div class="health-status-indicator bg-success me-2"></div>
+                            <div>
+                                <div>Up-to-date</div>
+                                <small class="text-muted">All vaccinations current</small>
+                            </div>
+                        {% elif pet.vaccination_status == 'expired' %}
+                            <div class="health-status-indicator bg-danger me-2"></div>
+                            <div>
+                                <div>Expired</div>
+                                <small class="text-muted">Vaccinations need attention</small>
+                            </div>
                         {% else %}
-                            bg-secondary
-                        {% endif %}">
-                        <i class="fas fa-stethoscope"></i>
+                            <div class="health-status-indicator bg-warning me-2"></div>
+                            <div>
+                                <div>Unknown</div>
+                                <small class="text-muted">No vaccination records</small>
+                            </div>
+                        {% endif %}
                     </div>
-                    <div class="metric-label">Treatment Status</div>
+                </div>
+                
+                <div>
+                    <h6 class="border-bottom pb-2">Last Visit</h6>
+                    {% if pet.last_treatment_date %}
+                        <div class="d-flex align-items-center mt-2">
+                            <div class="health-status-indicator 
+                                {% if (now - pet.last_treatment_date).days < 180 %}bg-success
+                                {% elif (now - pet.last_treatment_date).days < 365 %}bg-warning
+                                {% else %}bg-danger{% endif %} me-2">
+                            </div>
+                            <div>
+                                <div>{{ pet.last_treatment_date.strftime('%b %d, %Y') }}</div>
+                                <small class="text-muted">
+                                    {{ (now - pet.last_treatment_date).days }} days ago
+                                </small>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="d-flex align-items-center mt-2">
+                            <div class="health-status-indicator bg-secondary me-2"></div>
+                            <div>
+                                <div>No record</div>
+                                <small class="text-muted">No treatment history found</small>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Vaccination Details Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h6 class="border-bottom pb-2 mb-3">Vaccination Records</h6>
+                {% if pet.vaccinations %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Vaccination</th>
+                                    <th>Date</th>
+                                    <th>Expiry</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vaccination in pet.vaccinations %}
+                                    <tr>
+                                        <td>{{ vaccination.name }}</td>
+                                        <td>{{ vaccination.date.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ vaccination.expiry_date.strftime('%Y-%m-%d') }}</td>
+                                        <td>
+                                            {% if vaccination.expiry_date > now %}
+                                                <span class="badge bg-success">Valid</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Expired</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        No vaccination records found. Consider uploading vaccination information.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Health Metrics Section -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <h6 class="border-bottom pb-2 mb-3">Health Metrics</h6>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="metric-card">
+                            <div class="metric-value">{{ pet.age|default('--') }}</div>
+                            <div class="metric-label">Years</div>
+                            <div class="metric-health 
+                                {% if pet.age and pet.age < 7 %}bg-success
+                                {% elif pet.age and pet.age < 10 %}bg-warning
+                                {% elif pet.age %}bg-danger
+                                {% else %}bg-secondary{% endif %}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metric-card">
+                            <div class="metric-value">{{ pet.weight|default('--') }}</div>
+                            <div class="metric-label">Weight (lbs)</div>
+                            <div class="metric-health bg-success"></div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metric-card">
+                            <div class="metric-value">{{ pet.vaccinations|length }}</div>
+                            <div class="metric-label">Vaccines</div>
+                            <div class="metric-health 
+                                {% if pet.vaccinations|length > 0 %}bg-success
+                                {% else %}bg-danger{% endif %}">
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-    <div class="card-footer bg-light">
-        <div class="d-flex justify-content-between">
-            <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="btn btn-sm btn-outline-primary">
-                <i class="fas fa-clipboard-list me-1"></i> Full Health Record
-            </a>
-            <a href="{{ url_for('new_appointment') }}?pet_id={{ pet.id }}" class="btn btn-sm btn-outline-success">
-                <i class="fas fa-calendar-plus me-1"></i> Schedule Treatment
-            </a>
-        </div>
+    
+    <div class="card-footer bg-light d-flex justify-content-between">
+        <a href="{{ url_for('pets.pet_detail', pet_id=pet.id) }}" class="btn btn-outline-primary">
+            <i class="fas fa-folder-open me-1"></i> Full Records
+        </a>
+        <a href="{{ url_for('new_appointment') }}?pet_id={{ pet.id }}" class="btn btn-primary">
+            <i class="fas fa-calendar-plus me-1"></i> Schedule Appointment
+        </a>
     </div>
 </div>
 
 <style>
 .pet-health-card {
-    border-radius: 8px;
+    transition: all 0.3s ease;
+    border-radius: 0.5rem;
     overflow: hidden;
-    transition: transform 0.3s;
 }
 
 .pet-health-card:hover {
     transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
 }
 
-.pet-detail {
-    margin-bottom: 8px;
-    display: flex;
-    align-items: flex-start;
-}
-
-.pet-detail i {
-    width: 20px;
-    margin-right: 8px;
-}
-
-.metric-circle {
-    width: 60px;
-    height: 60px;
+.health-status-indicator {
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
+}
+
+.metric-card {
+    padding: 15px;
+    border-radius: 0.5rem;
+    background-color: #f8f9fa;
+    position: relative;
+    overflow: hidden;
+    height: 100px;
     display: flex;
-    align-items: center;
+    flex-direction: column;
     justify-content: center;
-    margin: 0 auto 8px;
-    color: white;
-    font-size: 24px;
+}
+
+.metric-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: #343a40;
 }
 
 .metric-label {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.metric-health {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
 }
 </style>
 {% endmacro %}

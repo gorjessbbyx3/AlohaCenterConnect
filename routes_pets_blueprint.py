@@ -7,7 +7,7 @@ as well as tracking their vaccination records and light system treatments.
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 import os
 from sqlalchemy import func
 
@@ -125,6 +125,42 @@ def pet_detail(pet_id):
         vaccinations=vaccinations,
         appointments=appointments,
         owner=owner,
+        now=datetime.now(),
+        from_datetime=datetime,
+        timedelta=timedelta
+    )
+
+@pets_bp.route('/<int:pet_id>/health-summary')
+@login_required
+def pet_health_summary(pet_id):
+    """Display a health summary card for a specific pet"""
+    pet = Pet.query.get_or_404(pet_id)
+    
+    # Update vaccination status
+    update_vaccination_status(pet)
+    
+    # Get vaccination records
+    pet.vaccinations = PetVaccination.query.filter_by(pet_id=pet_id).order_by(PetVaccination.expiry_date.desc()).all()
+    
+    # Get past appointments
+    appointments = Appointment.query.filter_by(pet_id=pet_id).order_by(Appointment.start_time.desc()).all()
+    
+    # Get owner information
+    owner_name = "Unknown"
+    if pet.client_id:
+        client = Client.query.get(pet.client_id)
+        if client:
+            owner_name = f"{client.first_name} {client.last_name}"
+    elif pet.business_id:
+        business = Business.query.get(pet.business_id)
+        if business:
+            owner_name = business.name
+    
+    return render_template(
+        'pets/health_summary.html',
+        pet=pet,
+        owner_name=owner_name,
+        appointments=appointments[:5],  # Only show 5 most recent appointments
         now=datetime.now(),
         from_datetime=datetime,
         timedelta=timedelta

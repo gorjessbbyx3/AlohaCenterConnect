@@ -45,6 +45,9 @@
                     <a href="{{ url_for('pets.pet_edit', pet_id=pet.id) }}" class="btn btn-outline-primary">
                         <i class="fas fa-edit"></i> Edit
                     </a>
+                    <a href="{{ url_for('pets.pet_health_summary', pet_id=pet.id) }}" class="btn btn-info text-white">
+                        <i class="fas fa-heartbeat"></i> Health Summary
+                    </a>
                     <a href="{{ url_for('pets.vaccination_new', pet_id=pet.id) }}" class="btn btn-success">
                         <i class="fas fa-syringe"></i> Add Vaccination
                     </a>
