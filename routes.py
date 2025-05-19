@@ -3123,9 +3123,203 @@ def manage_staff():
     users = User.query.all()
     return render_template('staff_management.html', users=users, current_user=current_user)
 
+@app.route('/update-user/<int:user_id>', methods=['POST'])
+@login_required
+def update_staff_user(user_id):
+    try:
+        # Get the user to update
+        user = User.query.get_or_404(user_id)
+        
+        # Verify admin permissions or self-update
+        if current_user.role != 'Admin' and current_user.id != user.id:
+            flash('You do not have permission to update this user', 'error')
+            return redirect(url_for('manage_staff'))
+        
+        # Get form data
+        username = request.form.get('username')
+        email = request.form.get('email')
+        role = request.form.get('role')
+        employment_type = request.form.get('employment_type')
+        specialty = request.form.get('specialty')
+        phone = request.form.get('phone')
+        profile_image_url = request.form.get('profile_image_url')
+        password = request.form.get('password')
+        
+        # Validate required fields
+        if not username or not email:
+            flash('Username and email are required', 'error')
+            return redirect(url_for('manage_staff'))
+            
+        # Check if username or email already exists for different user
+        existing_user = User.query.filter(
+            ((User.username == username) | (User.email == email)) & 
+            (User.id != user_id)
+        ).first()
+        
+        if existing_user:
+            flash('Another user with this username or email already exists', 'error')
+            return redirect(url_for('manage_staff'))
+        
+        # Update user details
+        user.username = username
+        user.email = email
+        if role:
+            user.role = role
+        if employment_type:
+            user.employment_type = employment_type
+        if specialty:
+            user.specialty = specialty
+        if phone:
+            user.phone = phone
+        if profile_image_url:
+            user.profile_image_url = profile_image_url
+            
+        # Only update password if provided
+        if password and password.strip():
+            user.set_password(password)
+            
+        db.session.commit()
+        flash(f'User {username} updated successfully', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error updating user: {str(e)}', 'error')
+        
+    return redirect(url_for('manage_staff'))
+
+@app.route('/add-user', methods=['POST'])
+@login_required
+def add_staff_user():
+    try:
+        # Verify admin permissions
+        if current_user.role != 'Admin':
+            flash('You do not have permission to add users', 'error')
+            return redirect(url_for('manage_staff'))
+            
+        # Get form data
+        username = request.form.get('username')
+        email = request.form.get('email')
+        password = request.form.get('password')
+        role = request.form.get('role')
+        employment_type = request.form.get('employment_type', 'staff')
+        specialty = request.form.get('specialty')
+        phone = request.form.get('phone')
+        profile_image_url = request.form.get('profile_image_url')
+        
+        # Validate input
+        if not username or not email or not password:
+            flash('Username, email, and password are required', 'error')
+            return redirect(url_for('manage_staff'))
+            
+        # Check if user already exists
+        existing_user = User.query.filter((User.username == username) | (User.email == email)).first()
+        if existing_user:
+            flash('A user with this username or email already exists', 'error')
+            return redirect(url_for('manage_staff'))
+        
+        user = User(
+            username=username, 
+            email=email, 
+            role=role,
+            employment_type=employment_type,
+            specialty=specialty,
+            phone=phone,
+            profile_image_url=profile_image_url
+        )
+        user.set_password(password)
+        
+        db.session.add(user)
+        db.session.commit()
+        
+        flash(f'User {username} created successfully', 'success')
+        return redirect(url_for('manage_staff'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error creating user: {str(e)}', 'error')
+        return redirect(url_for('manage_staff'))
+        
+@app.route('/delete-user/<int:user_id>', methods=['GET'])
+@login_required
+def delete_staff_user(user_id):
+    try:
+        # Verify admin permissions
+        if current_user.role != 'Admin':
+            flash('You do not have permission to delete users', 'error')
+            return redirect(url_for('manage_staff'))
+            
+        # Don't allow deleting yourself
+        if current_user.id == user_id:
+            flash('You cannot delete your own account', 'error')
+            return redirect(url_for('manage_staff'))
+            
+        # Get the user to delete
+        user = User.query.get_or_404(user_id)
+        
+        # Delete the user
+        db.session.delete(user)
+        db.session.commit()
+        
+        flash(f'User {user.username} deleted successfully', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error deleting user: {str(e)}', 'error')
+        
+    return redirect(url_for('manage_staff'))
+
+@app.route('/update-schedule', methods=['POST'])
+@login_required
+def update_schedule():
+    try:
+        # Get schedule data from the form
+        schedule_data = request.form.get('schedule_data')
+        
+        if not schedule_data:
+            flash('No schedule data provided', 'error')
+            return redirect(url_for('manage_staff'))
+            
+        # Parse JSON data
+        import json
+        schedule = json.loads(schedule_data)
+        
+        # Update the schedules for each user
+        for item in schedule:
+            # Find the user by name
+            user_name = item.get('staff')
+            user = User.query.filter_by(username=user_name).first()
+            
+            if user:
+                # Get existing schedule or create new
+                user_schedule = user.schedule or {}
+                
+                # Add or update shift
+                day = item.get('day')
+                shift = item.get('shift').lower().split(' ')[0]  # Extract "morning", "afternoon", "evening"
+                
+                if 'days' not in user_schedule:
+                    user_schedule['days'] = {}
+                
+                if day not in user_schedule['days']:
+                    user_schedule['days'][day] = []
+                    
+                # Avoid duplicates
+                if shift not in user_schedule['days'][day]:
+                    user_schedule['days'][day].append(shift)
+                
+                # Save the updated schedule
+                user.schedule = user_schedule
+        
+        db.session.commit()
+        flash('Staff schedule updated successfully', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error updating schedule: {str(e)}', 'error')
+        
+    return redirect(url_for('manage_staff'))
+
+# This route is now handled by the add_staff_user function above
 @app.route('/staff/add', methods=['POST'])
 @login_required
-def add_user():
+def staff_add_direct():
     try:
         username = request.form.get('username')
         email = request.form.get('email')
