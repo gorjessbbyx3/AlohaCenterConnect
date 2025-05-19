@@ -25,8 +25,8 @@ import stripe_integration
 def pos_main():
     """Render the main POS view"""
     
-    # Get service categories
-    categories = ServiceCategory.query.filter_by(is_active=True).all()
+    # Get service categories (without is_active filter)
+    categories = ServiceCategory.query.all()
     
     # Get services
     services = Service.query.filter_by(is_active=True).all()
@@ -34,9 +34,9 @@ def pos_main():
     # Get packages
     packages = Package.query.filter_by(is_active=True).all()
     
-    # Get active fundraising campaigns for donations
+    # Get fundraising campaigns for donations (all campaigns)
     from models import FundraisingCampaign
-    active_campaigns = FundraisingCampaign.query.filter_by(is_active=True).all()
+    active_campaigns = FundraisingCampaign.query.all()
     
     # Load the enhanced POS template
     return render_template('pos_enhanced.html',
