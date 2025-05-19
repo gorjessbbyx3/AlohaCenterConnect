@@ -2,7 +2,7 @@
 API Routes for Aloha Light Center
 
 This module provides API endpoints for interacting with the application
-including payment processing, transactions, and other data operations.
+including payment processing, transactions, client search, and other data operations.
 """
 
 import os
@@ -27,6 +27,36 @@ stripe.api_key = os.environ.get('STRIPE_SECRET_KEY')
 
 # Create blueprint
 api = Blueprint('api', __name__, url_prefix='/api')
+
+@api.route('/clients/search', methods=['GET'])
+def search_clients():
+    """API endpoint to search for clients by name"""
+    term = request.args.get('term', '')
+    
+    if len(term) < 2:
+        return jsonify({
+            'clients': []
+        })
+    
+    # Search for clients by first or last name
+    clients = Client.query.filter(
+        db.or_(
+            Client.first_name.ilike(f'%{term}%'),
+            Client.last_name.ilike(f'%{term}%')
+        )
+    ).order_by(Client.last_name, Client.first_name).limit(10).all()
+    
+    # Format the results
+    results = [{
+        'id': client.id,
+        'first_name': client.first_name,
+        'last_name': client.last_name,
+        'email': client.email
+    } for client in clients]
+    
+    return jsonify({
+        'clients': results
+    })
 
 @api.route('/payment-intents', methods=['POST'])
 def create_payment_intent():
