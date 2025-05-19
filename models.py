@@ -36,6 +36,24 @@ class User(UserMixin, db.Model):
         else:
             import json
             self.preferences_json = json.dumps(value)
+            
+    @property
+    def schedule(self):
+        if not self.schedule_json:
+            return {}
+        try:
+            import json
+            return json.loads(self.schedule_json)
+        except:
+            return {}
+            
+    @schedule.setter
+    def schedule(self, value):
+        if value is None:
+            self.schedule_json = '{}'
+        else:
+            import json
+            self.schedule_json = json.dumps(value)
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)

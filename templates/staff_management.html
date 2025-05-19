@@ -12,6 +12,80 @@
         overflow: hidden;
     }
     
+    /* Weekly Schedule Calendar Styles */
+    .weekly-calendar {
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+    
+    .calendar-header {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .calendar-body {
+        padding: 15px;
+    }
+    
+    .calendar-row {
+        display: flex;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .calendar-cell {
+        flex: 1;
+        padding: 8px;
+        min-height: 80px;
+        border-right: 1px solid #e9ecef;
+        position: relative;
+    }
+    
+    .calendar-cell:last-child {
+        border-right: none;
+    }
+    
+    .calendar-day-header {
+        font-weight: bold;
+        text-align: center;
+        padding: 8px;
+        background-color: #f8f9fa;
+    }
+    
+    .calendar-hours {
+        width: 100px;
+        padding: 8px;
+        font-weight: bold;
+        background-color: #f8f9fa;
+    }
+    
+    .staff-shift {
+        background-color: #e7f5ff;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 0.8rem;
+        margin-bottom: 4px;
+        border-left: 3px solid #0d6efd;
+    }
+    
+    .staff-shift.volunteer {
+        background-color: #fff3cd;
+        border-left-color: #ffc107;
+    }
+    
+    .staff-shift.contractor {
+        background-color: #d1e7dd;
+        border-left-color: #198754;
+    }
+    
+    .nav-tabs .nav-link.active {
+        font-weight: bold;
+        border-bottom: 2px solid #0d6efd;
+    }
+    
     .staff-header {
         background-color: #f8f9fa;
         padding: 15px;
@@ -101,6 +175,25 @@
             <i class="fas fa-plus me-1"></i> Add New Staff
         </button>
     </div>
+    
+    <!-- Tab navigation -->
+    <ul class="nav nav-tabs mb-4" id="staffTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="staff-list-tab" data-bs-toggle="tab" data-bs-target="#staff-list" type="button" role="tab" aria-controls="staff-list" aria-selected="true">
+                <i class="fas fa-users me-1"></i> Staff List
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="weekly-schedule-tab" data-bs-toggle="tab" data-bs-target="#weekly-schedule" type="button" role="tab" aria-controls="weekly-schedule" aria-selected="false">
+                <i class="fas fa-calendar-alt me-1"></i> Weekly Schedule
+            </button>
+        </li>
+    </ul>
+    
+    <!-- Tab content -->
+    <div class="tab-content" id="staffTabsContent">
+        <!-- Staff List Tab -->
+        <div class="tab-pane fade show active" id="staff-list" role="tabpanel" aria-labelledby="staff-list-tab">
 
     {% if get_flashed_messages() %}
     <div class="row">
@@ -187,6 +280,15 @@
                                         <option value="Admin" {% if user.role == 'Admin' %}selected{% endif %}>Admin</option>
                                         <option value="Staff" {% if user.role == 'Staff' %}selected{% endif %}>Staff</option>
                                         <option value="Practitioner" {% if user.role == 'Practitioner' %}selected{% endif %}>Practitioner</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="employment_type{{ user.id }}" class="form-label">Employment Type</label>
+                                    <select class="form-select" id="employment_type{{ user.id }}" name="employment_type">
+                                        <option value="staff" {% if user.employment_type == 'staff' %}selected{% endif %}>Staff</option>
+                                        <option value="volunteer" {% if user.employment_type == 'volunteer' %}selected{% endif %}>Volunteer</option>
+                                        <option value="contractor" {% if user.employment_type == 'contractor' %}selected{% endif %}>Contractor</option>
                                     </select>
                                 </div>
                                 <div class="mb-3">
