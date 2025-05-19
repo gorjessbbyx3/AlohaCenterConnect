@@ -3390,6 +3390,16 @@ def update_user(user_id):
         user.email = email
         if role:
             user.role = role
+        
+        # Update additional fields
+        if employment_type:
+            user.employment_type = employment_type
+        if specialty:
+            user.specialty = specialty
+        if phone:
+            user.phone = phone
+        if profile_image_url:
+            user.profile_image_url = profile_image_url
             
         # Only update password if provided
         if password and password.strip():
