@@ -121,14 +121,14 @@ def pet_detail(pet_id):
             'type': 'client',
             'data': pet.client,
             'name': f"{pet.client.first_name} {pet.client.last_name}",
-            'url': url_for('client_detail', client_id=pet.client_id)
+            'url': url_for('client_profile', client_id=pet.client_id)
         }
     elif pet.business_id:
         owner = {
             'type': 'business',
             'data': pet.business,
             'name': pet.business.name,
-            'url': url_for('business_detail', business_id=pet.business_id)
+            'url': '#'
         }
     
     return render_template(
