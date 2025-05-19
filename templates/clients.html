@@ -714,42 +714,6 @@
         tooltipTriggerList.map(function (tooltipTriggerEl) {
             return new bootstrap.Tooltip(tooltipTriggerEl);
         });
-        const clientRows = document.querySelectorAll('tbody tr');
-        
-        function filterClients() {
-            const searchTerm = searchInput.value.toLowerCase();
-            const profileType = document.getElementById('profileTypeFilter').value;
-            
-            clientRows.forEach(row => {
-                const clientName = row.querySelector('td:first-child')?.textContent.toLowerCase() || '';
-                const clientEmail = row.querySelector('td:nth-child(2)')?.textContent.toLowerCase() || '';
-                const clientPhone = row.querySelector('td:nth-child(3)')?.textContent.toLowerCase() || '';
-                const rowType = row.getAttribute('data-type') || 'client';
-                
-                // Check if search term matches
-                const matchesSearch = clientName.includes(searchTerm) || 
-                                     clientEmail.includes(searchTerm) || 
-                                     clientPhone.includes(searchTerm);
-                
-                // Check if profile type matches
-                const matchesType = profileType === 'all' || profileType === rowType;
-                
-                // Show row if both conditions are met
-                if (matchesSearch && matchesType) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-        }
-        
-        if (searchInput) {
-            searchInput.addEventListener('keyup', filterClients);
-        }
-        
-        if (searchButton) {
-            searchButton.addEventListener('click', filterClients);
-        }
         
         // Add filter change event
         const profileTypeFilter = document.getElementById('profileTypeFilter');
