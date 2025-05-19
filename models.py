@@ -344,6 +344,10 @@ class Appointment(db.Model):
     reminder_status = db.Column(db.String(20))  # Status of reminder (sent, failed)
     seats_booked = db.Column(db.Integer, default=1)  # Number of seats booked in a group room
     is_group_booking = db.Column(db.Boolean, default=False)  # Whether this is a booking for a group room
+    is_setup_block = db.Column(db.Boolean, default=False)  # Whether this is a setup block for an appointment
+    is_cleanup_block = db.Column(db.Boolean, default=False)  # Whether this is a cleanup block for an appointment
+    exclude_from_invoice = db.Column(db.Boolean, default=False)  # Whether to exclude this from client invoice
+    parent_appointment_id = db.Column(db.Integer, db.ForeignKey('appointment.id'), nullable=True)  # For linking setup/cleanup blocks to main appointment
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
