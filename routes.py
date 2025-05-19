@@ -3364,6 +3364,12 @@ def update_user(user_id):
         role = request.form.get('role')
         password = request.form.get('password')
         
+        # Get additional fields
+        employment_type = request.form.get('employment_type', 'staff')
+        specialty = request.form.get('specialty')
+        phone = request.form.get('phone')
+        profile_image_url = request.form.get('profile_image_url')
+        
         # Validate required fields
         if not username or not email:
             flash('Username and email are required', 'error')

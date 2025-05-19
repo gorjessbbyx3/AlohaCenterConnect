@@ -464,17 +464,33 @@
                     <div class="calendar-row">
                         <div class="calendar-hours">Evening<br/>(5pm-9pm)</div>
                         {% for day in range(7) %}
-                        <div class="calendar-cell">
-                            {% if day in [1, 3, 4] %}  <!-- Tuesday, Thursday, Friday -->
-                                {% for i in range(1, users|length + 1) %}
-                                    {% if i % (day + 1) == 0 %}
-                                        {% set user = users[i % users|length] %}
-                                        <div class="staff-shift {% if user.employment_type == 'volunteer' %}volunteer{% elif user.employment_type == 'contractor' %}contractor{% endif %}">
-                                            {{ user.username }}
-                                            <small class="d-block">{{ 'Volunteer' if user.employment_type == 'volunteer' else 'Contractor' if user.employment_type == 'contractor' else 'Staff' }}</small>
-                                        </div>
-                                    {% endif %}
-                                {% endfor %}
+                        <div class="calendar-cell" data-day="{{ ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][day] }}" data-shift="Evening Shift">
+                            {% for user in users %}
+                                {% if user.schedule and user.schedule.days and 
+                                     ((['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][day] in user.schedule.days) and 
+                                     ('evening' in user.schedule.days[['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][day]])) %}
+                                    <div class="staff-shift {% if user.employment_type == 'volunteer' %}volunteer{% elif user.employment_type == 'contractor' %}contractor{% endif %}"
+                                         data-staff="{{ user.username }}">
+                                        {{ user.username }}
+                                        <small class="d-block">{{ 'Volunteer' if user.employment_type == 'volunteer' else 'Contractor' if user.employment_type == 'contractor' else 'Staff' }}</small>
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            <!-- Fallback display if no schedules are set -->
+                            {% if not users|selectattr('schedule.days.' + ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][day] + '.2', 'defined')|list %}
+                                {% if day in [1, 3, 4] %}  <!-- Tuesday, Thursday, Friday -->
+                                    {% for i in range(1, users|length + 1) %}
+                                        {% if i % (day + 1) == 0 %}
+                                            {% set user = users[i % users|length] %}
+                                            <div class="staff-shift {% if user.employment_type == 'volunteer' %}volunteer{% elif user.employment_type == 'contractor' %}contractor{% endif %}"
+                                                 data-staff="{{ user.username }}">
+                                                {{ user.username }}
+                                                <small class="d-block">{{ 'Volunteer' if user.employment_type == 'volunteer' else 'Contractor' if user.employment_type == 'contractor' else 'Staff' }}</small>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endif %}
                             {% endif %}
                         </div>
                         {% endfor %}
