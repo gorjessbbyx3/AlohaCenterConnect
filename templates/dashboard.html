@@ -161,7 +161,9 @@
     
     /* Sticky note */
     .sticky-note-tile {
-        background-color: #fffde7;
+        background-color: #FFFF00 !important;
+        border: 1px solid #FFD700 !important;
+        box-shadow: 2px 2px 8px rgba(0,0,0,0.1);
     }
     
     .sticky-note-container {
@@ -172,7 +174,7 @@
         width: 100%;
         border: none;
         resize: none;
-        background-color: transparent;
+        background-color: #FFFF00 !important;
         padding: 8px;
         font-family: Arial, sans-serif;
         color: #333;
@@ -578,18 +580,18 @@
         <!-- Quick Notes - Medium -->
         <div class="widget-medium widget-medium-height">
             <div class="dashboard-tile sticky-note-tile">
-                <div class="dashboard-tile-header">
+                <div class="dashboard-tile-header" style="background-color: #FFFF00 !important; border-bottom: 1px solid #FFD700 !important;">
                     <h3 class="dashboard-tile-title">Quick Notes</h3>
-                    <i class="fas fa-sticky-note dashboard-tile-icon"></i>
+                    <i class="fas fa-sticky-note dashboard-tile-icon" style="color: #FFA500;"></i>
                 </div>
                 <div class="dashboard-tile-content p-0">
                     <div class="sticky-note-container" style="height: 100%;">
-                        <textarea id="sticky-note-content" class="sticky-note-textarea" style="height: 100%;" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
+                        <textarea id="sticky-note-content" class="sticky-note-textarea" style="height: 100%; background-color: #FFFF00 !important;" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
                     </div>
                 </div>
-                <div class="dashboard-tile-footer d-flex justify-content-between">
-                    <small class="text-muted" style="font-size: 0.6rem; opacity: 0.6;">Notes are saved automatically</small>
-                    <button id="save-note-btn" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.7rem;">Save</button>
+                <div class="dashboard-tile-footer d-flex justify-content-between" style="background-color: #FFFF00 !important; border-top: 1px solid #FFD700 !important;">
+                    <small style="font-size: 0.6rem; color: #663300;">Notes are saved automatically</small>
+                    <button id="save-note-btn" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size: 0.7rem;">Save</button>
                 </div>
             </div>
         </div>
