@@ -702,18 +702,18 @@
                             <i class="fas fa-plus-circle text-success mb-1"></i>
                             <span>New Appointment</span>
                         </a>
-                        <a href="{{ url_for('pos') }}" class="action-btn">
-                            <i class="fas fa-cash-register text-primary mb-1"></i>
-                            <span>Point of Sale</span>
-                        </a>
-                        <a href="{{ url_for('reports') }}" class="action-btn">
-                            <i class="fas fa-chart-bar text-info mb-1"></i>
-                            <span>View Reports</span>
-                        </a>
-                        <a href="{{ url_for('reports', date=selected_date) }}" class="action-btn">
-                            <i class="fas fa-file-alt text-warning mb-1"></i>
-                            <span>Daily Report</span>
-                        </a>
+                        <button class="action-btn" id="add-block-btn" data-bs-toggle="modal" data-bs-target="#setup-cleanup-modal">
+                            <i class="fas fa-cube text-primary mb-1"></i>
+                            <span>Add Block</span>
+                        </button>
+                        <button class="action-btn" id="add-event-btn" data-bs-toggle="modal" data-bs-target="#add-event-modal">
+                            <i class="fas fa-calendar-plus text-info mb-1"></i>
+                            <span>Add Event</span>
+                        </button>
+                        <button class="action-btn" id="select-appointment-btn">
+                            <i class="fas fa-hand-pointer text-warning mb-1"></i>
+                            <span>Select</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -794,18 +794,6 @@
                 </div>
             <div class="calendar-controls">
                 <div class="btn-toolbar" role="toolbar">
-                    <!-- Action Buttons -->
-                    <div class="btn-group btn-group-sm me-2 mb-1">
-                        <a href="{{ url_for('new_appointment') }}" class="btn btn-success" data-bs-toggle="tooltip" title="New Appointment">
-                            <i class="fas fa-plus"></i> Add Appointment
-                        </a>
-                        <button class="btn btn-primary" id="add-block-btn" data-bs-toggle="modal" data-bs-target="#setup-cleanup-modal">
-                            <i class="fas fa-cube"></i> Add Block
-                        </button>
-                        <button class="btn btn-info" id="add-event-btn" data-bs-toggle="modal" data-bs-target="#add-event-modal">
-                            <i class="fas fa-calendar-plus"></i> Add Event
-                        </button>
-                    </div>
                     
                     <!-- Control Buttons -->
                     <div class="btn-group btn-group-sm me-2 mb-1">
