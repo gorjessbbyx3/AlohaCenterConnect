@@ -136,8 +136,8 @@
         }
     </script>
 </head>
-<body class="dark-theme">
-    <div class="dark-mode-toggle" id="darkModeToggle"></div>
+<body class="soothing-theme">
+    <div class="theme-toggle" id="themeToggle"></div>
     {% if current_user.is_authenticated %}
     <header>
         <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -293,28 +293,31 @@
                 }
             }, 2000);
             
-            // Dark Mode Toggle
-            const darkModeToggle = document.getElementById('darkModeToggle');
+            // Theme Toggle
+            const themeToggle = document.getElementById('themeToggle');
             const body = document.body;
             
             // Check for saved theme preference
             const savedTheme = localStorage.getItem('theme');
-            if (savedTheme === 'light') {
-                body.classList.remove('dark-theme');
-                darkModeToggle.classList.add('light-mode');
+            if (savedTheme === 'dark') {
+                body.classList.remove('soothing-theme');
+                body.classList.add('dark-theme');
+                themeToggle.classList.add('dark-mode');
             }
             
-            // Toggle dark/light mode
-            darkModeToggle.addEventListener('click', function() {
+            // Toggle theme (soothing/dark)
+            themeToggle.addEventListener('click', function() {
                 if (body.classList.contains('dark-theme')) {
-                    // Switch to light mode
+                    // Switch to soothing theme
                     body.classList.remove('dark-theme');
-                    darkModeToggle.classList.add('light-mode');
-                    localStorage.setItem('theme', 'light');
+                    body.classList.add('soothing-theme');
+                    themeToggle.classList.remove('dark-mode');
+                    localStorage.setItem('theme', 'soothing');
                 } else {
-                    // Switch to dark mode
+                    // Switch to dark theme
+                    body.classList.remove('soothing-theme');
                     body.classList.add('dark-theme');
-                    darkModeToggle.classList.remove('light-mode');
+                    themeToggle.classList.add('dark-mode');
                     localStorage.setItem('theme', 'dark');
                 }
             });
