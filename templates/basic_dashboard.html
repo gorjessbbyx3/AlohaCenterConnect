@@ -78,12 +78,12 @@
                 <div class="card-body">
                     <div class="d-flex flex-wrap gap-3">
                         {% for room in rooms %}
-                        <div class="p-3 rounded text-center" style="min-width: 120px; border: 1px solid {% if room.status == 'available' %}#4caf50{% elif room.status == 'occupied' %}#f44336{% elif room.status == 'maintenance' %}#ffc107{% else %}#bdbdbd{% endif %}; 
-                            background-color: {% if room.status == 'available' %}#e8f5e9{% elif room.status == 'occupied' %}#ffebee{% elif room.status == 'maintenance' %}#fff8e1{% else %}#f0f0f0{% endif %};">
+                        <div class="p-3 rounded text-center" style="min-width: 120px; border: 1px solid {% if room.is_available %}#4caf50{% else %}#f44336{% endif %}; 
+                            background-color: {% if room.is_available %}#e8f5e9{% else %}#ffebee{% endif %};">
                             <div class="fw-bold mb-1">{{ room.name }}</div>
                             <div>
-                                <span class="badge {% if room.status == 'available' %}bg-success{% elif room.status == 'occupied' %}bg-danger{% elif room.status == 'maintenance' %}bg-warning{% else %}bg-secondary{% endif %}">
-                                    {% if room.status == 'available' %}AVAILABLE{% elif room.status == 'occupied' %}OCCUPIED{% elif room.status == 'maintenance' %}MAINTENANCE{% else %}UNKNOWN{% endif %}
+                                <span class="badge {% if room.is_available %}bg-success{% else %}bg-danger{% endif %}">
+                                    {% if room.is_available %}AVAILABLE{% else %}OCCUPIED{% endif %}
                                 </span>
                             </div>
                             
@@ -149,22 +149,120 @@
         
         <!-- Quick Notes -->
         <div class="col-md-6 mb-4">
-            <div class="card h-100" style="background-color: #FFF9C4 !important; border: 1px solid #FFF176 !important; box-shadow: 2px 2px 8px rgba(0,0,0,0.1);">
-                <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #FFF9C4 !important; border-bottom: 1px solid #FFF176 !important;">
-                    <h5 class="mb-0">Quick Notes</h5>
-                    <i class="fas fa-sticky-note" style="color: #FFC107;"></i>
-                </div>
-                <div class="card-body p-0">
-                    <textarea id="sticky-note-content" class="form-control border-0" 
-                        style="height: 200px; background-color: #FFF9C4 !important; resize: none; font-family: Arial, sans-serif; font-size: 0.9rem;"
-                        placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
-                </div>
-                <div class="card-footer d-flex justify-content-between align-items-center" style="background-color: #FFF9C4 !important; border-top: 1px solid #FFF176 !important;">
-                    <small style="font-size: 0.7rem; color: #663300;">Notes are saved automatically</small>
-                    <button id="save-note-btn" class="btn btn-sm btn-outline-warning py-0 px-2">Save</button>
+            <div class="sticky-note-container">
+                <div class="sticky-note">
+                    <div class="sticky-note-header">
+                        <h5>Quick Notes</h5>
+                        <i class="fas fa-thumbtack"></i>
+                    </div>
+                    <textarea id="sticky-note-content" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
+                    <div class="sticky-note-footer">
+                        <small>Notes are saved automatically</small>
+                        <button id="save-note-btn" class="btn btn-sm btn-outline-dark">Save</button>
+                    </div>
                 </div>
             </div>
         </div>
+        
+        <style>
+            .sticky-note-container {
+                width: 100%;
+                height: 100%;
+                perspective: 1000px;
+            }
+            
+            .sticky-note {
+                background-color: #FFFFA5;
+                border-radius: 2px;
+                box-shadow: 2px 2px 10px rgba(0,0,0,0.15);
+                padding: 0;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                transform: rotate(0.5deg);
+                position: relative;
+            }
+            
+            .sticky-note:before {
+                content: "";
+                position: absolute;
+                top: 0;
+                right: 0;
+                border-width: 0 20px 20px 0;
+                border-style: solid;
+                border-color: #FFEE99 #fff;
+                box-shadow: -1px 1px 1px rgba(0,0,0,0.1);
+            }
+            
+            .sticky-note-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 15px;
+                border-bottom: 1px solid rgba(0,0,0,0.05);
+            }
+            
+            .sticky-note-header h5 {
+                margin: 0;
+                font-family: 'Comic Sans MS', cursive, sans-serif;
+                font-size: 1.1rem;
+                color: #664600;
+            }
+            
+            .sticky-note-header i {
+                color: #FFB300;
+                font-size: 1rem;
+                transform: rotate(-25deg);
+            }
+            
+            .sticky-note textarea {
+                flex-grow: 1;
+                border: none;
+                background-color: transparent;
+                resize: none;
+                padding: 15px;
+                font-family: 'Comic Sans MS', cursive, sans-serif;
+                font-size: 0.9rem;
+                color: #333;
+                line-height: 1.5;
+                background-image: linear-gradient(transparent, transparent 19px, #E5E5A9 20px);
+                background-size: 100% 20px;
+            }
+            
+            .sticky-note textarea:focus {
+                outline: none;
+            }
+            
+            .sticky-note-footer {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 8px 15px;
+                background-color: rgba(255, 238, 153, 0.5);
+                border-top: 1px dashed rgba(0,0,0,0.1);
+            }
+            
+            .sticky-note-footer small {
+                font-size: 0.7rem;
+                color: #996633;
+                font-style: italic;
+            }
+            
+            .sticky-note-footer button {
+                background-color: transparent;
+                border: 1px solid #996633;
+                color: #664600;
+                padding: 2px 8px;
+                font-size: 0.75rem;
+                border-radius: 2px;
+                transition: all 0.2s;
+            }
+            
+            .sticky-note-footer button:hover {
+                background-color: #996633;
+                color: #FFFFA5;
+            }
+        </style>
         
         <!-- Next Appointment -->
         <div class="col-md-6 mb-4">
