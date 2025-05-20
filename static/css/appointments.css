@@ -27,9 +27,15 @@
 }
 
 .mini-calendar {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.calendar-weekdays-row {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 2px;
+    margin-bottom: 5px;
 }
 
 .calendar-weekday {
@@ -39,21 +45,37 @@
     padding: 5px 0;
 }
 
+.calendar-days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
 .calendar-day {
     text-align: center;
     padding: 5px;
     border-radius: 4px;
     cursor: pointer;
     font-size: 0.9rem;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.calendar-day.empty {
+    background-color: transparent;
+    cursor: default;
 }
 
 .calendar-day:hover {
     background-color: #e9ecef;
 }
 
-.calendar-day.today {
+.calendar-day.current-day {
     background-color: #007bff;
     color: white;
+    font-weight: bold;
 }
 
 .calendar-day.selected {
