@@ -1097,8 +1097,24 @@ def new_appointment():
 @app.route('/appointments')
 @login_required
 def appointments():
-    start_date = request.args.get('start_date', datetime.now().date().isoformat())
-    end_date = request.args.get('end_date', (datetime.now() + timedelta(days=6)).date().isoformat())
+    # Get the selected date from URL parameters or default to today
+    date_param = request.args.get('date')
+    selected_date = None
+    
+    if date_param:
+        try:
+            selected_date = datetime.strptime(date_param, '%Y-%m-%d').date()
+        except ValueError:
+            selected_date = datetime.now().date()
+    else:
+        selected_date = datetime.now().date()
+    
+    # Format selected date for template use
+    selected_date_str = selected_date.strftime('%Y-%m-%d')
+    
+    # Set up start and end dates for the weekly view
+    start_date = request.args.get('start_date', selected_date.isoformat())
+    end_date = request.args.get('end_date', (selected_date + timedelta(days=6)).date().isoformat())
     
     try:
         start_date = parser.parse(start_date).date()
