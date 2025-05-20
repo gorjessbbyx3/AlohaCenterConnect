@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom-fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dark-theme.css') }}">
     <style>
         /* Help Bubble Styles */
         .help-bubble {
@@ -134,7 +135,8 @@
         }
     </script>
 </head>
-<body>
+<body class="dark-theme">
+    <div class="dark-mode-toggle" id="darkModeToggle"></div>
     {% if current_user.is_authenticated %}
     <header>
         <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -250,7 +252,7 @@
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/onboarding.js') }}"></script>
     <script>
-        // Initialize help bubbles
+        // Initialize help bubbles and dark mode
         document.addEventListener('DOMContentLoaded', function() {
             // Help bubble toggling
             const helpBubbles = document.querySelectorAll('.help-bubble');
@@ -289,6 +291,32 @@
                     }, 5000);
                 }
             }, 2000);
+            
+            // Dark Mode Toggle
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            const body = document.body;
+            
+            // Check for saved theme preference
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                body.classList.remove('dark-theme');
+                darkModeToggle.classList.add('light-mode');
+            }
+            
+            // Toggle dark/light mode
+            darkModeToggle.addEventListener('click', function() {
+                if (body.classList.contains('dark-theme')) {
+                    // Switch to light mode
+                    body.classList.remove('dark-theme');
+                    darkModeToggle.classList.add('light-mode');
+                    localStorage.setItem('theme', 'light');
+                } else {
+                    // Switch to dark mode
+                    body.classList.add('dark-theme');
+                    darkModeToggle.classList.remove('light-mode');
+                    localStorage.setItem('theme', 'dark');
+                }
+            });
         });
     </script>
     {% block additional_js %}{% endblock %}
