@@ -87,16 +87,16 @@
                                 </span>
                             </div>
                             
-                            {% if room.is_group_room %}
+                            {% if room_data.room.is_group_room %}
                             <div class="mt-2">
                                 <div class="progress" style="height: 10px;">
                                     <div class="progress-bar bg-success" role="progressbar" 
-                                         style="width: {{ ((6 - room.occupied_seats) / 6) * 100 }}%" 
-                                         aria-valuenow="{{ 6 - room.occupied_seats }}" aria-valuemin="0" aria-valuemax="6">
+                                         style="width: {{ ((room_data.room.capacity - room_data.occupied_chairs) / room_data.room.capacity) * 100 }}%" 
+                                         aria-valuenow="{{ room_data.room.capacity - room_data.occupied_chairs }}" aria-valuemin="0" aria-valuemax="{{ room_data.room.capacity }}">
                                     </div>
                                 </div>
                                 <div class="mt-1 small text-muted">
-                                    {{ 6 - room.occupied_seats }} of 6 chairs available
+                                    {{ room_data.available_chairs }} of {{ room_data.room.capacity }} chairs available
                                 </div>
                             </div>
                             {% endif %}
