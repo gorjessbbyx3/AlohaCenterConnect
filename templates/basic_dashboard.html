@@ -213,112 +213,6 @@
             </div>
         </div>
         
-        <style>
-            .sticky-note-container {
-                width: 100%;
-                height: 100%;
-                perspective: 1000px;
-            }
-            
-            .compact-sticky-note {
-                background-color: #FFFFA5;
-                border-radius: 2px;
-                box-shadow: 1px 1px 5px rgba(0,0,0,0.1);
-                padding: 0;
-                height: 100%;
-                min-height: 120px;
-                display: flex;
-                flex-direction: column;
-                transform: rotate(0.3deg);
-                position: relative;
-            }
-            
-            .compact-sticky-note:before {
-                content: "";
-                position: absolute;
-                top: 0;
-                right: 0;
-                border-width: 0 12px 12px 0;
-                border-style: solid;
-                border-color: #FFEE99 #fff;
-                box-shadow: -1px 1px 1px rgba(0,0,0,0.1);
-            }
-            
-            .sticky-note-header {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                border-bottom: 1px solid rgba(0,0,0,0.05);
-            }
-            
-            .sticky-note-header h6 {
-                font-family: 'Comic Sans MS', cursive, sans-serif;
-                color: #664600;
-            }
-            
-            .mini-pin {
-                color: #FFB300;
-                font-size: 0.7rem;
-                transform: rotate(-25deg);
-            }
-            
-            .compact-note {
-                flex-grow: 1;
-                border: none;
-                background-color: transparent;
-                resize: none;
-                padding: 6px 8px;
-                font-family: 'Comic Sans MS', cursive, sans-serif;
-                font-size: 0.8rem;
-                color: #333;
-                line-height: 1.4;
-                background-image: linear-gradient(transparent, transparent 15px, #E5E5A9 16px);
-                background-size: 100% 16px;
-                min-height: 80px;
-            }
-            
-            .compact-note:focus {
-                outline: none;
-            }
-            
-            .sticky-note-footer {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                background-color: rgba(255, 238, 153, 0.5);
-                border-top: 1px dashed rgba(0,0,0,0.1);
-            }
-            
-            .auto-save-text {
-                font-size: 0.65rem;
-                color: #996633;
-                font-style: italic;
-            }
-            
-            .mini-text {
-                font-size: 0.65rem;
-                color: #666;
-            }
-            
-            .mini-badge {
-                font-size: 0.65rem;
-                font-weight: 600;
-                padding: 1px 4px;
-                border-radius: 3px;
-                background-color: rgba(76, 175, 80, 0.1);
-            }
-            
-            .mini-link {
-                font-size: 0.7rem;
-                text-decoration: none;
-                color: #2196F3;
-            }
-            
-            .mini-link:hover {
-                text-decoration: underline;
-            }
-        </style>
-        
         <!-- Next Appointment -->
         <div class="col-md-4">
             <div class="card compact-card">
@@ -377,7 +271,7 @@
             </div>
         </div>
         
-        <!-- Fundraising Goals -->
+        <!-- Active Campaigns -->
         <div class="col-md-4">
             <div class="card compact-card">
                 <div class="card-header d-flex justify-content-between align-items-center py-2">
@@ -386,7 +280,7 @@
                 </div>
                 <div class="card-body p-2">
                     {% if active_campaigns %}
-                        {% for campaign in active_campaigns %}
+                        {% for campaign in active_campaigns[:3] %}
                         <div class="mb-2">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div class="fw-medium small">{{ campaign.name }}</div>
@@ -530,6 +424,157 @@
     }
     .mini-activity-item:last-child {
         border-bottom: none;
+    }
+    .sticky-note-container {
+        width: 100%;
+        height: 100%;
+        perspective: 1000px;
+    }
+    
+    .compact-sticky-note {
+        background-color: #FFFFA5;
+        border-radius: 2px;
+        box-shadow: 1px 1px 5px rgba(0,0,0,0.1);
+        padding: 0;
+        height: 100%;
+        min-height: 120px;
+        display: flex;
+        flex-direction: column;
+        transform: rotate(0.3deg);
+        position: relative;
+    }
+    
+    .compact-sticky-note:before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        border-width: 0 12px 12px 0;
+        border-style: solid;
+        border-color: #FFEE99 #fff;
+        box-shadow: -1px 1px 1px rgba(0,0,0,0.1);
+    }
+    
+    .sticky-note-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .sticky-note-header h6 {
+        font-family: 'Comic Sans MS', cursive, sans-serif;
+        color: #664600;
+    }
+    
+    .mini-pin {
+        color: #FFB300;
+        font-size: 0.7rem;
+        transform: rotate(-25deg);
+    }
+    
+    .compact-note {
+        flex-grow: 1;
+        border: none;
+        background-color: transparent;
+        resize: none;
+        padding: 6px 8px;
+        font-family: 'Comic Sans MS', cursive, sans-serif;
+        font-size: 0.8rem;
+        color: #333;
+        line-height: 1.4;
+        background-image: linear-gradient(transparent, transparent 15px, #E5E5A9 16px);
+        background-size: 100% 16px;
+        min-height: 80px;
+    }
+    
+    .compact-note:focus {
+        outline: none;
+    }
+    
+    .sticky-note-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: rgba(255, 238, 153, 0.5);
+        border-top: 1px dashed rgba(0,0,0,0.1);
+    }
+    
+    .auto-save-text {
+        font-size: 0.65rem;
+        color: #996633;
+        font-style: italic;
+    }
+    
+    .mini-text {
+        font-size: 0.65rem;
+        color: #666;
+    }
+    
+    .micro-text {
+        font-size: 0.7rem;
+    }
+    
+    .nano-text {
+        font-size: 0.6rem;
+        line-height: 1.1;
+    }
+    
+    .mini-badge {
+        font-size: 0.65rem;
+        font-weight: 600;
+        padding: 1px 4px;
+        border-radius: 3px;
+        background-color: rgba(76, 175, 80, 0.1);
+    }
+    
+    .mini-link {
+        font-size: 0.7rem;
+        text-decoration: none;
+        color: #2196F3;
+    }
+    
+    .mini-link:hover {
+        text-decoration: underline;
+    }
+    
+    .mini-icon {
+        font-size: 0.7rem;
+    }
+    
+    .revenue-mini-card {
+        background-color: rgba(0,0,0,0.02);
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .revenue-value {
+        font-size: 0.85rem;
+    }
+    
+    .nano-badge {
+        font-size: 0.55rem;
+        padding: 1px 3px;
+        border-radius: 2px;
+    }
+    
+    .mini-pie {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: conic-gradient(
+            var(--bs-primary) calc(var(--percentage, 0) * 1%),
+            rgba(0,0,0,0.05) 0
+        );
+        display: inline-block;
+    }
+    
+    .mini-pie::before {
+        content: attr(data-percentage) "%";
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
     }
 </style>
 
