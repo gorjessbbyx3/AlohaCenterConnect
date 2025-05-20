@@ -3032,8 +3032,40 @@ def settings():
     if request.method == 'POST':
         action = request.form.get('action')
         
+        # Handle general business settings
+        if action == 'general':
+            try:
+                # Get current user preferences or create new
+                if not current_user.preferences_json:
+                    preferences = {}
+                else:
+                    preferences = json.loads(current_user.preferences_json)
+                
+                # If no general settings exist, initialize the section
+                if 'general_settings' not in preferences:
+                    preferences['general_settings'] = {}
+                
+                # Update general settings from form
+                preferences['general_settings'].update({
+                    'center_name': request.form.get('center_name', 'Aloha Light Center'),
+                    'address': request.form.get('address', ''),
+                    'phone': request.form.get('phone', ''),
+                    'email': request.form.get('email', '')
+                })
+                
+                # Save updated preferences back to user
+                current_user.preferences_json = json.dumps(preferences)
+                db.session.commit()
+                
+                flash('General settings updated successfully', 'success')
+                return redirect(url_for('settings') + '#general')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error updating general settings: {str(e)}', 'error')
+                return redirect(url_for('settings') + '#general')
+                
         # Handle invoice template settings
-        if action == 'invoice_template':
+        elif action == 'invoice_template':
             try:
                 # Get current user preferences or create new
                 if not current_user.preferences_json:
@@ -3068,12 +3100,17 @@ def settings():
                 flash(f'Error updating invoice settings: {str(e)}', 'error')
                 return redirect(url_for('settings') + '#invoice-editor')
     
-    # Get current invoice settings for template
+    # Get current settings for template
     invoice_settings = {}
+    general_settings = {}
+    appointment_view_settings = {}
+    
     if current_user.preferences_json:
         try:
             preferences = json.loads(current_user.preferences_json)
             invoice_settings = preferences.get('invoice_settings', {})
+            general_settings = preferences.get('general_settings', {})
+            appointment_view_settings = preferences.get('appointment_view_settings', {})
         except:
             # If there's an error parsing JSON, use empty settings
             pass
@@ -3082,7 +3119,9 @@ def settings():
                           rooms=rooms, 
                           users=users, 
                           appointment_view_types=appointment_view_types,
-                          invoice_settings=invoice_settings)
+                          invoice_settings=invoice_settings,
+                          general_settings=general_settings,
+                          appointment_view_settings=appointment_view_settings)
                           
 @app.route('/rooms/manage', methods=['GET', 'POST'])
 @login_required

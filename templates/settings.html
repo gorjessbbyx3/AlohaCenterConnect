@@ -31,19 +31,19 @@
                                 <input type="hidden" name="action" value="general">
                                 <div class="mb-3">
                                     <label for="center_name" class="form-label">Center Name</label>
-                                    <input type="text" class="form-control" id="center_name" name="center_name" value="Aloha Light Center">
+                                    <input type="text" class="form-control" id="center_name" name="center_name" value="{{ general_settings.get('center_name', 'Aloha Light Center') }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="address" class="form-label">Address</label>
-                                    <textarea class="form-control" id="address" name="address" rows="3">123 Harmony Way, Wellness Valley, HI 96701</textarea>
+                                    <textarea class="form-control" id="address" name="address" rows="3">{{ general_settings.get('address', '123 Harmony Way, Wellness Valley, HI 96701') }}</textarea>
                                 </div>
                                 <div class="mb-3">
                                     <label for="phone" class="form-label">Phone Number</label>
-                                    <input type="text" class="form-control" id="phone" name="phone" value="(808) 555-1234">
+                                    <input type="text" class="form-control" id="phone" name="phone" value="{{ general_settings.get('phone', '(808) 555-1234') }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="email" class="form-label">Contact Email</label>
-                                    <input type="email" class="form-control" id="email" name="email" value="info@alohalightcenter.org">
+                                    <input type="email" class="form-control" id="email" name="email" value="{{ general_settings.get('email', 'info@alohalightcenter.org') }}">
                                 </div>
                                 <button type="submit" class="btn btn-primary">Save General Settings</button>
                             </form>
