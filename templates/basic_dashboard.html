@@ -69,104 +69,145 @@
                     </div>
                 </div>
                 <style>
+                    .compact-card {
+                        margin-bottom: 10px;
+                    }
+                    .compact-card .card-header {
+                        padding: 8px 12px;
+                    }
+                    .compact-card .card-body {
+                        padding: 8px 12px;
+                    }
+                    .compact-card .card-footer {
+                        padding: 4px 12px;
+                    }
+                    .btn-xs {
+                        padding: 1px 5px;
+                        font-size: 0.7rem;
+                    }
                     .room-status-card {
-                        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+                        box-shadow: 0 1px 2px rgba(0,0,0,0.1);
                         transition: all 0.2s ease;
                     }
                     .room-status-card:hover {
-                        box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+                        box-shadow: 0 2px 4px rgba(0,0,0,0.15);
                         transform: translateY(-1px);
                     }
                     .status-indicator {
-                        width: 8px;
-                        height: 8px;
+                        width: 6px;
+                        height: 6px;
                         border-radius: 50%;
                         display: inline-block;
                     }
                     .status-indicator.available {
                         background-color: #4caf50;
-                        box-shadow: 0 0 4px #4caf50;
+                        box-shadow: 0 0 3px #4caf50;
                     }
                     .status-indicator.occupied {
                         background-color: #f44336;
-                        box-shadow: 0 0 4px #f44336;
+                        box-shadow: 0 0 3px #f44336;
                     }
                     .room-name {
-                        font-size: 0.85rem;
-                        max-width: 85px;
+                        font-size: 0.75rem;
+                        max-width: 80px;
                         overflow: hidden;
                         text-overflow: ellipsis;
                         white-space: nowrap;
                     }
-                    .chairs-count {
-                        font-size: 0.7rem;
-                        color: #666;
-                        min-width: 24px;
+                    .micro-chairs-info {
                         text-align: right;
+                        margin-top: 2px;
                     }
-                    .chairs-info {
-                        margin-top: 4px !important;
+                    .micro-chairs-count {
+                        font-size: 0.65rem;
+                        color: #666;
                     }
-                    .progress {
-                        background-color: rgba(0,0,0,0.08);
-                        border-radius: 3px;
+                    .welcome-text {
+                        font-size: 1.1rem;
+                        font-weight: 500;
+                        margin-bottom: 0;
+                    }
+                    .quick-action-btn {
+                        display: flex;
+                        align-items: center;
+                        padding: 4px 8px;
+                        background-color: white;
+                        border-radius: 4px;
+                        box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+                        text-decoration: none;
+                        color: #333;
+                        font-size: 0.7rem;
+                        transition: all 0.2s ease;
+                        border: 1px solid #e5e5e5;
+                        margin-left: 5px;
+                    }
+                    .quick-action-btn:hover {
+                        box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+                        transform: translateY(-1px);
+                        color: #333;
+                    }
+                    .quick-action-btn i {
+                        font-size: 0.8rem;
+                        margin-right: 4px;
                     }
                 </style>
             </div>
         </div>
         
-        <!-- Grants Overview -->
-        <div class="col-md-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Grants Overview</h5>
-                    <i class="fas fa-hand-holding-usd"></i>
+        <!-- Main Dashboard Widgets -->
+        <div class="col-md-4">
+            <div class="card compact-card">
+                <div class="card-header d-flex justify-content-between align-items-center py-2">
+                    <h6 class="mb-0">Grants Overview</h6>
+                    <i class="fas fa-hand-holding-usd small"></i>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-2">
                     {% if active_grants %}
                         {% for grant in active_grants[:3] %}
-                        <div class="mb-3">
-                            <div class="fw-bold mb-1 small">{{ grant.name }}</div>
-                            <div class="progress mb-2" style="height: 6px;">
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="fw-medium small">{{ grant.name }}</div>
+                                {% if grant.amount and grant.target_amount and grant.target_amount > 0 %}
+                                    <span class="text-success mini-badge">{{ ((grant.amount / grant.target_amount) * 100)|int }}%</span>
+                                {% else %}
+                                    <span class="text-success mini-badge">0%</span>
+                                {% endif %}
+                            </div>
+                            <div class="progress my-1" style="height: 4px;">
                                 {% if grant.amount and grant.target_amount and grant.target_amount > 0 %}
                                     <div class="progress-bar bg-success" style="width: {{ (grant.amount / grant.target_amount) * 100 }}%"></div>
                                 {% else %}
                                     <div class="progress-bar bg-success" style="width: 0%"></div>
                                 {% endif %}
                             </div>
-                            <div class="d-flex justify-content-between small text-muted">
+                            <div class="d-flex justify-content-between micro-text">
                                 <span>${{ grant.amount|default(0)|int }}</span>
-                                {% if grant.amount and grant.target_amount and grant.target_amount > 0 %}
-                                    <span class="text-success fw-bold">{{ ((grant.amount / grant.target_amount) * 100)|int }}%</span>
-                                {% else %}
-                                    <span class="text-success fw-bold">0%</span>
-                                {% endif %}
                                 <span>${{ grant.target_amount|default(0)|int }}</span>
                             </div>
                         </div>
                         {% endfor %}
                     {% else %}
-                        <p class="text-muted text-center">No active grants</p>
+                        <p class="text-muted text-center mini-text">No active grants</p>
                     {% endif %}
-                </div>
-                <div class="card-footer bg-light">
-                    <a href="/grants" class="text-decoration-none text-primary small">View All Grants &rarr;</a>
+                    <div class="text-end">
+                        <a href="/grants" class="mini-link">View All Grants →</a>
+                    </div>
                 </div>
             </div>
         </div>
         
         <!-- Quick Notes -->
-        <div class="col-md-6 mb-4">
+        <div class="col-md-4">
             <div class="sticky-note-container">
-                <div class="sticky-note">
-                    <div class="sticky-note-header">
-                        <h5>Quick Notes</h5>
-                        <i class="fas fa-thumbtack"></i>
+                <div class="compact-sticky-note">
+                    <div class="sticky-note-header py-1 px-2">
+                        <h6 class="mb-0">Quick Notes</h6>
+                        <i class="fas fa-thumbtack mini-pin"></i>
                     </div>
-                    <textarea id="sticky-note-content" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
-                    <div class="sticky-note-footer">
-                        <small>Notes are saved automatically</small>
-                        <button id="save-note-btn" class="btn btn-sm btn-outline-dark">Save</button>
+                    <textarea id="sticky-note-content" placeholder="Type your notes here..." class="compact-note">{{ sticky_note_content }}</textarea>
+                    <div class="sticky-note-footer py-1 px-2">
+                        <small class="auto-save-text">Auto-saved</small>
+                        <button id="save-note-btn" class="btn btn-xs btn-outline-dark">Save</button>
                     </div>
                 </div>
             </div>
@@ -179,24 +220,25 @@
                 perspective: 1000px;
             }
             
-            .sticky-note {
+            .compact-sticky-note {
                 background-color: #FFFFA5;
                 border-radius: 2px;
-                box-shadow: 2px 2px 10px rgba(0,0,0,0.15);
+                box-shadow: 1px 1px 5px rgba(0,0,0,0.1);
                 padding: 0;
                 height: 100%;
+                min-height: 120px;
                 display: flex;
                 flex-direction: column;
-                transform: rotate(0.5deg);
+                transform: rotate(0.3deg);
                 position: relative;
             }
             
-            .sticky-note:before {
+            .compact-sticky-note:before {
                 content: "";
                 position: absolute;
                 top: 0;
                 right: 0;
-                border-width: 0 20px 20px 0;
+                border-width: 0 12px 12px 0;
                 border-style: solid;
                 border-color: #FFEE99 #fff;
                 box-shadow: -1px 1px 1px rgba(0,0,0,0.1);
@@ -206,38 +248,36 @@
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
-                padding: 10px 15px;
                 border-bottom: 1px solid rgba(0,0,0,0.05);
             }
             
-            .sticky-note-header h5 {
-                margin: 0;
+            .sticky-note-header h6 {
                 font-family: 'Comic Sans MS', cursive, sans-serif;
-                font-size: 1.1rem;
                 color: #664600;
             }
             
-            .sticky-note-header i {
+            .mini-pin {
                 color: #FFB300;
-                font-size: 1rem;
+                font-size: 0.7rem;
                 transform: rotate(-25deg);
             }
             
-            .sticky-note textarea {
+            .compact-note {
                 flex-grow: 1;
                 border: none;
                 background-color: transparent;
                 resize: none;
-                padding: 15px;
+                padding: 6px 8px;
                 font-family: 'Comic Sans MS', cursive, sans-serif;
-                font-size: 0.9rem;
+                font-size: 0.8rem;
                 color: #333;
-                line-height: 1.5;
-                background-image: linear-gradient(transparent, transparent 19px, #E5E5A9 20px);
-                background-size: 100% 20px;
+                line-height: 1.4;
+                background-image: linear-gradient(transparent, transparent 15px, #E5E5A9 16px);
+                background-size: 100% 16px;
+                min-height: 80px;
             }
             
-            .sticky-note textarea:focus {
+            .compact-note:focus {
                 outline: none;
             }
             
@@ -245,59 +285,66 @@
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
-                padding: 8px 15px;
                 background-color: rgba(255, 238, 153, 0.5);
                 border-top: 1px dashed rgba(0,0,0,0.1);
             }
             
-            .sticky-note-footer small {
-                font-size: 0.7rem;
+            .auto-save-text {
+                font-size: 0.65rem;
                 color: #996633;
                 font-style: italic;
             }
             
-            .sticky-note-footer button {
-                background-color: transparent;
-                border: 1px solid #996633;
-                color: #664600;
-                padding: 2px 8px;
-                font-size: 0.75rem;
-                border-radius: 2px;
-                transition: all 0.2s;
+            .mini-text {
+                font-size: 0.65rem;
+                color: #666;
             }
             
-            .sticky-note-footer button:hover {
-                background-color: #996633;
-                color: #FFFFA5;
+            .mini-badge {
+                font-size: 0.65rem;
+                font-weight: 600;
+                padding: 1px 4px;
+                border-radius: 3px;
+                background-color: rgba(76, 175, 80, 0.1);
+            }
+            
+            .mini-link {
+                font-size: 0.7rem;
+                text-decoration: none;
+                color: #2196F3;
+            }
+            
+            .mini-link:hover {
+                text-decoration: underline;
             }
         </style>
         
         <!-- Next Appointment -->
-        <div class="col-md-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Next Appointment</h5>
-                    <i class="fas fa-calendar-alt"></i>
+        <div class="col-md-4">
+            <div class="card compact-card">
+                <div class="card-header d-flex justify-content-between align-items-center py-2">
+                    <h6 class="mb-0">Next Appointment</h6>
+                    <i class="fas fa-calendar-alt small"></i>
                 </div>
-                <div class="card-body text-center">
+                <div class="card-body p-2">
                     {% if upcoming_appointments and upcoming_appointments|length > 0 %}
                         {% set next = upcoming_appointments[0] %}
-                        <div class="p-3">
-                            <div class="fs-4 fw-bold text-primary mb-3">
+                        <div class="text-center">
+                            <div class="fw-bold text-primary fs-5 mb-1">
                                 {% if next.start_time %}
                                     {{ next.start_time.strftime('%I:%M %p') }}
                                 {% else %}
                                     Time not available
                                 {% endif %}
                             </div>
-                            <div class="fs-5 mb-2">
+                            <div class="fw-medium mb-1">
                                 {% if next.client %}
                                     {{ next.client.first_name }} {{ next.client.last_name }}
                                 {% else %}
                                     Client not available
                                 {% endif %}
                             </div>
-                            <div class="text-muted mb-3">
+                            <div class="micro-text text-muted mb-2">
                                 {% if next.appointment_services %}
                                     {% for service in next.appointment_services %}
                                         {% if service.service %}
@@ -308,69 +355,183 @@
                                     Service not available
                                 {% endif %}
                             </div>
-                            <div class="mt-3">
-                                <a href="/appointments" class="btn btn-primary">
+                            <div>
+                                <a href="/appointments" class="btn btn-xs btn-primary">
                                     View Details
                                 </a>
                             </div>
                         </div>
                     {% else %}
-                        <div class="d-flex flex-column justify-content-center align-items-center py-4">
-                            <i class="fas fa-calendar-check text-muted mb-3 fs-1"></i>
-                            <p class="fs-5">No upcoming appointments</p>
-                            <a href="/appointments/new" class="btn btn-outline-primary mt-2">
-                                <i class="fas fa-plus me-1"></i> Schedule New
+                        <div class="text-center py-2">
+                            <i class="fas fa-calendar-check text-muted fs-4 mb-1"></i>
+                            <p class="small mb-1">No upcoming appointments</p>
+                            <a href="/appointments/new" class="btn btn-xs btn-outline-primary">
+                                <i class="fas fa-plus"></i> Schedule
                             </a>
                         </div>
                     {% endif %}
-                </div>
-                <div class="card-footer bg-light">
-                    <a href="/appointments" class="text-decoration-none text-primary small">View All Appointments &rarr;</a>
+                    <div class="text-end mt-2">
+                        <a href="/appointments" class="mini-link">View All Appointments →</a>
+                    </div>
                 </div>
             </div>
         </div>
         
         <!-- Fundraising Goals -->
-        <div class="col-md-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Active Campaigns</h5>
-                    <i class="fas fa-donate"></i>
+        <div class="col-md-4">
+            <div class="card compact-card">
+                <div class="card-header d-flex justify-content-between align-items-center py-2">
+                    <h6 class="mb-0">Active Campaigns</h6>
+                    <i class="fas fa-donate small"></i>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-2">
                     {% if active_campaigns %}
                         {% for campaign in active_campaigns %}
-                        <div class="mb-3">
-                            <div class="fw-bold mb-1 small">{{ campaign.name }}</div>
-                            <div class="progress mb-2" style="height: 6px;">
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="fw-medium small">{{ campaign.name }}</div>
+                                {% if campaign.current_amount and campaign.target_amount and campaign.target_amount > 0 %}
+                                    <span class="text-success mini-badge">{{ ((campaign.current_amount / campaign.target_amount) * 100)|int }}%</span>
+                                {% else %}
+                                    <span class="text-success mini-badge">0%</span>
+                                {% endif %}
+                            </div>
+                            <div class="progress my-1" style="height: 4px;">
                                 {% if campaign.current_amount and campaign.target_amount and campaign.target_amount > 0 %}
                                     <div class="progress-bar bg-success" style="width: {{ (campaign.current_amount / campaign.target_amount) * 100 }}%"></div>
                                 {% else %}
                                     <div class="progress-bar bg-success" style="width: 0%"></div>
                                 {% endif %}
                             </div>
-                            <div class="d-flex justify-content-between small text-muted">
+                            <div class="d-flex justify-content-between micro-text">
                                 <span>${{ campaign.current_amount|default(0)|int }}</span>
-                                {% if campaign.current_amount and campaign.target_amount and campaign.target_amount > 0 %}
-                                    <span class="text-success fw-bold">{{ ((campaign.current_amount / campaign.target_amount) * 100)|int }}%</span>
-                                {% else %}
-                                    <span class="text-success fw-bold">0%</span>
-                                {% endif %}
                                 <span>${{ campaign.target_amount|default(0)|int }}</span>
                             </div>
                         </div>
                         {% endfor %}
                     {% else %}
-                        <p class="text-muted text-center">No active fundraising campaigns</p>
+                        <p class="text-muted text-center mini-text">No active campaigns</p>
                     {% endif %}
+                    <div class="text-end">
+                        <a href="/fundraising" class="mini-link">View All Campaigns →</a>
+                    </div>
                 </div>
-                <div class="card-footer bg-light">
-                    <a href="/fundraising" class="text-decoration-none text-primary small">View All Campaigns &rarr;</a>
+            </div>
+        </div>
+        
+        <!-- Recent Activity widget -->
+        <div class="col-md-4">
+            <div class="card compact-card">
+                <div class="card-header d-flex justify-content-between align-items-center py-2">
+                    <h6 class="mb-0">Recent Activity</h6>
+                    <i class="fas fa-history small"></i>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for i in range(4) %}
+                        <div class="mini-activity-item px-2 py-1">
+                            <div class="d-flex align-items-center">
+                                <div class="mini-icon-wrapper me-2">
+                                    <i class="fas fa-check-circle text-success mini-icon"></i>
+                                </div>
+                                <div class="activity-content">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-medium micro-text">Activity item</span>
+                                        <span class="nano-text text-muted">{% if i == 0 %}Just now{% elif i == 1 %}10m ago{% elif i == 2 %}1h ago{% else %}3h ago{% endif %}</span>
+                                    </div>
+                                    <div class="nano-text text-muted">Brief activity description</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="text-end p-1">
+                        <a href="/activity" class="mini-link">View All Activity →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Theme toggle -->
+        <div class="col-12 text-end mb-2">
+            <div class="theme-toggle-container">
+                <span class="nano-text me-1">Theme:</span>
+                <div class="theme-switcher">
+                    <input type="checkbox" id="theme-toggle" class="theme-toggle-checkbox">
+                    <label for="theme-toggle" class="theme-toggle-label">
+                        <i class="fas fa-sun"></i>
+                        <i class="fas fa-moon"></i>
+                        <span class="toggle-ball"></span>
+                    </label>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    .theme-toggle-container {
+        display: inline-flex;
+        align-items: center;
+    }
+    .theme-switcher {
+        position: relative;
+        display: inline-block;
+    }
+    .theme-toggle-checkbox {
+        opacity: 0;
+        position: absolute;
+    }
+    .theme-toggle-label {
+        background-color: #f0f0f0;
+        border-radius: 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 5px;
+        position: relative;
+        height: 18px;
+        width: 40px;
+        transform: scale(0.8);
+    }
+    .theme-toggle-label .fa-sun {
+        color: #f39c12;
+        font-size: 10px;
+    }
+    .theme-toggle-label .fa-moon {
+        color: #3498db;
+        font-size: 10px;
+    }
+    .theme-toggle-label .toggle-ball {
+        background-color: #fff;
+        border-radius: 50%;
+        position: absolute;
+        top: 1px;
+        left: 1px;
+        height: 16px;
+        width: 16px;
+        transform: translateX(0px);
+        transition: transform 0.2s linear;
+    }
+    .theme-toggle-checkbox:checked + .theme-toggle-label .toggle-ball {
+        transform: translateX(22px);
+    }
+    .mini-icon-wrapper {
+        width: 16px;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .mini-activity-item {
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+        padding: 5px 8px;
+    }
+    .mini-activity-item:last-child {
+        border-bottom: none;
+    }
+</style>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
