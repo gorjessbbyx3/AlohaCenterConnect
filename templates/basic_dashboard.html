@@ -78,20 +78,26 @@
                 <div class="card-body">
                     <div class="d-flex flex-wrap gap-3">
                         {% for room in rooms %}
-                        <div class="p-3 rounded text-center" style="min-width: 120px; 
+                        <div class="p-3 rounded text-center" style="min-width: 120px; border: 1px solid {% if room.status == 'available' %}#4caf50{% elif room.status == 'occupied' %}#f44336{% elif room.status == 'maintenance' %}#ffc107{% else %}#bdbdbd{% endif %}; 
                             background-color: {% if room.status == 'available' %}#e8f5e9{% elif room.status == 'occupied' %}#ffebee{% elif room.status == 'maintenance' %}#fff8e1{% else %}#f0f0f0{% endif %};">
                             <div class="fw-bold mb-1">{{ room.name }}</div>
-                            <div class="d-inline-block rounded-circle" style="width: 12px; height: 12px; 
-                                background-color: {% if room.status == 'available' %}#4caf50{% elif room.status == 'occupied' %}#f44336{% elif room.status == 'maintenance' %}#ffc107{% else %}#bdbdbd{% endif %};">
+                            <div>
+                                <span class="badge {% if room.status == 'available' %}bg-success{% elif room.status == 'occupied' %}bg-danger{% elif room.status == 'maintenance' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                    {% if room.status == 'available' %}AVAILABLE{% elif room.status == 'occupied' %}OCCUPIED{% elif room.status == 'maintenance' %}MAINTENANCE{% else %}UNKNOWN{% endif %}
+                                </span>
                             </div>
                             
                             {% if room.is_group_room %}
-                            <div class="mt-2 d-flex justify-content-center gap-1">
-                                {% for i in range(6) %}
-                                    <div class="rounded-circle" style="width: 8px; height: 8px; 
-                                        background-color: {% if i < room.occupied_seats %}#f44336{% else %}#4caf50{% endif %};">
+                            <div class="mt-2">
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-success" role="progressbar" 
+                                         style="width: {{ ((6 - room.occupied_seats) / 6) * 100 }}%" 
+                                         aria-valuenow="{{ 6 - room.occupied_seats }}" aria-valuemin="0" aria-valuemax="6">
                                     </div>
-                                {% endfor %}
+                                </div>
+                                <div class="mt-1 small text-muted">
+                                    {{ 6 - room.occupied_seats }} of 6 chairs available
+                                </div>
                             </div>
                             {% endif %}
                         </div>
