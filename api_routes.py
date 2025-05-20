@@ -5,6 +5,300 @@ This module provides API endpoints for interacting with the application
 including payment processing, transactions, client search, and other data operations.
 """
 
+from datetime import datetime, timedelta
+from flask import Blueprint, jsonify, request, session, url_for
+from app import app, db
+from models import Appointment, Room, Client, Service, AppointmentService, Transaction
+
+api_blueprint = Blueprint('api', __name__)
+
+@api_blueprint.route('/appointments/move', methods=['POST'])
+def move_appointment():
+    """Move an appointment to a new time slot and/or room"""
+    data = request.json
+    
+    appointment_id = data.get('appointment_id')
+    room_id = data.get('room_id')
+    start_time_str = data.get('start_time')
+    
+    if not appointment_id or not room_id or not start_time_str:
+        return jsonify({'success': False, 'message': 'Missing required parameters'}), 400
+    
+    # Parse the new start time
+    try:
+        # Format is expected to be HH:MM for time slot
+        hour, minute = map(int, start_time_str.split(':'))
+        
+        # Get the appointment to update
+        appointment = Appointment.query.get(appointment_id)
+        if not appointment:
+            return jsonify({'success': False, 'message': 'Appointment not found'}), 404
+            
+        # Get the current date from the appointment
+        current_date = appointment.start_time.date()
+        
+        # Construct the new start time
+        new_start_time = datetime.combine(current_date, datetime.min.time())
+        new_start_time = new_start_time.replace(hour=hour, minute=minute)
+        
+        # Calculate the new end time based on the appointment duration
+        duration = (appointment.end_time - appointment.start_time).total_seconds() // 60
+        new_end_time = new_start_time + timedelta(minutes=duration)
+        
+        # Check if the new time slot is available
+        room = Room.query.get(room_id)
+        if not room:
+            return jsonify({'success': False, 'message': 'Room not found'}), 404
+            
+        # Check for conflicts with other appointments
+        conflicts = Appointment.query.filter(
+            Appointment.id != appointment_id,
+            Appointment.room_id == room_id,
+            Appointment.start_time < new_end_time,
+            Appointment.end_time > new_start_time
+        ).all()
+        
+        if conflicts:
+            return jsonify({'success': False, 'message': 'Time slot is already booked'}), 400
+        
+        # Update the appointment
+        appointment.room_id = room_id
+        appointment.start_time = new_start_time
+        appointment.end_time = new_end_time
+        
+        # If appointment has setup/cleanup blocks, move those too
+        setup_blocks = Appointment.query.filter_by(parent_appointment_id=appointment_id, is_setup_block=True).all()
+        cleanup_blocks = Appointment.query.filter_by(parent_appointment_id=appointment_id, is_cleanup_block=True).all()
+        
+        for block in setup_blocks:
+            block_duration = (block.end_time - block.start_time).total_seconds() // 60
+            block.end_time = new_start_time
+            block.start_time = block.end_time - timedelta(minutes=block_duration)
+            block.room_id = room_id
+            
+        for block in cleanup_blocks:
+            block_duration = (block.end_time - block.start_time).total_seconds() // 60
+            block.start_time = new_end_time
+            block.end_time = block.start_time + timedelta(minutes=block_duration)
+            block.room_id = room_id
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Appointment moved successfully',
+            'appointment': {
+                'id': appointment.id,
+                'start_time': appointment.start_time.strftime('%Y-%m-%d %H:%M'),
+                'end_time': appointment.end_time.strftime('%Y-%m-%d %H:%M'),
+                'room_id': appointment.room_id
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)}), 500
+        
+@api_blueprint.route('/appointments/modify-length', methods=['POST'])
+def modify_appointment_length():
+    """Modify the length/duration of an appointment"""
+    data = request.json
+    
+    appointment_id = data.get('appointment_id')
+    new_duration = data.get('duration')  # in minutes
+    
+    if not appointment_id or not new_duration:
+        return jsonify({'success': False, 'message': 'Missing required parameters'}), 400
+    
+    try:
+        new_duration = int(new_duration)
+        if new_duration <= 0:
+            return jsonify({'success': False, 'message': 'Invalid duration'}), 400
+            
+        # Get the appointment to update
+        appointment = Appointment.query.get(appointment_id)
+        if not appointment:
+            return jsonify({'success': False, 'message': 'Appointment not found'}), 404
+            
+        # Calculate the new end time based on the start time and new duration
+        new_end_time = appointment.start_time + timedelta(minutes=new_duration)
+        
+        # Check for conflicts with other appointments
+        conflicts = Appointment.query.filter(
+            Appointment.id != appointment_id,
+            Appointment.room_id == appointment.room_id,
+            Appointment.start_time < new_end_time,
+            Appointment.end_time > appointment.start_time
+        ).all()
+        
+        if conflicts:
+            return jsonify({'success': False, 'message': 'New duration conflicts with other appointments'}), 400
+        
+        # Update the appointment
+        appointment.end_time = new_end_time
+        
+        # If appointment has cleanup blocks, move those too
+        cleanup_blocks = Appointment.query.filter_by(parent_appointment_id=appointment_id, is_cleanup_block=True).all()
+        
+        for block in cleanup_blocks:
+            block_duration = (block.end_time - block.start_time).total_seconds() // 60
+            block.start_time = new_end_time
+            block.end_time = block.start_time + timedelta(minutes=block_duration)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Appointment duration modified successfully',
+            'appointment': {
+                'id': appointment.id,
+                'start_time': appointment.start_time.strftime('%Y-%m-%d %H:%M'),
+                'end_time': appointment.end_time.strftime('%Y-%m-%d %H:%M'),
+                'duration': new_duration
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)}), 500
+        
+@api_blueprint.route('/appointments/check-in', methods=['POST'])
+def check_in_appointment():
+    """Check in a client for an appointment"""
+    data = request.json
+    
+    appointment_id = data.get('appointment_id')
+    
+    if not appointment_id:
+        return jsonify({'success': False, 'message': 'Missing appointment ID'}), 400
+    
+    try:
+        # Get the appointment to update
+        appointment = Appointment.query.get(appointment_id)
+        if not appointment:
+            return jsonify({'success': False, 'message': 'Appointment not found'}), 404
+            
+        # Update the appointment status
+        appointment.status = 'checked-in'
+        appointment.check_in_time = datetime.now()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Client checked in successfully',
+            'appointment': {
+                'id': appointment.id,
+                'status': appointment.status,
+                'check_in_time': appointment.check_in_time.strftime('%Y-%m-%d %H:%M:%S') if appointment.check_in_time else None
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)}), 500
+        
+@api_blueprint.route('/appointments/check-out', methods=['POST'])
+def check_out_appointment():
+    """Check out a client after an appointment"""
+    data = request.json
+    
+    appointment_id = data.get('appointment_id')
+    
+    if not appointment_id:
+        return jsonify({'success': False, 'message': 'Missing appointment ID'}), 400
+    
+    try:
+        # Get the appointment to update
+        appointment = Appointment.query.get(appointment_id)
+        if not appointment:
+            return jsonify({'success': False, 'message': 'Appointment not found'}), 404
+            
+        # Update the appointment status
+        appointment.status = 'completed'
+        appointment.check_out_time = datetime.now()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Client checked out successfully',
+            'appointment': {
+                'id': appointment.id,
+                'status': appointment.status,
+                'check_out_time': appointment.check_out_time.strftime('%Y-%m-%d %H:%M:%S') if appointment.check_out_time else None
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@api_blueprint.route('/appointments/add-to-pos', methods=['POST'])
+def add_appointment_to_pos():
+    """Add appointment services to the POS cart for checkout"""
+    data = request.json
+    
+    appointment_id = data.get('appointment_id')
+    
+    if not appointment_id:
+        return jsonify({'success': False, 'message': 'Missing appointment ID'}), 400
+    
+    try:
+        # Get the appointment and its services
+        appointment = Appointment.query.get(appointment_id)
+        if not appointment:
+            return jsonify({'success': False, 'message': 'Appointment not found'}), 404
+            
+        # Get the services associated with this appointment
+        appointment_services = AppointmentService.query.filter_by(appointment_id=appointment_id).all()
+        
+        if not appointment_services:
+            return jsonify({'success': False, 'message': 'No services found for this appointment'}), 404
+            
+        # Create a cart session or get existing one
+        cart_id = request.cookies.get('cart_id')
+        if not cart_id:
+            # Generate a new cart ID
+            import uuid
+            cart_id = str(uuid.uuid4())
+            
+        # Add services to the cart
+        cart_items = []
+        for app_service in appointment_services:
+            service = Service.query.get(app_service.service_id)
+            if service:
+                cart_items.append({
+                    'service_id': service.id,
+                    'name': service.name,
+                    'price': service.price,
+                    'quantity': 1,
+                    'appointment_id': appointment_id
+                })
+        
+        # Store the cart in the session
+        session_key = f'cart_{cart_id}'
+        session[session_key] = cart_items
+        
+        # Mark the appointment as pending payment
+        appointment.payment_status = 'pending'
+        db.session.commit()
+        
+        # Redirect to the POS page with this client and cart
+        pos_url = url_for('pos', client_id=appointment.client_id, cart_id=cart_id)
+        
+        return jsonify({
+            'success': True,
+            'message': 'Services added to cart',
+            'redirect_url': pos_url,
+            'cart_id': cart_id,
+            'cart_items': cart_items
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 import os
 import stripe
 import json
