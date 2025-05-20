@@ -5,30 +5,33 @@
  */
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Navigation buttons for daily view
-    setupDailyNavigation();
+    // Navigation buttons for weekly view
+    setupWeeklyNavigation();
     
     // Setup appointment detail modal
     setupAppointmentDetailModal();
+    
+    // Setup mini calendar
+    setupMiniCalendar();
 });
 
 /**
- * Sets up navigation for daily view (next/previous day buttons)
+ * Sets up navigation for weekly view (previous/next week buttons)
  */
-function setupDailyNavigation() {
-    const prevDayBtn = document.querySelector('.prev-day-btn');
-    const nextDayBtn = document.querySelector('.next-day-btn');
-    const todayBtn = document.querySelector('.today-btn');
+function setupWeeklyNavigation() {
+    const prevWeekBtn = document.getElementById('prev-week-btn');
+    const nextWeekBtn = document.getElementById('next-week-btn');
+    const todayBtn = document.getElementById('today-btn');
     
-    if (prevDayBtn) {
-        prevDayBtn.addEventListener('click', function() {
-            navigateToDay(-1); // Go to previous day
+    if (prevWeekBtn) {
+        prevWeekBtn.addEventListener('click', function() {
+            navigateToWeek(-7); // Go to previous week
         });
     }
     
-    if (nextDayBtn) {
-        nextDayBtn.addEventListener('click', function() {
-            navigateToDay(1); // Go to next day
+    if (nextWeekBtn) {
+        nextWeekBtn.addEventListener('click', function() {
+            navigateToWeek(7); // Go to next week
         });
     }
     
@@ -37,15 +40,131 @@ function setupDailyNavigation() {
             // Navigate to today
             const today = new Date();
             const formattedDate = formatDate(today);
-            window.location.href = `/appointments?view=daily&day=${formattedDate}`;
+            window.location.href = `/appointments?date=${formattedDate}`;
         });
     }
 }
 
 /**
- * Navigate to a different day (previous/next)
- * @param {number} offset - Number of days to offset from current day
+ * Sets up the mini calendar in the sidebar
  */
+function setupMiniCalendar() {
+    const prevMonthBtn = document.getElementById('prev-month');
+    const nextMonthBtn = document.getElementById('next-month');
+    const monthYearDisplay = document.getElementById('month-year');
+    const calendarDaysContainer = document.getElementById('calendar-days');
+    
+    let currentDate = new Date();
+    
+    // Initialize the calendar with current month
+    renderCalendar(currentDate);
+    
+    // Set up month navigation
+    if (prevMonthBtn) {
+        prevMonthBtn.addEventListener('click', function() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar(currentDate);
+        });
+    }
+    
+    if (nextMonthBtn) {
+        nextMonthBtn.addEventListener('click', function() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar(currentDate);
+        });
+    }
+    
+    /**
+     * Renders the mini calendar for a given month
+     */
+    function renderCalendar(date) {
+        if (!monthYearDisplay || !calendarDaysContainer) return;
+        
+        const month = date.getMonth();
+        const year = date.getFullYear();
+        const firstDayOfMonth = new Date(year, month, 1);
+        const lastDayOfMonth = new Date(year, month + 1, 0);
+        const daysInMonth = lastDayOfMonth.getDate();
+        const startingDay = firstDayOfMonth.getDay(); // 0 = Sunday
+        
+        // Update month/year display
+        const monthNames = ["January", "February", "March", "April", "May", "June", 
+                             "July", "August", "September", "October", "November", "December"];
+        monthYearDisplay.textContent = `${monthNames[month]} ${year}`;
+        
+        // Clear existing calendar days
+        calendarDaysContainer.innerHTML = '';
+        
+        // Create calendar days grid
+        let dayCount = 1;
+        
+        // Add empty cells for days before the first of the month
+        for (let i = 0; i < startingDay; i++) {
+            const emptyDay = document.createElement('div');
+            emptyDay.className = 'calendar-day empty';
+            calendarDaysContainer.appendChild(emptyDay);
+        }
+        
+        // Add days of the month
+        const today = new Date();
+        for (let i = 1; i <= daysInMonth; i++) {
+            const dayElement = document.createElement('div');
+            dayElement.className = 'calendar-day';
+            dayElement.textContent = i;
+            
+            // Highlight current day
+            if (i === today.getDate() && 
+                month === today.getMonth() && 
+                year === today.getFullYear()) {
+                dayElement.classList.add('current-day');
+            }
+            
+            // Make days clickable to navigate to that date
+            dayElement.addEventListener('click', function() {
+                const selectedDate = new Date(year, month, i);
+                const formattedDate = formatDate(selectedDate);
+                window.location.href = `/appointments?date=${formattedDate}`;
+            });
+            
+            calendarDaysContainer.appendChild(dayElement);
+        }
+    }
+}
+
+/**
+ * Navigate to a different week
+ * @param {number} offset - Number of days to offset from current week
+ */
+function navigateToWeek(offset) {
+    // Get current date from URL or default to today
+    const urlParams = new URLSearchParams(window.location.search);
+    let currentDate = urlParams.get('date');
+    
+    if (!currentDate) {
+        currentDate = formatDate(new Date());
+    }
+    
+    // Parse the date and add the offset
+    const date = new Date(currentDate);
+    date.setDate(date.getDate() + offset);
+    
+    // Format the date and navigate
+    const formattedDate = formatDate(date);
+    window.location.href = `/appointments?date=${formattedDate}`;
+}
+
+/**
+ * Formats a date as YYYY-MM-DD
+ * @param {Date} date - The date to format
+ * @returns {string} The formatted date
+ */
+function formatDate(date) {
+    const year = date.getFullYear();
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 function navigateToDay(offset) {
     // Get current day from URL or default to today
     const urlParams = new URLSearchParams(window.location.search);
