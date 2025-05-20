@@ -1150,6 +1150,14 @@ def appointments():
     # Get staff members for filter dropdown
     staff_members = User.query.filter(User.role.in_(['practitioner', 'admin'])).all()
     
+    # Get today's appointments for the sidebar
+    today_start = datetime.combine(datetime.now().date(), datetime.min.time())
+    today_end = datetime.combine(datetime.now().date(), datetime.max.time())
+    todays_appointments = Appointment.query.filter(
+        Appointment.start_time >= today_start,
+        Appointment.start_time <= today_end
+    ).order_by(Appointment.start_time).all()
+    
     return render_template(
         'appointments.html',
         appointments=appointments,
@@ -1161,7 +1169,9 @@ def appointments():
         end_date=end_date.isoformat(),
         start_date_obj=start_date,
         end_date_obj=end_date,
-        week_dates=week_dates
+        week_dates=week_dates,
+        selected_date=selected_date_str,
+        todays_appointments=todays_appointments
     )
 
 @app.route('/appointments/<int:appointment_id>')
