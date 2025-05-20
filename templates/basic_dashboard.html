@@ -83,24 +83,16 @@
                 <div class="card-body">
                     <div class="d-flex flex-wrap gap-3">
                         {% for room_data in room_status %}
-                        <div class="room-status-card p-2 rounded" style="min-width: 100px; border: 1px solid {% if room_data.is_available %}#4caf50{% else %}#f44336{% endif %}; 
+                        <div class="room-status-card py-1 px-2 rounded" style="min-width: 70px; border: 1px solid {% if room_data.is_available %}#4caf50{% else %}#f44336{% endif %}; 
                             background-color: {% if room_data.is_available %}#e8f5e9{% else %}#ffebee{% endif %};">
                             <div class="d-flex align-items-center">
-                                <span class="status-indicator {% if room_data.is_available %}available{% else %}occupied{% endif %} me-2"></span>
+                                <span class="status-indicator {% if room_data.is_available %}available{% else %}occupied{% endif %} me-1"></span>
                                 <span class="fw-medium room-name">{{ room_data.room.name }}</span>
                             </div>
                             
                             {% if room_data.room.is_group_room %}
-                            <div class="d-flex align-items-center mt-2 chairs-info">
-                                <div class="progress flex-grow-1 me-1" style="height: 6px;">
-                                    <div class="progress-bar bg-success" role="progressbar" 
-                                         style="width: {{ ((room_data.room.capacity - room_data.occupied_chairs) / room_data.room.capacity) * 100 }}%" 
-                                         aria-valuenow="{{ room_data.room.capacity - room_data.occupied_chairs }}" aria-valuemin="0" aria-valuemax="{{ room_data.room.capacity }}">
-                                    </div>
-                                </div>
-                                <div class="chairs-count">
-                                    {{ room_data.available_chairs }}/{{ room_data.room.capacity }}
-                                </div>
+                            <div class="micro-chairs-info">
+                                <span class="micro-chairs-count">{{ room_data.available_chairs }}/{{ room_data.room.capacity }}</span>
                             </div>
                             {% endif %}
                         </div>
