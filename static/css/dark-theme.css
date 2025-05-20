@@ -325,26 +325,26 @@ body.dark-theme .fc-theme-standard .fc-day-today {
 
 /* Sticky Notes */
 body.dark-theme .sticky-note {
-  background-color: #FFD700; /* Gold color for better visibility in dark rooms */
+  background-color: #FFF9C4; /* Pastel yellow color */
   color: #333333; /* Dark text for better contrast */
-  box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4); /* Subtle glow effect */
+  box-shadow: 0 4px 12px rgba(255, 249, 196, 0.4); /* Subtle glow effect */
 }
 
 body.dark-theme .sticky-note-tile {
-  background-color: #FFD700 !important;
-  border: 1px solid #B8860B !important;
-  box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4);
+  background-color: #FFF9C4 !important;
+  border: 1px solid #FFF176 !important;
+  box-shadow: 0 4px 12px rgba(255, 249, 196, 0.4);
 }
 
 body.dark-theme .sticky-note-textarea {
-  background-color: #FFD700 !important;
+  background-color: #FFF9C4 !important;
   color: #333333;
   border: none;
 }
 
 body.dark-theme .dashboard-tile-header.sticky-note-header {
-  background-color: #FFD700 !important;
-  border-bottom: 1px solid #B8860B !important;
+  background-color: #FFF9C4 !important;
+  border-bottom: 1px solid #FFF176 !important;
 }
 
 /* Custom color accents for dashboard elements */
@@ -364,11 +364,12 @@ body.dark-theme .border-highlight {
   width: 50px;
   height: 26px;
   border-radius: 13px;
-  background-color: #16213e;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  background-color: #121212;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   z-index: 1000;
   transition: all 0.3s ease;
+  border: 1px solid #333;
 }
 
 .dark-mode-toggle:before {
@@ -381,9 +382,51 @@ body.dark-theme .border-highlight {
 
 .dark-mode-toggle.light-mode {
   background-color: #e1e1e1;
+  border: 1px solid #ccc;
 }
 
 .dark-mode-toggle.light-mode:before {
   content: '☀️';
   left: 25px;
+}
+
+/* Low-light environment optimizations */
+body.dark-theme .text-primary {
+  color: #90CAF9 !important; /* Softer blue */
+}
+
+body.dark-theme .text-success {
+  color: #A5D6A7 !important; /* Softer green */
+}
+
+body.dark-theme .text-danger {
+  color: #EF9A9A !important; /* Softer red */
+}
+
+body.dark-theme .btn-primary {
+  background-color: #1A237E;
+  border-color: #283593;
+}
+
+body.dark-theme .btn-primary:hover {
+  background-color: #283593;
+  border-color: #303F9F;
+}
+
+/* Reduce eye strain with reduced contrast for long text */
+body.dark-theme p, 
+body.dark-theme .card-text, 
+body.dark-theme .text-muted {
+  color: #BBBBBB !important;
+  line-height: 1.6;
+}
+
+/* Improve readability with subtle text shadows */
+body.dark-theme h1, 
+body.dark-theme h2, 
+body.dark-theme h3, 
+body.dark-theme h4, 
+body.dark-theme h5, 
+body.dark-theme h6 {
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
 }

@@ -397,6 +397,9 @@
 {% endblock %}
 
 {% block content %}
+<!-- Dark Mode Toggle -->
+<div class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode"></div>
+
 <div class="dashboard-container">
     <!-- Header with metrics -->
     <div class="dashboard-header">
@@ -582,16 +585,16 @@
         <!-- Quick Notes - Medium -->
         <div class="widget-medium widget-medium-height">
             <div class="dashboard-tile sticky-note-tile">
-                <div class="dashboard-tile-header" style="background-color: #FFFF00 !important; border-bottom: 1px solid #FFD700 !important;">
+                <div class="dashboard-tile-header sticky-note-header" style="background-color: #FFF9C4 !important; border-bottom: 1px solid #FFF176 !important;">
                     <h3 class="dashboard-tile-title">Quick Notes</h3>
-                    <i class="fas fa-sticky-note dashboard-tile-icon" style="color: #FFA500;"></i>
+                    <i class="fas fa-sticky-note dashboard-tile-icon" style="color: #FFC107;"></i>
                 </div>
                 <div class="dashboard-tile-content p-0">
                     <div class="sticky-note-container" style="height: 100%;">
-                        <textarea id="sticky-note-content" class="sticky-note-textarea" style="height: 100%; background-color: #FFFF00 !important;" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
+                        <textarea id="sticky-note-content" class="sticky-note-textarea" style="height: 100%; background-color: #FFF9C4 !important;" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
                     </div>
                 </div>
-                <div class="dashboard-tile-footer d-flex justify-content-between" style="background-color: #FFFF00 !important; border-top: 1px solid #FFD700 !important;">
+                <div class="dashboard-tile-footer d-flex justify-content-between" style="background-color: #FFF9C4 !important; border-top: 1px solid #FFF176 !important;">
                     <small style="font-size: 0.6rem; color: #663300;">Notes are saved automatically</small>
                     <button id="save-note-btn" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size: 0.7rem;">Save</button>
                 </div>
@@ -741,10 +744,46 @@
 </div>
 
 <script>
+  // Dark Mode Toggle Function
+  document.addEventListener('DOMContentLoaded', function() {
+    const darkModeToggle = document.getElementById('dark-mode-toggle');
+    const body = document.body;
+    
+    // Check for saved dark mode preference
+    if (localStorage.getItem('darkMode') === 'enabled') {
+      body.classList.add('dark-theme');
+      darkModeToggle.classList.remove('light-mode');
+    } else {
+      body.classList.remove('dark-theme');
+      darkModeToggle.classList.add('light-mode');
+    }
+    
+    // Toggle dark mode
+    darkModeToggle.addEventListener('click', function() {
+      if (body.classList.contains('dark-theme')) {
+        body.classList.remove('dark-theme');
+        darkModeToggle.classList.add('light-mode');
+        localStorage.setItem('darkMode', 'disabled');
+      } else {
+        body.classList.add('dark-theme');
+        darkModeToggle.classList.remove('light-mode');
+        localStorage.setItem('darkMode', 'enabled');
+      }
+    });
+    
+    // Auto-enable dark mode for dark rooms (if user prefers dark color scheme)
+    const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    if (prefersDarkScheme.matches && localStorage.getItem('darkMode') === null) {
+      body.classList.add('dark-theme');
+      darkModeToggle.classList.remove('light-mode');
+      localStorage.setItem('darkMode', 'enabled');
+    }
+  });
+
   // Save the note
   const saveNote = () => {
     const content = document.getElementById('sticky-note-content').value;
-    fetch('/api/save-note', {
+    fetch('/dashboard/save-note', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
