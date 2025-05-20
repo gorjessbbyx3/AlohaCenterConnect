@@ -1,0 +1,447 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Aloha Light Center{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1>Welcome back, {{ current_user.username }}</h1>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <!-- Quick Action Buttons -->
+        <div class="col-md-2 mb-3">
+            <div class="card h-100">
+                <a href="/new-appointment" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
+                    <i class="fas fa-calendar-plus text-purple fs-2 mb-2"></i>
+                    <span>New Appointment</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="col-md-2 mb-3">
+            <div class="card h-100">
+                <a href="/new-client" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
+                    <i class="fas fa-user-plus text-blue fs-2 mb-2"></i>
+                    <span>New Client</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="col-md-2 mb-3">
+            <div class="card h-100">
+                <a href="{{ url_for('pos_main') }}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
+                    <i class="fas fa-cash-register text-green fs-2 mb-2"></i>
+                    <span>Enhanced POS</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="col-md-2 mb-3">
+            <div class="card h-100">
+                <a href="/reports" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
+                    <i class="fas fa-chart-bar text-orange fs-2 mb-2"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="col-md-2 mb-3">
+            <div class="card h-100">
+                <a href="/documents" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
+                    <i class="fas fa-file-alt text-orange fs-2 mb-2"></i>
+                    <span>Documents</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="col-md-2 mb-3">
+            <div class="card h-100">
+                <a href="/giftcards" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
+                    <i class="fas fa-gift text-purple fs-2 mb-2"></i>
+                    <span>Gift Cards</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Room Status -->
+        <div class="col-md-12 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Room Status</h5>
+                    <div>
+                        <a href="{{ url_for('manage_rooms') }}" class="btn btn-sm btn-outline-primary me-2">
+                            <i class="fas fa-cogs me-1"></i> Manage Rooms
+                        </a>
+                        <i class="fas fa-door-open"></i>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-3">
+                        {% for room_data in room_status %}
+                        <div class="room-status-card py-1 px-2 rounded" style="min-width: 70px; border: 1px solid {% if room_data.is_available %}#4caf50{% else %}#f44336{% endif %}; 
+                            background-color: {% if room_data.is_available %}#e8f5e9{% else %}#ffebee{% endif %};">
+                            <div class="d-flex align-items-center">
+                                <span class="status-indicator {% if room_data.is_available %}available{% else %}occupied{% endif %} me-1"></span>
+                                <span class="fw-medium room-name">{{ room_data.room.name }}</span>
+                            </div>
+                            
+                            {% if room_data.room.is_group_room %}
+                            <div class="micro-chairs-info">
+                                <span class="micro-chairs-count">{{ room_data.available_chairs }}/{{ room_data.room.capacity }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <style>
+                    .room-status-card {
+                        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+                        transition: all 0.2s ease;
+                    }
+                    .room-status-card:hover {
+                        box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+                        transform: translateY(-1px);
+                    }
+                    .status-indicator {
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 50%;
+                        display: inline-block;
+                    }
+                    .status-indicator.available {
+                        background-color: #4caf50;
+                        box-shadow: 0 0 4px #4caf50;
+                    }
+                    .status-indicator.occupied {
+                        background-color: #f44336;
+                        box-shadow: 0 0 4px #f44336;
+                    }
+                    .room-name {
+                        font-size: 0.85rem;
+                        max-width: 85px;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        white-space: nowrap;
+                    }
+                    .chairs-count {
+                        font-size: 0.7rem;
+                        color: #666;
+                        min-width: 24px;
+                        text-align: right;
+                    }
+                    .chairs-info {
+                        margin-top: 4px !important;
+                    }
+                    .progress {
+                        background-color: rgba(0,0,0,0.08);
+                        border-radius: 3px;
+                    }
+                </style>
+            </div>
+        </div>
+        
+        <!-- Grants Overview -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Grants Overview</h5>
+                    <i class="fas fa-hand-holding-usd"></i>
+                </div>
+                <div class="card-body">
+                    {% if active_grants %}
+                        {% for grant in active_grants[:3] %}
+                        <div class="mb-3">
+                            <div class="fw-bold mb-1 small">{{ grant.name }}</div>
+                            <div class="progress mb-2" style="height: 6px;">
+                                {% if grant.amount and grant.target_amount and grant.target_amount > 0 %}
+                                    <div class="progress-bar bg-success" style="width: {{ (grant.amount / grant.target_amount) * 100 }}%"></div>
+                                {% else %}
+                                    <div class="progress-bar bg-success" style="width: 0%"></div>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>${{ grant.amount|default(0)|int }}</span>
+                                {% if grant.amount and grant.target_amount and grant.target_amount > 0 %}
+                                    <span class="text-success fw-bold">{{ ((grant.amount / grant.target_amount) * 100)|int }}%</span>
+                                {% else %}
+                                    <span class="text-success fw-bold">0%</span>
+                                {% endif %}
+                                <span>${{ grant.target_amount|default(0)|int }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No active grants</p>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-light">
+                    <a href="/grants" class="text-decoration-none text-primary small">View All Grants &rarr;</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Notes -->
+        <div class="col-md-6 mb-4">
+            <div class="sticky-note-container">
+                <div class="sticky-note">
+                    <div class="sticky-note-header">
+                        <h5>Quick Notes</h5>
+                        <i class="fas fa-thumbtack"></i>
+                    </div>
+                    <textarea id="sticky-note-content" placeholder="Type your notes here...">{{ sticky_note_content }}</textarea>
+                    <div class="sticky-note-footer">
+                        <small>Notes are saved automatically</small>
+                        <button id="save-note-btn" class="btn btn-sm btn-outline-dark">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <style>
+            .sticky-note-container {
+                width: 100%;
+                height: 100%;
+                perspective: 1000px;
+            }
+            
+            .sticky-note {
+                background-color: #FFFFA5;
+                border-radius: 2px;
+                box-shadow: 2px 2px 10px rgba(0,0,0,0.15);
+                padding: 0;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                transform: rotate(0.5deg);
+                position: relative;
+            }
+            
+            .sticky-note:before {
+                content: "";
+                position: absolute;
+                top: 0;
+                right: 0;
+                border-width: 0 20px 20px 0;
+                border-style: solid;
+                border-color: #FFEE99 #fff;
+                box-shadow: -1px 1px 1px rgba(0,0,0,0.1);
+            }
+            
+            .sticky-note-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 15px;
+                border-bottom: 1px solid rgba(0,0,0,0.05);
+            }
+            
+            .sticky-note-header h5 {
+                margin: 0;
+                font-family: 'Comic Sans MS', cursive, sans-serif;
+                font-size: 1.1rem;
+                color: #664600;
+            }
+            
+            .sticky-note-header i {
+                color: #FFB300;
+                font-size: 1rem;
+                transform: rotate(-25deg);
+            }
+            
+            .sticky-note textarea {
+                flex-grow: 1;
+                border: none;
+                background-color: transparent;
+                resize: none;
+                padding: 15px;
+                font-family: 'Comic Sans MS', cursive, sans-serif;
+                font-size: 0.9rem;
+                color: #333;
+                line-height: 1.5;
+                background-image: linear-gradient(transparent, transparent 19px, #E5E5A9 20px);
+                background-size: 100% 20px;
+            }
+            
+            .sticky-note textarea:focus {
+                outline: none;
+            }
+            
+            .sticky-note-footer {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 8px 15px;
+                background-color: rgba(255, 238, 153, 0.5);
+                border-top: 1px dashed rgba(0,0,0,0.1);
+            }
+            
+            .sticky-note-footer small {
+                font-size: 0.7rem;
+                color: #996633;
+                font-style: italic;
+            }
+            
+            .sticky-note-footer button {
+                background-color: transparent;
+                border: 1px solid #996633;
+                color: #664600;
+                padding: 2px 8px;
+                font-size: 0.75rem;
+                border-radius: 2px;
+                transition: all 0.2s;
+            }
+            
+            .sticky-note-footer button:hover {
+                background-color: #996633;
+                color: #FFFFA5;
+            }
+        </style>
+        
+        <!-- Next Appointment -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Next Appointment</h5>
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+                <div class="card-body text-center">
+                    {% if upcoming_appointments and upcoming_appointments|length > 0 %}
+                        {% set next = upcoming_appointments[0] %}
+                        <div class="p-3">
+                            <div class="fs-4 fw-bold text-primary mb-3">
+                                {% if next.start_time %}
+                                    {{ next.start_time.strftime('%I:%M %p') }}
+                                {% else %}
+                                    Time not available
+                                {% endif %}
+                            </div>
+                            <div class="fs-5 mb-2">
+                                {% if next.client %}
+                                    {{ next.client.first_name }} {{ next.client.last_name }}
+                                {% else %}
+                                    Client not available
+                                {% endif %}
+                            </div>
+                            <div class="text-muted mb-3">
+                                {% if next.appointment_services %}
+                                    {% for service in next.appointment_services %}
+                                        {% if service.service %}
+                                            {{ service.service.name }}{% if not loop.last %}, {% endif %}
+                                        {% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    Service not available
+                                {% endif %}
+                            </div>
+                            <div class="mt-3">
+                                <a href="/appointments" class="btn btn-primary">
+                                    View Details
+                                </a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="d-flex flex-column justify-content-center align-items-center py-4">
+                            <i class="fas fa-calendar-check text-muted mb-3 fs-1"></i>
+                            <p class="fs-5">No upcoming appointments</p>
+                            <a href="/appointments/new" class="btn btn-outline-primary mt-2">
+                                <i class="fas fa-plus me-1"></i> Schedule New
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-light">
+                    <a href="/appointments" class="text-decoration-none text-primary small">View All Appointments &rarr;</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Fundraising Goals -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Active Campaigns</h5>
+                    <i class="fas fa-donate"></i>
+                </div>
+                <div class="card-body">
+                    {% if active_campaigns %}
+                        {% for campaign in active_campaigns %}
+                        <div class="mb-3">
+                            <div class="fw-bold mb-1 small">{{ campaign.name }}</div>
+                            <div class="progress mb-2" style="height: 6px;">
+                                {% if campaign.current_amount and campaign.target_amount and campaign.target_amount > 0 %}
+                                    <div class="progress-bar bg-success" style="width: {{ (campaign.current_amount / campaign.target_amount) * 100 }}%"></div>
+                                {% else %}
+                                    <div class="progress-bar bg-success" style="width: 0%"></div>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>${{ campaign.current_amount|default(0)|int }}</span>
+                                {% if campaign.current_amount and campaign.target_amount and campaign.target_amount > 0 %}
+                                    <span class="text-success fw-bold">{{ ((campaign.current_amount / campaign.target_amount) * 100)|int }}%</span>
+                                {% else %}
+                                    <span class="text-success fw-bold">0%</span>
+                                {% endif %}
+                                <span>${{ campaign.target_amount|default(0)|int }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No active fundraising campaigns</p>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-light">
+                    <a href="/fundraising" class="text-decoration-none text-primary small">View All Campaigns &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const stickyNoteContent = document.getElementById('sticky-note-content');
+        const saveNoteBtn = document.getElementById('save-note-btn');
+        
+        // Auto-save when content changes (debounced)
+        let saveTimeout;
+        stickyNoteContent.addEventListener('input', function() {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(saveNote, 1000);
+        });
+        
+        // Save when save button is clicked
+        saveNoteBtn.addEventListener('click', function() {
+            saveNote();
+        });
+        
+        function saveNote() {
+            const content = stickyNoteContent.value;
+            
+            fetch('/dashboard/save-note', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ content }),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    console.log('Note saved successfully');
+                } else {
+                    console.error('Error saving note:', data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error saving note:', error);
+            });
+        }
+    });
+</script>
+{% endblock %}

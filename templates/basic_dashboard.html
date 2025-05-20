@@ -3,85 +3,54 @@
 {% block title %}Dashboard - Aloha Light Center{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="row mb-4">
-        <div class="col-12">
-            <h1>Welcome back, {{ current_user.username }}</h1>
+<div class="container-fluid px-4 mt-3">
+    <div class="row mb-2">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <h4 class="welcome-text mb-0">Welcome back, {{ current_user.username }}</h4>
+            <div class="quick-actions d-flex">
+                <a href="/new-appointment" class="quick-action-btn">
+                    <i class="fas fa-calendar-plus text-purple"></i>
+                    <span>New Appt</span>
+                </a>
+                <a href="/new-client" class="quick-action-btn">
+                    <i class="fas fa-user-plus text-blue"></i>
+                    <span>Client</span>
+                </a>
+                <a href="{{ url_for('pos_main') }}" class="quick-action-btn">
+                    <i class="fas fa-cash-register text-green"></i>
+                    <span>POS</span>
+                </a>
+                <a href="/reports" class="quick-action-btn">
+                    <i class="fas fa-chart-bar text-orange"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="/documents" class="quick-action-btn">
+                    <i class="fas fa-file-alt text-teal"></i>
+                    <span>Docs</span>
+                </a>
+                <a href="/giftcards" class="quick-action-btn">
+                    <i class="fas fa-gift text-purple"></i>
+                    <span>Gift</span>
+                </a>
+            </div>
         </div>
     </div>
     
-    <div class="row mb-4">
-        <!-- Quick Action Buttons -->
-        <div class="col-md-2 mb-3">
-            <div class="card h-100">
-                <a href="/new-appointment" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
-                    <i class="fas fa-calendar-plus text-purple fs-2 mb-2"></i>
-                    <span>New Appointment</span>
-                </a>
-            </div>
-        </div>
-        
-        <div class="col-md-2 mb-3">
-            <div class="card h-100">
-                <a href="/new-client" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
-                    <i class="fas fa-user-plus text-blue fs-2 mb-2"></i>
-                    <span>New Client</span>
-                </a>
-            </div>
-        </div>
-        
-        <div class="col-md-2 mb-3">
-            <div class="card h-100">
-                <a href="{{ url_for('pos_main') }}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
-                    <i class="fas fa-cash-register text-green fs-2 mb-2"></i>
-                    <span>Enhanced POS</span>
-                </a>
-            </div>
-        </div>
-        
-        <div class="col-md-2 mb-3">
-            <div class="card h-100">
-                <a href="/reports" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
-                    <i class="fas fa-chart-bar text-orange fs-2 mb-2"></i>
-                    <span>Reports</span>
-                </a>
-            </div>
-        </div>
-        
-        <div class="col-md-2 mb-3">
-            <div class="card h-100">
-                <a href="/documents" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
-                    <i class="fas fa-file-alt text-orange fs-2 mb-2"></i>
-                    <span>Documents</span>
-                </a>
-            </div>
-        </div>
-        
-        <div class="col-md-2 mb-3">
-            <div class="card h-100">
-                <a href="/giftcards" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-3 h-100">
-                    <i class="fas fa-gift text-purple fs-2 mb-2"></i>
-                    <span>Gift Cards</span>
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <div class="row">
+    <div class="row g-3">
         <!-- Room Status -->
-        <div class="col-md-12 mb-4">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Room Status</h5>
+        <div class="col-12">
+            <div class="card compact-card">
+                <div class="card-header d-flex justify-content-between align-items-center py-2">
+                    <h6 class="mb-0">Room Status</h6>
                     <div>
-                        <a href="{{ url_for('manage_rooms') }}" class="btn btn-sm btn-outline-primary me-2">
-                            <i class="fas fa-cogs me-1"></i> Manage Rooms
+                        <a href="{{ url_for('manage_rooms') }}" class="btn btn-xs btn-outline-primary me-1">
+                            <i class="fas fa-cogs"></i> Manage
                         </a>
                         <i class="fas fa-door-open"></i>
                     </div>
                 </div>
-                <div class="card-body">
-                    <div class="d-flex flex-wrap gap-3">
+                <div class="card-body py-2">
+                    <div class="d-flex flex-wrap gap-2">
                         {% for room_data in room_status %}
                         <div class="room-status-card py-1 px-2 rounded" style="min-width: 70px; border: 1px solid {% if room_data.is_available %}#4caf50{% else %}#f44336{% endif %}; 
                             background-color: {% if room_data.is_available %}#e8f5e9{% else %}#ffebee{% endif %};">
