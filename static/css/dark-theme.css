@@ -322,7 +322,7 @@ body.dark-theme .fc-theme-standard .fc-day-today {
 
 /* Sticky Notes */
 body.dark-theme .sticky-note {
-  background-color: #fff8bd; /* Pastel yellow for sticky notes */
+  background-color: #ffeb3b; /* Brighter yellow for sticky notes */
   color: #333333; /* Dark text for better contrast */
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
