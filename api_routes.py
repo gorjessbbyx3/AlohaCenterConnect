@@ -12,6 +12,60 @@ from models import Appointment, Room, Client, Service, AppointmentService, Trans
 
 api_blueprint = Blueprint('api', __name__)
 
+@api_blueprint.route('/appointments/<int:appointment_id>/details', methods=['GET'])
+def get_appointment_details(appointment_id):
+    """Get detailed information about an appointment for the tooltip"""
+    try:
+        appointment = Appointment.query.get(appointment_id)
+        if not appointment:
+            return jsonify({'error': 'Appointment not found'}), 404
+            
+        services = AppointmentService.query.filter_by(appointment_id=appointment_id).all()
+        
+        # Build response data
+        response = {
+            'id': appointment.id,
+            'start_time': appointment.start_time.isoformat(),
+            'end_time': appointment.end_time.isoformat(),
+            'status': appointment.status,
+            'is_paid': appointment.is_paid,
+            'client': {
+                'id': appointment.client_id,
+                'first_name': appointment.client.first_name,
+                'last_name': appointment.client.last_name,
+                'email': appointment.client.email
+            },
+            'room': {
+                'id': appointment.room_id,
+                'name': appointment.room.name
+            },
+            'practitioner': {
+                'id': appointment.user_id,
+                'first_name': appointment.user.first_name,
+                'last_name': appointment.user.last_name
+            },
+            'services': []
+        }
+        
+        # Add services
+        for app_service in services:
+            service = Service.query.get(app_service.service_id)
+            if service:
+                response['services'].append({
+                    'id': app_service.id,
+                    'service': {
+                        'id': service.id,
+                        'name': service.name,
+                        'price': service.price,
+                        'duration': service.duration
+                    }
+                })
+        
+        return jsonify(response)
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @api_blueprint.route('/appointments/move', methods=['POST'])
 def move_appointment():
     """Move an appointment to a new time slot and/or room"""
