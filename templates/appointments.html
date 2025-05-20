@@ -463,28 +463,50 @@
     
     .daily-appointment {
         background-color: white;
-        border-radius: 4px;
-        padding: 5px 8px;
+        border-radius: 3px;
+        padding: 3px 6px;
         margin: -3px 0;
-        font-size: 0.85rem;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        font-size: 0.8rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         cursor: pointer;
         overflow: hidden;
-        border-left: 4px solid;
+        border-left: 3px solid;
     }
     
     .daily-appointment:hover {
-        box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
         transform: translateY(-1px);
     }
     
     .daily-appointment .client-name {
-        font-size: 0.85rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     
     .daily-appointment .appointment-time {
-        font-size: 0.75rem;
+        font-size: 0.7rem;
         color: #666;
+    }
+    
+    /* Compact table styling */
+    .compact-table td {
+        padding: 0.3rem;
+        height: 30px;
+    }
+    
+    .compact-table th {
+        padding: 0.4rem;
+        font-size: 0.9rem;
+    }
+    
+    /* Room cell styling */
+    .room-cell {
+        height: 30px !important;
+        transition: all 0.1s;
+        padding: 0 !important;
     }
     
     .service-info {
@@ -524,7 +546,20 @@
             <h3 class="calendar-title">Appointment Calendar</h3>
             <div class="calendar-controls">
                 <div class="btn-toolbar" role="toolbar">
-                    <!-- Main Controls -->
+                    <!-- Action Buttons -->
+                    <div class="btn-group btn-group-sm me-2 mb-1">
+                        <a href="{{ url_for('new_appointment') }}" class="btn btn-success" data-bs-toggle="tooltip" title="New Appointment">
+                            <i class="fas fa-plus"></i> Add Appointment
+                        </a>
+                        <button class="btn btn-primary" id="add-block-btn" data-bs-toggle="modal" data-bs-target="#setup-cleanup-modal">
+                            <i class="fas fa-cube"></i> Add Block
+                        </button>
+                        <button class="btn btn-info" id="add-event-btn" data-bs-toggle="modal" data-bs-target="#add-event-modal">
+                            <i class="fas fa-calendar-plus"></i> Add Event
+                        </button>
+                    </div>
+                    
+                    <!-- Control Buttons -->
                     <div class="btn-group btn-group-sm me-2 mb-1">
                         <button class="btn btn-light" id="today-btn" data-bs-toggle="tooltip" title="Jump to Today">
                             <i class="fas fa-calendar-day"></i>
@@ -532,9 +567,6 @@
                         <button class="btn btn-light" id="refresh-btn" data-bs-toggle="tooltip" title="Refresh Calendar">
                             <i class="fas fa-sync-alt"></i>
                         </button>
-                        <a href="{{ url_for('new_appointment') }}" class="btn btn-success" data-bs-toggle="tooltip" title="New Appointment">
-                            <i class="fas fa-plus"></i>
-                        </a>
                     </div>
                     
                     <!-- View Controls -->
@@ -736,23 +768,27 @@
         <!-- DAILY VIEW -->
         <div class="view-container daily-view-container active-view" data-view-type="daily">
             <div class="daily-view">
-                <div class="day-title text-center py-2 bg-light mb-3">
-                    <h4>{{ start_date_obj.strftime('%A, %B %d, %Y') }}</h4>
-                    <div class="d-flex justify-content-center gap-3 mt-2">
-                        <button class="btn btn-sm btn-outline-primary prev-day-btn">
-                            <i class="fas fa-chevron-left"></i> Previous Day
-                        </button>
-                        <button class="btn btn-sm btn-primary today-btn">Today</button>
-                        <button class="btn btn-sm btn-outline-primary next-day-btn">
-                            Next Day <i class="fas fa-chevron-right"></i>
-                        </button>
+                <div class="day-title d-flex justify-content-between align-items-center py-2 px-3 bg-light mb-2">
+                    <button class="btn btn-sm btn-outline-primary prev-day-btn">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <div class="text-center">
+                        <h5 class="mb-0">{{ start_date_obj.strftime('%A, %B %d, %Y') }}</h5>
                     </div>
+                    <button class="btn btn-sm btn-outline-primary next-day-btn">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                <div class="d-flex justify-content-center gap-2 mb-2">
+                    <button class="btn btn-sm btn-primary today-btn">
+                        <i class="fas fa-calendar-day me-1"></i> Today
+                    </button>
                 </div>
                 
                 <div class="room-schedule-container">
                     <div class="room-schedule">
-                        <table class="table table-bordered table-striped">
-                            <thead class="table-primary">
+                        <table class="table table-bordered table-sm compact-table">
+                            <thead class="table-light">
                                 <tr>
                                     <th style="width: 80px;" class="time-header text-center">Time</th>
                                     {% for room in rooms %}
@@ -2005,6 +2041,67 @@
         });
     });
 </script>
+
+<!-- Add Event Modal -->
+<div class="modal fade" id="add-event-modal" tabindex="-1" aria-labelledby="addEventModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="addEventModalLabel">Add Calendar Event</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="add-event-form">
+                    <div class="mb-3">
+                        <label for="event-title" class="form-label">Event Title</label>
+                        <input type="text" class="form-control" id="event-title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="event-date" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="event-date" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="event-start-time" class="form-label">Start Time</label>
+                            <input type="time" class="form-control" id="event-start-time" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="event-end-time" class="form-label">End Time</label>
+                            <input type="time" class="form-control" id="event-end-time" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="event-room" class="form-label">Room (Optional)</label>
+                        <select class="form-select" id="event-room">
+                            <option value="">No Room (Calendar Event Only)</option>
+                            {% for room in rooms %}
+                                <option value="{{ room.id }}">{{ room.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="event-description" class="form-label">Description</label>
+                        <textarea class="form-control" id="event-description" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="event-color" class="form-label">Color</label>
+                        <select class="form-select" id="event-color">
+                            <option value="#4CAF50">Green</option>
+                            <option value="#2196F3">Blue</option>
+                            <option value="#F44336">Red</option>
+                            <option value="#9C27B0">Purple</option>
+                            <option value="#FF9800">Orange</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="save-event-btn">Add Event</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Setup/Cleanup Modal -->
 <div class="modal fade" id="setup-cleanup-modal" tabindex="-1" aria-labelledby="setupCleanupModalLabel" aria-hidden="true">
