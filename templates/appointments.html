@@ -5,6 +5,84 @@
 {% block additional_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/appointments.css') }}">
 <style>
+    /* Layout styling */
+    .app-container {
+        display: flex;
+        height: calc(100vh - 60px);
+        overflow: hidden;
+    }
+    
+    .main-content {
+        flex: 3; /* Takes 3/4 of the space */
+        overflow-y: auto;
+        border-right: 1px solid #dee2e6;
+    }
+    
+    .sidebar {
+        flex: 1; /* Takes 1/4 of the space */
+        overflow-y: auto;
+        background-color: #f8f9fa;
+        padding: 15px;
+    }
+    
+    /* Mini calendar styling */
+    .mini-calendar {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+    }
+    
+    .mini-calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    
+    .calendar-day {
+        text-align: center;
+        padding: 6px 0;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    
+    .calendar-day:hover {
+        background-color: #e9ecef;
+    }
+    
+    .calendar-day.current {
+        background-color: #4dabf7;
+        color: white;
+        font-weight: bold;
+    }
+    
+    .calendar-day.selected {
+        background-color: #8a2be2;
+        color: white;
+    }
+    
+    .calendar-day.other-month {
+        color: #adb5bd;
+    }
+    
+    .calendar-weekday {
+        text-align: center;
+        font-weight: bold;
+        font-size: 0.8rem;
+        padding: 4px 0;
+        color: #495057;
+    }
+    
+    .time-badge {
+        display: inline-block;
+        background-color: #e9ecef;
+        padding: 2px 5px;
+        border-radius: 3px;
+        font-size: 0.75rem;
+        margin-right: 5px;
+        color: #495057;
+    }
+    
     /* New calendar styling similar to the provided image */
     .calendar-container {
         background: #f8f9fa;
@@ -541,9 +619,9 @@
         <div class="terminal-title">aloha-center ~ appointments</div>
     </div>
     
-    <div class="row g-0" style="height: calc(100vh - 60px);">
+    <div class="app-container">
         <!-- Main Calendar Area (3/4 width) -->
-        <div class="col-md-9" style="height: 100%; overflow-y: auto; border-right: 1px solid #dee2e6;">
+        <div class="main-content">
             <div class="calendar-container px-3">
         <div class="calendar-header">
             <h3 class="calendar-title">Appointment Calendar</h3>
@@ -772,14 +850,14 @@
         <div class="view-container daily-view-container active-view" data-view-type="daily">
             <div class="daily-view">
                 <div class="day-title d-flex justify-content-between align-items-center py-2 px-3 bg-light mb-2">
-                    <button class="btn btn-sm btn-outline-primary prev-day-btn">
-                        <i class="fas fa-chevron-left"></i>
+                    <button class="btn btn-sm btn-outline-primary prev-day-btn" id="yesterday-btn" title="Previous Day">
+                        <i class="fas fa-chevron-left"></i> Yesterday
                     </button>
                     <div class="text-center">
                         <h5 class="mb-0">{{ start_date_obj.strftime('%A, %B %d, %Y') }}</h5>
                     </div>
-                    <button class="btn btn-sm btn-outline-primary next-day-btn">
-                        <i class="fas fa-chevron-right"></i>
+                    <button class="btn btn-sm btn-outline-primary next-day-btn" id="tomorrow-btn" title="Next Day">
+                        Tomorrow <i class="fas fa-chevron-right"></i>
                     </button>
                 </div>
                 <div class="d-flex justify-content-center gap-2 mb-2">
@@ -795,7 +873,7 @@
                                 <tr>
                                     <th style="width: 80px;" class="time-header text-center">Time</th>
                                     {% for room in rooms %}
-                                    <th class="room-header text-center" style="min-width: 180px;">
+                                    <th class="room-header text-center" style="min-width: 120px; max-width: 120px;">
                                         <div class="d-flex flex-column">
                                             <span>{{ room.name }}</span>
                                             <small class="capacity-badge">Capacity: {{ room.capacity }}</small>
