@@ -1,7 +1,7 @@
 /* Dark Theme for Aloha Light Center Dashboard */
 
 body.dark-theme {
-  background-color: #f5f5f5; /* Light gray background */
+  background-color: #ffffff; /* White background for basic dashboard */
   color: #333333; /* Darker text for better contrast */
 }
 

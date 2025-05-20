@@ -509,11 +509,11 @@
                                     <div class="room-card-header" style="background-color: {% if room_info.is_available %}#d1fae5{% else %}#fee2e2{% endif %}; padding: 6px 10px; border-bottom: 1px solid {% if room_info.is_available %}#10b981{% else %}#ef4444{% endif %}; border-radius: 4px 4px 0 0;">
                                         <div style="display: flex; justify-content: space-between; align-items: center;">
                                             <div>
-                                                <span style="font-weight: bold; color: {% if room_info.is_available %}#047857{% else %}#b91c1c{% endif %};">
+                                                <span style="font-weight: bold; font-size: 0.8rem; color: {% if room_info.is_available %}#047857{% else %}#b91c1c{% endif %};">
                                                     {% if room_info.is_available %}
-                                                        <i class="fas fa-check-circle"></i> Available
+                                                        <i class="fas fa-check-circle"></i> AVAILABLE
                                                     {% else %}
-                                                        <i class="fas fa-times-circle"></i> Occupied
+                                                        <i class="fas fa-times-circle"></i> OCCUPIED
                                                     {% endif %}
                                                 </span>
                                             </div>
