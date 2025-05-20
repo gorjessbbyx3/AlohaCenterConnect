@@ -1,0 +1,392 @@
+{% extends 'base.html' %}
+
+{% block title %}New Appointment{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Create New Appointment</h1>
+        <a href="{{ url_for('appointments') }}" class="btn btn-sm btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Back to Appointments
+        </a>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Appointment Details</h6>
+        </div>
+        <div class="card-body">
+            <form id="appointmentForm">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="clientSelect" class="form-label">Client</label>
+                        <div class="input-group">
+                            <select class="form-select" id="clientSelect" required>
+                                <option value="">Select Client</option>
+                                {% for client in clients %}
+                                <option value="{{ client.id }}">{{ client.first_name }} {{ client.last_name }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#newClientModal">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="roomSelect" class="form-label">Room</label>
+                        <select class="form-select" id="roomSelect" required>
+                            <option value="">Select Room</option>
+                            {% for room in rooms %}
+                            <option value="{{ room.id }}">{{ room.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="appointmentDate" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="appointmentDate" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="startTime" class="form-label">Start Time</label>
+                        <input type="time" class="form-control" id="startTime" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="endTime" class="form-label">End Time</label>
+                        <input type="time" class="form-control" id="endTime" required>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <label class="form-label">Services</label>
+                        <div class="card">
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0" id="servicesTable">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 50px;"></th>
+                                                <th>Service</th>
+                                                <th>Duration</th>
+                                                <th>Price</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for service in services %}
+                                            <tr>
+                                                <td>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input service-checkbox" type="checkbox" value="{{ service.id }}" data-duration="{{ service.duration }}" data-price="{{ service.price }}">
+                                                    </div>
+                                                </td>
+                                                <td>{{ service.name }}</td>
+                                                <td>{{ service.duration }} min</td>
+                                                <td>{{ "$%.2f"|format(service.price) }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="appointmentNotes" class="form-label">Notes</label>
+                    <textarea class="form-control" id="appointmentNotes" rows="3"></textarea>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" value="" id="addBlocksCheck" checked>
+                    <label class="form-check-label" for="addBlocksCheck">
+                        Automatically add 10-minute setup and cleanup blocks
+                    </label>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" value="" id="isGroupBookingCheck">
+                    <label class="form-check-label" for="isGroupBookingCheck">
+                        This is a group booking
+                    </label>
+                </div>
+
+                <div class="d-none" id="groupBookingOptions">
+                    <div class="mb-3">
+                        <label for="seatsBooked" class="form-label">Seats Booked</label>
+                        <input type="number" class="form-control" id="seatsBooked" min="1" value="1">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <h6 class="card-title font-weight-bold">Summary</h6>
+                                <div class="mb-2">
+                                    <small class="text-muted">Duration:</small>
+                                    <div id="appointmentDuration">0 minutes</div>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">Total:</small>
+                                    <div id="appointmentTotal">$0.00</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <button type="button" class="btn btn-secondary" onclick="window.location.href='{{ url_for('appointments') }}'">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Appointment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- New Client Modal -->
+<div class="modal fade" id="newClientModal" tabindex="-1" aria-labelledby="newClientModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newClientModalLabel">Create New Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newClientForm">
+                    <div class="mb-3">
+                        <label for="firstName" class="form-label">First Name</label>
+                        <input type="text" class="form-control" id="firstName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="lastName" class="form-label">Last Name</label>
+                        <input type="text" class="form-control" id="lastName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email">
+                    </div>
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Phone</label>
+                        <input type="tel" class="form-control" id="phone">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveClientBtn">Save Client</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize today's date
+        const today = new Date();
+        const formattedDate = today.toISOString().substring(0, 10);
+        document.getElementById('appointmentDate').value = formattedDate;
+        
+        // Set default times (current hour + 15 minutes rounded up to nearest 15)
+        const currentHour = today.getHours();
+        const currentMinute = today.getMinutes();
+        const roundedMinute = Math.ceil(currentMinute / 15) * 15;
+        
+        let startHour = currentHour;
+        let startMinute = roundedMinute;
+        
+        if (startMinute >= 60) {
+            startMinute = 0;
+            startHour += 1;
+        }
+        
+        const startTimeStr = `${String(startHour).padStart(2, '0')}:${String(startMinute).padStart(2, '0')}`;
+        document.getElementById('startTime').value = startTimeStr;
+        
+        // Set default end time (1 hour later)
+        let endHour = startHour + 1;
+        if (endHour >= 24) endHour = 23;
+        const endTimeStr = `${String(endHour).padStart(2, '0')}:${String(startMinute).padStart(2, '0')}`;
+        document.getElementById('endTime').value = endTimeStr;
+        
+        // Group booking checkbox
+        document.getElementById('isGroupBookingCheck').addEventListener('change', function() {
+            const groupOptions = document.getElementById('groupBookingOptions');
+            if (this.checked) {
+                groupOptions.classList.remove('d-none');
+            } else {
+                groupOptions.classList.add('d-none');
+            }
+        });
+        
+        // Services selection
+        const serviceCheckboxes = document.querySelectorAll('.service-checkbox');
+        serviceCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updateSummary);
+        });
+        
+        // Handle form submission
+        document.getElementById('appointmentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            createAppointment();
+        });
+        
+        // Save new client
+        document.getElementById('saveClientBtn').addEventListener('click', function() {
+            saveNewClient();
+        });
+        
+        // Initial summary update
+        updateSummary();
+    });
+    
+    function updateSummary() {
+        let totalDuration = 0;
+        let totalPrice = 0;
+        
+        const serviceCheckboxes = document.querySelectorAll('.service-checkbox:checked');
+        serviceCheckboxes.forEach(checkbox => {
+            totalDuration += parseInt(checkbox.dataset.duration || 0);
+            totalPrice += parseFloat(checkbox.dataset.price || 0);
+        });
+        
+        document.getElementById('appointmentDuration').textContent = `${totalDuration} minutes`;
+        document.getElementById('appointmentTotal').textContent = `$${totalPrice.toFixed(2)}`;
+        
+        // Update end time based on selected services and start time
+        const startTimeInput = document.getElementById('startTime');
+        const endTimeInput = document.getElementById('endTime');
+        
+        if (startTimeInput.value && totalDuration > 0) {
+            const [startHours, startMinutes] = startTimeInput.value.split(':').map(Number);
+            const startDate = new Date();
+            startDate.setHours(startHours, startMinutes, 0, 0);
+            
+            const endDate = new Date(startDate.getTime() + totalDuration * 60000);
+            const endHours = String(endDate.getHours()).padStart(2, '0');
+            const endMinutes = String(endDate.getMinutes()).padStart(2, '0');
+            
+            endTimeInput.value = `${endHours}:${endMinutes}`;
+        }
+    }
+    
+    function createAppointment() {
+        const clientId = document.getElementById('clientSelect').value;
+        const roomId = document.getElementById('roomSelect').value;
+        const appointmentDate = document.getElementById('appointmentDate').value;
+        const startTime = document.getElementById('startTime').value;
+        const endTime = document.getElementById('endTime').value;
+        const notes = document.getElementById('appointmentNotes').value;
+        const addBlocks = document.getElementById('addBlocksCheck').checked;
+        const isGroupBooking = document.getElementById('isGroupBookingCheck').checked;
+        const seatsBooked = isGroupBooking ? parseInt(document.getElementById('seatsBooked').value) : 1;
+        
+        // Get selected services
+        const selectedServices = [];
+        document.querySelectorAll('.service-checkbox:checked').forEach(checkbox => {
+            selectedServices.push(checkbox.value);
+        });
+        
+        // Create full datetime strings
+        const startDatetime = `${appointmentDate}T${startTime}:00`;
+        const endDatetime = `${appointmentDate}T${endTime}:00`;
+        
+        // Prepare data
+        const appointmentData = {
+            client_id: clientId,
+            room_id: roomId,
+            start_time: startDatetime,
+            end_time: endDatetime,
+            service_ids: selectedServices,
+            notes: notes,
+            add_blocks: addBlocks,
+            is_group_booking: isGroupBooking,
+            seats_booked: seatsBooked
+        };
+        
+        // Send API request
+        fetch('/appointments/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(appointmentData),
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = '/appointments';
+            } else {
+                alert('Error creating appointment: ' + data.error);
+            }
+        })
+        .catch((error) => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+        });
+    }
+    
+    function saveNewClient() {
+        const firstName = document.getElementById('firstName').value;
+        const lastName = document.getElementById('lastName').value;
+        const email = document.getElementById('email').value;
+        const phone = document.getElementById('phone').value;
+        
+        // Validate required fields
+        if (!firstName || !lastName) {
+            alert('First name and last name are required');
+            return;
+        }
+        
+        // Prepare client data
+        const clientData = {
+            first_name: firstName,
+            last_name: lastName,
+            email: email,
+            phone: phone
+        };
+        
+        // Send API request
+        fetch('/clients/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(clientData),
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Add client to dropdown and select it
+                const clientSelect = document.getElementById('clientSelect');
+                const newOption = document.createElement('option');
+                newOption.value = data.client_id;
+                newOption.text = `${firstName} ${lastName}`;
+                clientSelect.add(newOption);
+                clientSelect.value = data.client_id;
+                
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('newClientModal'));
+                modal.hide();
+                
+                // Reset form
+                document.getElementById('newClientForm').reset();
+            } else {
+                alert('Error creating client: ' + data.error);
+            }
+        })
+        .catch((error) => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+        });
+    }
+</script>
+{% endblock %}
