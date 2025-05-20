@@ -505,7 +505,7 @@
                         {% if room_status %}
                             <div class="room-status-grid">
                                 {% for room_info in room_status %}
-                                <div class="room-card">
+                                <div class="room-card {% if room_info.is_available %}available{% else %}occupied{% endif %}">
                                     <div class="room-card-header">
                                         <div class="room-status-indicator {% if not room_info.is_available %}occupied{% endif %}"></div>
                                         <div class="room-status-time">
@@ -523,10 +523,10 @@
                                         {% if room_info.room.capacity > 0 %}
                                         <div class="chair-indicators">
                                             {% for chair in room_info.chairs %}
-                                                <div class="chair-indicator {% if chair %}occupied{% endif %}"></div>
+                                                <div class="chair-indicator {% if chair %}occupied{% else %}available{% endif %}"></div>
                                             {% endfor %}
                                             <span class="ms-2" style="font-size: 0.65rem; color: #6c757d;">
-                                                Available: {{ room_info.available_chairs }} chairs
+                                                <strong>Available: {{ room_info.available_chairs }} chairs</strong>
                                             </span>
                                         </div>
                                         {% endif %}
@@ -537,7 +537,7 @@
                                                 {{ room_info.current_appointment.client.last_name }}
                                             </div>
                                         {% else %}
-                                            <div style="font-size: 0.7rem; color: #10b981;">
+                                            <div style="font-size: 0.7rem; font-weight: bold; color: #10b981;">
                                                 Available
                                             </div>
                                         {% endif %}
