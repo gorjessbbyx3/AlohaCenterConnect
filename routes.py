@@ -550,38 +550,198 @@ def staff():
     return render_template('staff.html', staff=staff_list)
 
 # Reports route
-@app.route('/reports')
+@app.route('/reports', methods=['GET', 'POST'])
 @login_required
 def reports():
     """
-    Render financial reports and analytics page
+    Render financial reports and analytics page with comprehensive reporting options
     """
     try:
-        # Get transactions for financial reports
-        transactions = Transaction.query.order_by(Transaction.transaction_date.desc()).limit(50).all()
+        # Process date range if submitted
+        start_date = request.args.get('start_date')
+        end_date = request.args.get('end_date')
+        report_type = request.args.get('report_type', 'monthly')
+        
+        # Set default date range (last 30 days) if not provided
+        if not start_date:
+            start_date = (datetime.now() - timedelta(days=30)).strftime('%Y-%m-%d')
+        if not end_date:
+            end_date = datetime.now().strftime('%Y-%m-%d')
+            
+        # Parse date strings to datetime objects
+        start_date_obj = datetime.strptime(start_date, '%Y-%m-%d')
+        end_date_obj = datetime.strptime(end_date, '%Y-%m-%d') + timedelta(days=1) - timedelta(seconds=1)  # End of day
+        
+        # Get transactions for financial reports within date range
+        transactions = Transaction.query.filter(
+            Transaction.transaction_date.between(start_date_obj, end_date_obj)
+        ).order_by(Transaction.transaction_date.desc()).all()
+        
+        # Get recent transactions for transaction register (limit 50)
+        recent_transactions = Transaction.query.order_by(Transaction.transaction_date.desc()).limit(50).all()
+        
+        # Generate daily revenue data for reports
+        daily_revenue = {}
+        for transaction in Transaction.query.filter(
+            Transaction.transaction_date.between(start_date_obj, end_date_obj)
+        ).all():
+            date_str = transaction.transaction_date.strftime('%Y-%m-%d')
+            if date_str not in daily_revenue:
+                daily_revenue[date_str] = {
+                    'date': date_str,
+                    'total': 0,
+                    'count': 0,
+                    'services': 0,
+                    'products': 0,
+                    'donations': 0,
+                    'other': 0
+                }
+            
+            daily_revenue[date_str]['total'] += transaction.total
+            daily_revenue[date_str]['count'] += 1
+            
+            # Categorize transaction items
+            for item in transaction.items:
+                if hasattr(item, 'item_type'):
+                    if item.item_type == 'service':
+                        daily_revenue[date_str]['services'] += item.price
+                    elif item.item_type == 'product':
+                        daily_revenue[date_str]['products'] += item.price
+                    elif item.item_type == 'donation':
+                        daily_revenue[date_str]['donations'] += item.price
+                    else:
+                        daily_revenue[date_str]['other'] += item.price
+                else:
+                    daily_revenue[date_str]['other'] += item.price
+        
+        # Convert to list and sort by date
+        daily_revenue_list = list(daily_revenue.values())
+        daily_revenue_list.sort(key=lambda x: x['date'])
+        
+        # Generate monthly revenue summary
+        monthly_revenue = {}
+        for date_str, data in daily_revenue.items():
+            month_str = date_str[:7]  # YYYY-MM
+            if month_str not in monthly_revenue:
+                monthly_revenue[month_str] = {
+                    'month': month_str,
+                    'total': 0,
+                    'count': 0,
+                    'services': 0,
+                    'products': 0,
+                    'donations': 0,
+                    'other': 0
+                }
+            
+            monthly_revenue[month_str]['total'] += data['total']
+            monthly_revenue[month_str]['count'] += data['count']
+            monthly_revenue[month_str]['services'] += data['services']
+            monthly_revenue[month_str]['products'] += data['products']
+            monthly_revenue[month_str]['donations'] += data['donations']
+            monthly_revenue[month_str]['other'] += data['other']
+        
+        # Convert to list and sort by month
+        monthly_revenue_list = list(monthly_revenue.values())
+        monthly_revenue_list.sort(key=lambda x: x['month'])
+        
+        # Get donation reports
+        donations = FundraisingDonation.query.filter(
+            FundraisingDonation.created_at.between(start_date_obj, end_date_obj)
+        ).order_by(FundraisingDonation.created_at.desc()).all()
+        
+        # Get active fundraising campaigns
+        campaigns = FundraisingCampaign.query.filter_by(is_active=True).all()
+        
+        # Calculate top services by revenue
+        service_revenue = {}
+        for transaction in transactions:
+            for item in transaction.items:
+                if hasattr(item, 'service_id') and item.service_id:
+                    service_id = item.service_id
+                    if service_id not in service_revenue:
+                        service = Service.query.get(service_id)
+                        service_name = service.name if service else f"Service #{service_id}"
+                        service_revenue[service_id] = {
+                            'id': service_id,
+                            'name': service_name,
+                            'revenue': 0,
+                            'count': 0
+                        }
+                    service_revenue[service_id]['revenue'] += item.price
+                    service_revenue[service_id]['count'] += 1
+        
+        # Sort services by revenue
+        top_services = sorted(
+            service_revenue.values(), 
+            key=lambda x: x['revenue'], 
+            reverse=True
+        )[:10]  # Top 10 services
         
         # Calculate statistics
         total_revenue = sum(t.total for t in transactions) if transactions else 0
         avg_transaction = total_revenue / len(transactions) if transactions else 0
-        
-        # Get recent financial activity
-        financial_reports = FundraisingDonation.query.order_by(FundraisingDonation.created_at.desc()).limit(5).all()
+        total_donations = sum(d.amount for d in donations) if donations else 0
+        donation_count = len(donations)
         
         # Get grant-related metrics 
         active_grants = Grant.query.filter_by(status='active').all()
+        pending_grants = Grant.query.filter_by(status='pending').all()
+        completed_grants = Grant.query.filter_by(status='completed').all()
+        upcoming_grants = Grant.query.filter_by(status='upcoming').all()
         total_grant_funding = sum(float(g.amount or 0) for g in active_grants)
+        
+        # Calculate revenue by payment method
+        payment_methods = {}
+        for transaction in transactions:
+            method = transaction.payment_method or 'Other'
+            if method not in payment_methods:
+                payment_methods[method] = 0
+            payment_methods[method] += transaction.total
+        
+        # Convert to list for chart display
+        payment_methods_list = [
+            {'method': method, 'amount': amount}
+            for method, amount in payment_methods.items()
+        ]
+        
+        # Calculate recurring donor statistics
+        recurring_donors_count = 0
+        new_donors_count = 0
+        this_month_start = datetime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        
+        # Get all service categories for the reports
+        service_categories = ServiceCategory.query.all()
         
         return render_template(
             'reports.html',
-            transactions=transactions,
+            transactions=recent_transactions,
+            start_date=start_date,
+            end_date=end_date,
+            report_type=report_type,
             total_revenue=total_revenue,
             avg_transaction=avg_transaction,
-            financial_reports=financial_reports,
+            daily_revenue=daily_revenue_list,
+            monthly_revenue=monthly_revenue_list,
+            top_services=top_services,
+            payment_methods=payment_methods_list,
+            donations=donations,
+            campaigns=campaigns,
+            total_donations=total_donations,
+            donation_count=donation_count,
+            recurring_donors_count=recurring_donors_count,
+            new_donors_count=new_donors_count,
+            financial_reports=donations[:5],  # Use most recent donations for financial reports section
             active_grants=active_grants,
+            pending_grants=pending_grants,
+            completed_grants=completed_grants,
+            upcoming_grants=upcoming_grants,
             total_grant_funding=total_grant_funding,
-            format_currency=format_currency
+            service_categories=service_categories,
+            format_currency=format_currency,
+            current_year=datetime.now().year
         )
     except Exception as e:
+        app.logger.error(f"Error loading reports: {str(e)}", exc_info=True)
         flash(f'Error loading reports: {str(e)}', 'error')
         return render_template('reports.html')
 

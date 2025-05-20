@@ -253,75 +253,267 @@
 
         <!-- Transactions Tab -->
         <div class="tab-pane fade" id="transactions" role="tabpanel" aria-labelledby="transactions-tab">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 font-weight-bold text-primary">Recent Transactions</h6>
-                    <div class="input-group w-50">
-                        <input type="text" class="form-control bg-light border-0 small" placeholder="Search transactions..." id="transactionSearch">
-                        <div class="input-group-append">
-                            <button class="btn btn-primary" type="button">
-                                <i class="fas fa-search fa-sm"></i>
-                            </button>
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Transaction Summary</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <h6 class="small text-muted">Total Transactions</h6>
+                                <h2>{{ transactions|length }}</h2>
+                            </div>
+                            <div class="mb-3">
+                                <h6 class="small text-muted">Average Amount</h6>
+                                <h2>{{ format_currency(avg_transaction) }}</h2>
+                            </div>
+                            <div class="mb-3">
+                                <h6 class="small text-muted">Revenue by Payment Method</h6>
+                                <div class="chart-container" style="height: 200px">
+                                    <canvas id="paymentMethodChart"></canvas>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-hover" id="transactionsTable" width="100%" cellspacing="0">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Date</th>
-                                    <th>Client</th>
-                                    <th>Items</th>
-                                    <th>Amount</th>
-                                    <th>Payment Method</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for transaction in transactions %}
-                                <tr>
-                                    <td>{{ transaction.id }}</td>
-                                    <td>{{ transaction.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-                                    <td>
-                                        {% if transaction.client %}
-                                            {{ transaction.client.first_name }} {{ transaction.client.last_name }}
+                <div class="col-md-8">
+                    <div class="card shadow">
+                        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                            <h6 class="m-0 font-weight-bold text-primary">Daily Transaction Volume</h6>
+                            <div class="dropdown no-arrow">
+                                <a class="dropdown-toggle" href="#" role="button" id="transactionVolumeDropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="transactionVolumeDropdown">
+                                    <div class="dropdown-header">View Options:</div>
+                                    <a class="dropdown-item" href="#" data-view="count">Transaction Count</a>
+                                    <a class="dropdown-item" href="#" data-view="amount">Transaction Amount</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item" href="#" data-period="daily">Daily</a>
+                                    <a class="dropdown-item" href="#" data-period="weekly">Weekly</a>
+                                    <a class="dropdown-item" href="#" data-period="monthly">Monthly</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="transactionVolumeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <ul class="nav nav-tabs mb-4" id="transactionTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="all-transactions-tab" data-bs-toggle="tab" data-bs-target="#all-transactions" type="button" role="tab" aria-controls="all-transactions" aria-selected="true">All Transactions</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="detailed-register-tab" data-bs-toggle="tab" data-bs-target="#detailed-register" type="button" role="tab" aria-controls="detailed-register" aria-selected="false">Detailed Register</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="refunds-tab" data-bs-toggle="tab" data-bs-target="#refunds" type="button" role="tab" aria-controls="refunds" aria-selected="false">Refunds</button>
+                </li>
+            </ul>
+            
+            <div class="tab-content" id="transactionTabContent">
+                <!-- All Transactions -->
+                <div class="tab-pane fade show active" id="all-transactions" role="tabpanel" aria-labelledby="all-transactions-tab">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                            <h6 class="m-0 font-weight-bold text-primary">Transaction Register</h6>
+                            <div class="input-group w-50">
+                                <input type="text" class="form-control bg-light border-0 small" placeholder="Search transactions..." id="transactionSearch">
+                                <div class="input-group-append">
+                                    <button class="btn btn-primary" type="button">
+                                        <i class="fas fa-search fa-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover" id="transactionsTable" width="100%" cellspacing="0">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Date</th>
+                                            <th>Client</th>
+                                            <th>Items</th>
+                                            <th>Amount</th>
+                                            <th>Payment Method</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for transaction in transactions %}
+                                        <tr>
+                                            <td>{{ transaction.id }}</td>
+                                            <td>{{ transaction.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                            <td>
+                                                {% if transaction.client %}
+                                                    {{ transaction.client.first_name }} {{ transaction.client.last_name }}
+                                                {% else %}
+                                                    Anonymous
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if transaction.items %}
+                                                    {{ transaction.items|length }} items
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ format_currency(transaction.total) }}</td>
+                                            <td>{{ transaction.payment_method|default('Unknown') }}</td>
+                                            <td>
+                                                <span class="badge bg-success">Completed</span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-primary view-transaction" data-id="{{ transaction.id }}">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-info print-receipt" data-id="{{ transaction.id }}">
+                                                        <i class="fas fa-print"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
                                         {% else %}
-                                            Anonymous
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if transaction.items %}
-                                            {{ transaction.items|length }} items
+                                        <tr>
+                                            <td colspan="8" class="text-center">No transactions found</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Detailed Register -->
+                <div class="tab-pane fade" id="detailed-register" role="tabpanel" aria-labelledby="detailed-register-tab">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Detailed Transaction Register</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered table-hover" id="detailedRegisterTable" width="100%" cellspacing="0">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Trans ID</th>
+                                            <th>Client</th>
+                                            <th>Item</th>
+                                            <th>Category</th>
+                                            <th>Description</th>
+                                            <th>Quantity</th>
+                                            <th>Unit Price</th>
+                                            <th>Total</th>
+                                            <th>Payment</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for transaction in transactions %}
+                                            {% if transaction.items %}
+                                                {% for item in transaction.items %}
+                                                <tr>
+                                                    <td>{{ transaction.created_at.strftime('%Y-%m-%d') }}</td>
+                                                    <td>{{ transaction.id }}</td>
+                                                    <td>
+                                                        {% if transaction.client %}
+                                                            {{ transaction.client.first_name }} {{ transaction.client.last_name }}
+                                                        {% else %}
+                                                            Anonymous
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if item.service %}
+                                                            {{ item.service.name }}
+                                                        {% elif item.item_name %}
+                                                            {{ item.item_name }}
+                                                        {% else %}
+                                                            Item #{{ item.id }}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {% if item.item_type %}
+                                                            {{ item.item_type|capitalize }}
+                                                        {% elif item.service and item.service.category %}
+                                                            {{ item.service.category.name }}
+                                                        {% else %}
+                                                            Uncategorized
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>{{ item.description|default('') }}</td>
+                                                    <td>{{ item.quantity|default(1) }}</td>
+                                                    <td>{{ format_currency(item.price) }}</td>
+                                                    <td>{{ format_currency(item.price * (item.quantity|default(1))) }}</td>
+                                                    <td>{{ transaction.payment_method|default('Unknown') }}</td>
+                                                </tr>
+                                                {% endfor %}
+                                            {% else %}
+                                                <tr>
+                                                    <td>{{ transaction.created_at.strftime('%Y-%m-%d') }}</td>
+                                                    <td>{{ transaction.id }}</td>
+                                                    <td>
+                                                        {% if transaction.client %}
+                                                            {{ transaction.client.first_name }} {{ transaction.client.last_name }}
+                                                        {% else %}
+                                                            Anonymous
+                                                        {% endif %}
+                                                    </td>
+                                                    <td colspan="5">No itemized data available</td>
+                                                    <td>{{ format_currency(transaction.total) }}</td>
+                                                    <td>{{ transaction.payment_method|default('Unknown') }}</td>
+                                                </tr>
+                                            {% endif %}
                                         {% else %}
-                                            -
-                                        {% endif %}
-                                    </td>
-                                    <td>{{ format_currency(transaction.total) }}</td>
-                                    <td>{{ transaction.payment_method|default('Unknown') }}</td>
-                                    <td>
-                                        <span class="badge bg-success">Completed</span>
-                                    </td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm">
-                                            <button type="button" class="btn btn-outline-primary view-transaction" data-id="{{ transaction.id }}">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                            <button type="button" class="btn btn-outline-info print-receipt" data-id="{{ transaction.id }}">
-                                                <i class="fas fa-print"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                                {% else %}
-                                <tr>
-                                    <td colspan="8" class="text-center">No transactions found</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                                        <tr>
+                                            <td colspan="10" class="text-center">No transaction data available</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Refunds Tab -->
+                <div class="tab-pane fade" id="refunds" role="tabpanel" aria-labelledby="refunds-tab">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Refund Transactions</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover" id="refundsTable" width="100%" cellspacing="0">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Refund ID</th>
+                                            <th>Original Trans</th>
+                                            <th>Client</th>
+                                            <th>Reason</th>
+                                            <th>Amount</th>
+                                            <th>Status</th>
+                                            <th>Processed By</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Sample refund data - in a real environment, this would be populated from the database -->
+                                        <tr>
+                                            <td colspan="8" class="text-center">No refund transactions found</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -367,7 +559,7 @@
                                 <div class="col mr-2">
                                     <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
                                         Total Donations</div>
-                                    <div class="h5 mb-0 font-weight-bold text-gray-800">$12,450.00</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">{{ format_currency(total_donations) }}</div>
                                 </div>
                                 <div class="col-auto">
                                     <i class="fas fa-heart fa-2x text-gray-300"></i>
@@ -383,7 +575,7 @@
                                 <div class="col mr-2">
                                     <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
                                         Recurring Donors</div>
-                                    <div class="h5 mb-0 font-weight-bold text-gray-800">27</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">{{ recurring_donors_count }}</div>
                                 </div>
                                 <div class="col-auto">
                                     <i class="fas fa-sync fa-2x text-gray-300"></i>
@@ -399,7 +591,7 @@
                                 <div class="col mr-2">
                                     <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
                                         New Donors (This Month)</div>
-                                    <div class="h5 mb-0 font-weight-bold text-gray-800">8</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">{{ new_donors_count }}</div>
                                 </div>
                                 <div class="col-auto">
                                     <i class="fas fa-user-plus fa-2x text-gray-300"></i>
@@ -410,9 +602,62 @@
                 </div>
             </div>
             
+            <div class="row mb-4">
+                <div class="col-lg-8">
+                    <div class="card shadow">
+                        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                            <h6 class="m-0 font-weight-bold text-primary">Donation Trends</h6>
+                            <div class="dropdown no-arrow">
+                                <a class="dropdown-toggle" href="#" role="button" id="donationTrendDropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="donationTrendDropdown">
+                                    <div class="dropdown-header">View Options:</div>
+                                    <a class="dropdown-item" href="#" data-period="weekly">Weekly</a>
+                                    <a class="dropdown-item" href="#" data-period="monthly">Monthly</a>
+                                    <a class="dropdown-item" href="#" data-period="quarterly">Quarterly</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item" href="#" data-view="amount">Amount</a>
+                                    <a class="dropdown-item" href="#" data-view="count">Donation Count</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="donationTrendsChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card shadow">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Donation Distribution</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="donationDistributionChart"></canvas>
+                            </div>
+                            <div class="mt-3 small text-center">
+                                <div class="d-flex flex-wrap justify-content-center gap-3">
+                                    <span><i class="fas fa-circle text-primary"></i> One-time</span>
+                                    <span><i class="fas fa-circle text-success"></i> Recurring</span>
+                                    <span><i class="fas fa-circle text-info"></i> Major Gifts</span>
+                                    <span><i class="fas fa-circle text-warning"></i> Grants</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Campaigns & Performance -->
             <div class="card shadow mb-4">
-                <div class="card-header py-3">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
                     <h6 class="m-0 font-weight-bold text-primary">Donation Campaigns & Performance</h6>
+                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#newCampaignModal">
+                        <i class="fas fa-plus fa-sm text-white-50 me-1"></i>New Campaign
+                    </button>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -426,9 +671,49 @@
                                     <th>Current</th>
                                     <th>Progress</th>
                                     <th>Donors</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
+                                {% for campaign in campaigns %}
+                                <tr>
+                                    <td>{{ campaign.name }}</td>
+                                    <td>{{ campaign.start_date.strftime('%Y-%m-%d') if campaign.start_date else 'Ongoing' }}</td>
+                                    <td>{{ campaign.end_date.strftime('%Y-%m-%d') if campaign.end_date else 'Ongoing' }}</td>
+                                    <td>{{ format_currency(campaign.goal_amount) if campaign.goal_amount else 'N/A' }}</td>
+                                    <td>{{ format_currency(campaign.current_amount) if campaign.current_amount else '$0.00' }}</td>
+                                    <td>
+                                        {% if campaign.goal_amount and campaign.current_amount %}
+                                            {% set progress = (campaign.current_amount / campaign.goal_amount * 100)|int %}
+                                            <div class="progress progress-sm">
+                                                <div class="progress-bar {% if progress >= 75 %}bg-success{% elif progress >= 40 %}bg-info{% else %}bg-warning{% endif %}" 
+                                                     role="progressbar" 
+                                                     style="width: {{ progress }}%" 
+                                                     aria-valuenow="{{ progress }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100"></div>
+                                            </div>
+                                            <div class="small text-gray-600 text-center mt-1">{{ progress }}% Complete</div>
+                                        {% else %}
+                                            <div class="text-center">-</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">{{ campaign.donor_count|default('0') }}</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-primary view-campaign" data-id="{{ campaign.id }}">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-info campaign-report" data-id="{{ campaign.id }}">
+                                                <i class="fas fa-chart-bar"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-success campaign-email" data-id="{{ campaign.id }}">
+                                                <i class="fas fa-envelope"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
                                 <tr>
                                     <td>Spring Fundraiser</td>
                                     <td>2025-03-01</td>
@@ -439,8 +724,22 @@
                                         <div class="progress progress-sm">
                                             <div class="progress-bar bg-success" role="progressbar" style="width: 78%" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100"></div>
                                         </div>
+                                        <div class="small text-gray-600 text-center mt-1">78% Complete</div>
                                     </td>
-                                    <td>42</td>
+                                    <td class="text-center">42</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-info">
+                                                <i class="fas fa-chart-bar"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-success">
+                                                <i class="fas fa-envelope"></i>
+                                            </button>
+                                        </div>
+                                    </td>
                                 </tr>
                                 <tr>
                                     <td>Equipment Fund</td>
@@ -452,25 +751,178 @@
                                         <div class="progress progress-sm">
                                             <div class="progress-bar bg-info" role="progressbar" style="width: 52%" aria-valuenow="52" aria-valuemin="0" aria-valuemax="100"></div>
                                         </div>
+                                        <div class="small text-gray-600 text-center mt-1">52% Complete</div>
                                     </td>
-                                    <td>18</td>
-                                </tr>
-                                <tr>
-                                    <td>Community Outreach</td>
-                                    <td>2025-04-01</td>
-                                    <td>2025-10-31</td>
-                                    <td>$15,000.00</td>
-                                    <td>$2,000.00</td>
+                                    <td class="text-center">18</td>
                                     <td>
-                                        <div class="progress progress-sm">
-                                            <div class="progress-bar bg-warning" role="progressbar" style="width: 13%" aria-valuenow="13" aria-valuemin="0" aria-valuemax="100"></div>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-info">
+                                                <i class="fas fa-chart-bar"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-success">
+                                                <i class="fas fa-envelope"></i>
+                                            </button>
                                         </div>
                                     </td>
-                                    <td>9</td>
                                 </tr>
+                                {% endfor %}
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+            
+            <!-- Recent Donations -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Donations</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" id="donationsTable" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Donor</th>
+                                    <th>Campaign</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for donation in donations %}
+                                <tr>
+                                    <td>{{ donation.created_at.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        {% if donation.donor %}
+                                            {{ donation.donor.first_name }} {{ donation.donor.last_name }}
+                                        {% else %}
+                                            Anonymous
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if donation.campaign %}
+                                            {{ donation.campaign.name }}
+                                        {% else %}
+                                            General
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ format_currency(donation.amount) }}</td>
+                                    <td>{{ donation.payment_method|default('N/A') }}</td>
+                                    <td>{{ donation.donation_type|default('One-time')|capitalize }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if donation.status == 'completed' %}success{% elif donation.status == 'pending' %}warning{% else %}secondary{% endif %}">
+                                            {{ donation.status|default('completed')|capitalize }}
+                                        </span>
+                                    </td>
+                                    <td>{{ donation.notes|default('')|truncate(20) }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td>2025-05-15</td>
+                                    <td>John Smith</td>
+                                    <td>Spring Fundraiser</td>
+                                    <td>$250.00</td>
+                                    <td>Credit Card</td>
+                                    <td>One-time</td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td>In memory of Jane Doe</td>
+                                </tr>
+                                <tr>
+                                    <td>2025-05-12</td>
+                                    <td>Sarah Johnson</td>
+                                    <td>Equipment Fund</td>
+                                    <td>$100.00</td>
+                                    <td>PayPal</td>
+                                    <td>One-time</td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td>2025-05-10</td>
+                                    <td>Robert Williams</td>
+                                    <td>Spring Fundraiser</td>
+                                    <td>$500.00</td>
+                                    <td>Check</td>
+                                    <td>One-time</td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td>Requested tax receipt</td>
+                                </tr>
+                                <tr>
+                                    <td>2025-05-05</td>
+                                    <td>Anonymous</td>
+                                    <td>Community Outreach</td>
+                                    <td>$1,000.00</td>
+                                    <td>Bank Transfer</td>
+                                    <td>One-time</td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td>Anonymous donation</td>
+                                </tr>
+                                <tr>
+                                    <td>2025-05-01</td>
+                                    <td>Emily Jones</td>
+                                    <td>General</td>
+                                    <td>$50.00</td>
+                                    <td>Credit Card</td>
+                                    <td>Recurring</td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td>Monthly donation</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- New Campaign Modal -->
+        <div class="modal fade" id="newCampaignModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Create New Fundraising Campaign</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="/fundraising/campaign/create" method="post">
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="campaign-name" class="form-label">Campaign Name</label>
+                                <input type="text" class="form-control" id="campaign-name" name="name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="campaign-description" class="form-label">Description</label>
+                                <textarea class="form-control" id="campaign-description" name="description" rows="3"></textarea>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="campaign-start-date" class="form-label">Start Date</label>
+                                    <input type="date" class="form-control" id="campaign-start-date" name="start_date">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="campaign-end-date" class="form-label">End Date</label>
+                                    <input type="date" class="form-control" id="campaign-end-date" name="end_date">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="campaign-goal" class="form-label">Goal Amount</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="campaign-goal" name="goal_amount" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Create Campaign</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
