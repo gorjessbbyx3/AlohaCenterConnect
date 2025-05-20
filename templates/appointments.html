@@ -655,7 +655,101 @@
     </div>
     
     <div class="app-container">
-        <!-- Main Calendar Area (3/4 width) -->
+        <!-- Sidebar Area (1/4 width) - Now on the left side -->
+        <div class="sidebar">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Mini Calendar</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mini-calendar-header">
+                        <button id="prev-month" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <span id="month-year" class="fw-bold">May 2025</span>
+                        <button id="next-month" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="mini-calendar">
+                        <div class="calendar-weekday">Su</div>
+                        <div class="calendar-weekday">Mo</div>
+                        <div class="calendar-weekday">Tu</div>
+                        <div class="calendar-weekday">We</div>
+                        <div class="calendar-weekday">Th</div>
+                        <div class="calendar-weekday">Fr</div>
+                        <div class="calendar-weekday">Sa</div>
+                        
+                        <!-- Calendar days will be inserted here by JavaScript -->
+                        <div id="calendar-days"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Today's Schedule</h5>
+                    <a href="{{ url_for('reports') }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-chart-line"></i>
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for appointment in todays_appointments %}
+                        <div class="list-group-item p-2 daily-appointment" data-appointment-id="{{ appointment.id }}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold">{{ appointment.client.first_name }} {{ appointment.client.last_name }}</div>
+                                    <div class="small text-muted">
+                                        <span class="time-badge">{{ appointment.start_time.strftime('%H:%M') }} - {{ appointment.end_time.strftime('%H:%M') }}</span>
+                                        {{ appointment.room.name }}
+                                    </div>
+                                </div>
+                                <span class="badge rounded-pill bg-{{ 'success' if appointment.status == 'checked-in' else 'primary' if appointment.status == 'scheduled' else 'secondary' }}">
+                                    {{ appointment.status|capitalize }}
+                                </span>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="list-group-item p-3 text-center text-muted">
+                            <i class="far fa-calendar-check mb-2"></i>
+                            <p class="mb-0">No appointments scheduled for today.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <a href="{{ url_for('reports', date=selected_date) }}" class="btn btn-sm btn-outline-secondary w-100">
+                        <i class="fas fa-file-alt me-1"></i> Daily Report
+                    </a>
+                </div>
+            </div>
+            
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        <a href="{{ url_for('new_appointment') }}" class="list-group-item list-group-item-action py-2">
+                            <i class="fas fa-plus-circle me-2 text-success"></i> New Appointment
+                        </a>
+                        <a href="{{ url_for('pos') }}" class="list-group-item list-group-item-action py-2">
+                            <i class="fas fa-cash-register me-2 text-primary"></i> Point of Sale
+                        </a>
+                        <a href="{{ url_for('reports') }}" class="list-group-item list-group-item-action py-2">
+                            <i class="fas fa-chart-bar me-2 text-info"></i> View Reports
+                        </a>
+                        <a href="{{ url_for('reports', date=selected_date) }}" class="list-group-item list-group-item-action py-2">
+                            <i class="fas fa-file-alt me-2 text-warning"></i> Unprocessed Appointments
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Calendar Area (3/4 width) - Now on the right side -->
         <div class="main-content">
             <div class="calendar-container px-3">
         <div class="calendar-header">
