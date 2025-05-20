@@ -506,39 +506,51 @@
                             <div class="room-status-grid">
                                 {% for room_info in room_status %}
                                 <div class="room-card {% if room_info.is_available %}available{% else %}occupied{% endif %}">
-                                    <div class="room-card-header">
-                                        <div class="room-status-indicator {% if not room_info.is_available %}occupied{% endif %}"></div>
-                                        <div class="room-status-time">
-                                            {% if room_info.current_appointment %}
-                                                <span style="font-size: 0.65rem; color: #6c757d;">
-                                                    {{ room_info.current_appointment.end_time.strftime('%I:%M %p') }}
+                                    <div class="room-card-header" style="background-color: {% if room_info.is_available %}#d1fae5{% else %}#fee2e2{% endif %}; padding: 6px 10px; border-bottom: 1px solid {% if room_info.is_available %}#10b981{% else %}#ef4444{% endif %}; border-radius: 4px 4px 0 0;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                                            <div>
+                                                <span style="font-weight: bold; color: {% if room_info.is_available %}#047857{% else %}#b91c1c{% endif %};">
+                                                    {% if room_info.is_available %}
+                                                        <i class="fas fa-check-circle"></i> Available
+                                                    {% else %}
+                                                        <i class="fas fa-times-circle"></i> Occupied
+                                                    {% endif %}
                                                 </span>
-                                            {% endif %}
+                                            </div>
+                                            <div>
+                                                {% if room_info.current_appointment %}
+                                                    <span style="font-size: 0.65rem; color: #6c757d;">
+                                                        Available at: {{ room_info.current_appointment.end_time.strftime('%I:%M %p') }}
+                                                    </span>
+                                                {% endif %}
+                                            </div>
                                         </div>
                                     </div>
                                     
-                                    <div class="room-card-body">
-                                        <h4 class="room-name">{{ room_info.room.name }}</h4>
+                                    <div class="room-card-body" style="padding: 8px 10px;">
+                                        <h4 class="room-name" style="font-size: 0.9rem; font-weight: bold; margin-bottom: 6px;">{{ room_info.room.name }}</h4>
                                         
                                         {% if room_info.room.capacity > 0 %}
-                                        <div class="chair-indicators">
-                                            {% for chair in room_info.chairs %}
-                                                <div class="chair-indicator {% if chair %}occupied{% else %}available{% endif %}"></div>
-                                            {% endfor %}
-                                            <span class="ms-2" style="font-size: 0.65rem; color: #6c757d;">
-                                                <strong>Available: {{ room_info.available_chairs }} chairs</strong>
+                                        <div style="margin-bottom: 6px;">
+                                            <span style="font-size: 0.75rem; font-weight: 500; color: #4b5563;">
+                                                <i class="fas fa-chair"></i> {{ room_info.available_chairs }} of {{ room_info.room.capacity }} chairs available
                                             </span>
+                                            <div class="progress" style="height: 6px; margin-top: 4px;">
+                                                <div class="progress-bar {% if room_info.is_available %}bg-success{% else %}bg-danger{% endif %}" 
+                                                     role="progressbar" 
+                                                     style="width: {{ (room_info.available_chairs / room_info.room.capacity) * 100 }}%;" 
+                                                     aria-valuenow="{{ room_info.available_chairs }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="{{ room_info.room.capacity }}">
+                                                </div>
+                                            </div>
                                         </div>
                                         {% endif %}
                                         
                                         {% if room_info.current_appointment %}
-                                            <div style="font-size: 0.7rem;">
-                                                {{ room_info.current_appointment.client.first_name }} 
+                                            <div style="font-size: 0.7rem; margin-top: 5px;">
+                                                <i class="fas fa-user"></i> {{ room_info.current_appointment.client.first_name }} 
                                                 {{ room_info.current_appointment.client.last_name }}
-                                            </div>
-                                        {% else %}
-                                            <div style="font-size: 0.7rem; font-weight: bold; color: #10b981;">
-                                                Available
                                             </div>
                                         {% endif %}
                                     </div>
