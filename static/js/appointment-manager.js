@@ -52,7 +52,23 @@ function navigateToDay(offset) {
     let currentDay = urlParams.get('day');
     
     if (!currentDay) {
-        currentDay = formatDate(new Date());
+        // Check if there's a date displayed in the day title header
+        const dayTitleHeader = document.querySelector('.day-title h4');
+        if (dayTitleHeader) {
+            // Try to parse the date from the header
+            try {
+                const headerDate = new Date(dayTitleHeader.textContent);
+                if (!isNaN(headerDate.getTime())) {
+                    currentDay = formatDate(headerDate);
+                } else {
+                    currentDay = formatDate(new Date());
+                }
+            } catch (e) {
+                currentDay = formatDate(new Date());
+            }
+        } else {
+            currentDay = formatDate(new Date());
+        }
     }
     
     // Calculate new date

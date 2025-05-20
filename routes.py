@@ -3795,6 +3795,55 @@ def calendly_webhook():
         logging.error(f"Error processing Calendly webhook: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+# Appointment API endpoint for detail modal
+@app.route('/appointments/<int:appointment_id>/details', methods=['GET'])
+@login_required
+def get_appointment_details_json(appointment_id):
+    """API endpoint to get appointment details in JSON format for the modal popup"""
+    appointment = Appointment.query.get_or_404(appointment_id)
+    
+    # Format services for JSON response
+    services = []
+    for appt_service in appointment.appointment_services:
+        if appt_service.service:
+            services.append({
+                'name': appt_service.service.name,
+                'price': float(appt_service.price if appt_service.price else appt_service.service.price),
+                'duration': appt_service.service.duration
+            })
+    
+    # Calculate total price
+    total_price = sum(service['price'] for service in services)
+    
+    # Format client info
+    client_name = f"{appointment.client.first_name} {appointment.client.last_name}" if appointment.client else "N/A"
+    client_phone = appointment.client.phone if appointment.client else None
+    client_email = appointment.client.email if appointment.client else None
+    
+    # Format appointment data for JSON response
+    appointment_data = {
+        'id': appointment.id,
+        'client_name': client_name,
+        'client_phone': client_phone,
+        'client_email': client_email,
+        'start_date': appointment.start_time.strftime('%A, %B %d, %Y') if appointment.start_time else None,
+        'start_time': appointment.start_time.strftime('%I:%M %p') if appointment.start_time else None,
+        'end_time': appointment.end_time.strftime('%I:%M %p') if appointment.end_time else None,
+        'status': appointment.status,
+        'room': appointment.room.name if appointment.room else None,
+        'payment_status': appointment.payment_status or 'unpaid',
+        'notes': appointment.notes,
+        'services': services,
+        'total_price': total_price,
+        'is_group_booking': appointment.is_group_booking,
+        'seats_booked': appointment.seats_booked
+    }
+    
+    return jsonify({
+        'success': True,
+        'appointment': appointment_data
+    })
+
 # API routes for calendar
 @app.route('/api/appointments')
 @login_required
