@@ -77,13 +77,13 @@
                 </div>
                 <div class="card-body">
                     <div class="d-flex flex-wrap gap-3">
-                        {% for room in rooms %}
-                        <div class="p-3 rounded text-center" style="min-width: 120px; border: 1px solid {% if room.is_available %}#4caf50{% else %}#f44336{% endif %}; 
-                            background-color: {% if room.is_available %}#e8f5e9{% else %}#ffebee{% endif %};">
-                            <div class="fw-bold mb-1">{{ room.name }}</div>
+                        {% for room_data in room_status %}
+                        <div class="p-3 rounded text-center" style="min-width: 120px; border: 1px solid {% if room_data.is_available %}#4caf50{% else %}#f44336{% endif %}; 
+                            background-color: {% if room_data.is_available %}#e8f5e9{% else %}#ffebee{% endif %};">
+                            <div class="fw-bold mb-1">{{ room_data.room.name }}</div>
                             <div>
-                                <span class="badge {% if room.is_available %}bg-success{% else %}bg-danger{% endif %}">
-                                    {% if room.is_available %}AVAILABLE{% else %}OCCUPIED{% endif %}
+                                <span class="badge {% if room_data.is_available %}bg-success{% else %}bg-danger{% endif %}">
+                                    {% if room_data.is_available %}AVAILABLE{% else %}OCCUPIED{% endif %}
                                 </span>
                             </div>
                             
