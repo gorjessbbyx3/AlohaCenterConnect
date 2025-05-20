@@ -939,6 +939,128 @@
             </div>
         </div>
         
+        <!-- Sidebar (1/4 width) -->
+        <div class="sidebar">
+            <!-- Mini Calendar -->
+            <div class="card mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Calendar</h5>
+                </div>
+                <div class="card-body p-2">
+                    <div class="mini-calendar-header">
+                        <button class="btn btn-sm btn-outline-secondary" id="prev-month-btn">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <h6 class="mb-0" id="mini-calendar-month">{{ start_date_obj.strftime('%B %Y') }}</h6>
+                        <button class="btn btn-sm btn-outline-secondary" id="next-month-btn">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="mini-calendar">
+                        <!-- Weekday headers -->
+                        <div class="calendar-weekday">Su</div>
+                        <div class="calendar-weekday">Mo</div>
+                        <div class="calendar-weekday">Tu</div>
+                        <div class="calendar-weekday">We</div>
+                        <div class="calendar-weekday">Th</div>
+                        <div class="calendar-weekday">Fr</div>
+                        <div class="calendar-weekday">Sa</div>
+                        
+                        <!-- Calendar days will be filled in by JavaScript -->
+                        <div id="mini-calendar-days" class="mini-calendar-days-container"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="card mb-3">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('new_appointment') }}" class="btn btn-outline-success">
+                            <i class="fas fa-plus-circle me-2"></i>New Appointment
+                        </a>
+                        <button class="btn btn-outline-primary" id="block-time-btn" data-bs-toggle="modal" data-bs-target="#setup-cleanup-modal">
+                            <i class="fas fa-cube me-2"></i>Block Time Slot
+                        </button>
+                        <button class="btn btn-outline-info" id="add-event-btn" data-bs-toggle="modal" data-bs-target="#add-event-modal">
+                            <i class="fas fa-calendar-plus me-2"></i>Add Event
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Today's Schedule -->
+            <div class="card mb-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Today's Schedule</h5>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush" id="today-schedule">
+                        <!-- This will be populated with today's appointments -->
+                        <li class="list-group-item text-center p-3" id="no-appointments-today">
+                            <i class="fas fa-calendar-times me-2"></i>No appointments today
+                        </li>
+                        <!-- Sample appointments will be replaced by JavaScript -->
+                        <li class="list-group-item p-2 d-none appointment-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="time-badge">10:00</span>
+                                    <span class="fw-bold client-name">Jane Smith</span>
+                                </div>
+                                <span class="badge rounded-pill bg-primary status-badge">
+                                    Scheduled
+                                </span>
+                            </div>
+                            <div class="text-muted small">
+                                <span class="service-name">Massage Therapy</span>
+                                (<span class="room-name">Room A</span>)
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Appointment Legend -->
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Legend</h5>
+                </div>
+                <div class="card-body p-2">
+                    <div class="d-flex flex-column gap-2">
+                        <div class="d-flex align-items-center">
+                            <div class="color-box me-2" style="background-color: #4dabf7; width: 15px; height: 15px; border-radius: 3px;"></div>
+                            <span>Scheduled</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="color-box me-2" style="background-color: #82c91e; width: 15px; height: 15px; border-radius: 3px;"></div>
+                            <span>Checked In</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="color-box me-2" style="background-color: #adb5bd; width: 15px; height: 15px; border-radius: 3px;"></div>
+                            <span>Completed</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="color-box me-2" style="background-color: #ff6b6b; width: 15px; height: 15px; border-radius: 3px;"></div>
+                            <span>Cancelled</span>
+                        </div>
+                        <div class="mt-2 pt-2 border-top">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-circle text-success me-2" style="font-size: 10px;"></i>
+                                <span>Payment Complete</span>
+                            </div>
+                            <div class="d-flex align-items-center mt-1">
+                                <i class="fas fa-circle text-warning me-2" style="font-size: 10px;"></i>
+                                <span>Payment Pending</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
         <!-- LIST VIEW -->
         <div class="view-container list-view-container" data-view-type="list" style="display: none;">
             <div class="list-view">
