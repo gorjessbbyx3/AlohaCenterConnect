@@ -537,18 +537,49 @@
     document.addEventListener('DOMContentLoaded', function() {
         const stickyNoteContent = document.getElementById('sticky-note-content');
         const saveNoteBtn = document.getElementById('save-note-btn');
+        const themeToggle = document.getElementById('theme-toggle');
+        
+        // Initialize theme from localStorage
+        if (localStorage.getItem('darkTheme') === 'true') {
+            document.body.classList.add('dark-theme');
+            themeToggle.checked = true;
+        } else if (localStorage.getItem('soothingTheme') === 'true') {
+            document.body.classList.add('soothing-theme');
+            themeToggle.checked = false;
+        }
+        
+        // Handle theme toggle
+        themeToggle.addEventListener('change', function() {
+            if (this.checked) {
+                // Switch to dark theme
+                document.body.classList.remove('soothing-theme');
+                document.body.classList.add('dark-theme');
+                localStorage.setItem('darkTheme', 'true');
+                localStorage.setItem('soothingTheme', 'false');
+            } else {
+                // Switch to soothing theme
+                document.body.classList.remove('dark-theme');
+                document.body.classList.add('soothing-theme');
+                localStorage.setItem('darkTheme', 'false');
+                localStorage.setItem('soothingTheme', 'true');
+            }
+        });
         
         // Auto-save when content changes (debounced)
         let saveTimeout;
-        stickyNoteContent.addEventListener('input', function() {
-            clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(saveNote, 1000);
-        });
+        if (stickyNoteContent) {
+            stickyNoteContent.addEventListener('input', function() {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(saveNote, 1000);
+            });
+        }
         
         // Save when save button is clicked
-        saveNoteBtn.addEventListener('click', function() {
-            saveNote();
-        });
+        if (saveNoteBtn) {
+            saveNoteBtn.addEventListener('click', function() {
+                saveNote();
+            });
+        }
         
         function saveNote() {
             const content = stickyNoteContent.value;
@@ -572,6 +603,12 @@
                 console.error('Error saving note:', error);
             });
         }
+        
+        // Draw mini pie charts (if any)
+        document.querySelectorAll('.mini-pie').forEach(pie => {
+            const percentage = pie.getAttribute('data-percentage') || 0;
+            pie.style.setProperty('--percentage', percentage);
+        });
     });
 </script>
 {% endblock %}

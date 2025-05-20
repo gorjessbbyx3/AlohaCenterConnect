@@ -1,452 +1,146 @@
-/* Soothing Color Theme for Aloha Light Center Dashboard */
+/* Soothing Theme CSS - A light, calming color palette */
+
+:root {
+    /* Main color palette */
+    --soothing-primary: #64b5f6;
+    --soothing-secondary: #81c784;
+    --soothing-accent: #ffb74d;
+    --soothing-text: #37474f;
+    --soothing-light-text: #78909c;
+    --soothing-background: #f5f7fa;
+    --soothing-card-bg: #ffffff;
+    --soothing-border: #e0e6ed;
+    --soothing-hover: #f0f4f8;
+    --soothing-highlight: #e1f5fe;
+    
+    /* Status colors */
+    --soothing-success: #66bb6a;
+    --soothing-warning: #ffb74d;
+    --soothing-danger: #ef5350;
+    --soothing-info: #42a5f5;
+}
 
 body.soothing-theme {
-  background-color: #f7f9fc; /* Light blue-grey background */
-  color: #2d3748; /* Dark grey text */
+    background-color: var(--soothing-background);
+    color: var(--soothing-text);
 }
 
-/* Sidebar Theme */
-body.soothing-theme .sidebar {
-  background-color: #e8eef4;
-  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.1);
+/* Card styling */
+.soothing-theme .card {
+    background-color: var(--soothing-card-bg);
+    border: 1px solid var(--soothing-border);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-body.soothing-theme .sidebar .nav-link {
-  color: #4a5568;
+.soothing-theme .card-header {
+    background-color: var(--soothing-card-bg);
+    border-bottom: 1px solid var(--soothing-border);
+    color: var(--soothing-text);
 }
 
-body.soothing-theme .sidebar .nav-link:hover {
-  background-color: #d9e6f2;
-  color: #2c5282;
+/* Typography */
+.soothing-theme h1, .soothing-theme h2, .soothing-theme h3, 
+.soothing-theme h4, .soothing-theme h5, .soothing-theme h6 {
+    color: var(--soothing-text);
 }
 
-body.soothing-theme .sidebar .nav-link.active {
-  color: #2c5282;
-  background-color: #d9e6f2;
-  border-left: 4px solid #4299e1;
+/* Button styling */
+.soothing-theme .btn-primary {
+    background-color: var(--soothing-primary);
+    border-color: var(--soothing-primary);
 }
 
-body.soothing-theme .sidebar .nav-link i {
-  color: #4299e1;
+.soothing-theme .btn-success {
+    background-color: var(--soothing-success);
+    border-color: var(--soothing-success);
 }
 
-/* Card Theme */
-body.soothing-theme .card {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-  border-radius: 12px;
+.soothing-theme .btn-outline-primary {
+    color: var(--soothing-primary);
+    border-color: var(--soothing-primary);
 }
 
-body.soothing-theme .card-header {
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  color: #2d3748;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+.soothing-theme .btn-outline-primary:hover {
+    background-color: var(--soothing-primary);
+    color: white;
 }
 
-body.soothing-theme .card-body {
-  background-color: #ffffff;
-  color: #4a5568;
+/* Table styling */
+.soothing-theme .table {
+    color: var(--soothing-text);
 }
 
-body.soothing-theme .card-footer {
-  background-color: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
+.soothing-theme .table-hover tbody tr:hover {
+    background-color: var(--soothing-highlight);
 }
 
-/* Table Theme */
-body.soothing-theme .table {
-  color: #4a5568;
+.soothing-theme .table thead th {
+    border-bottom: 2px solid var(--soothing-border);
 }
 
-body.soothing-theme .table-striped tbody tr:nth-of-type(odd) {
-  background-color: rgba(237, 242, 247, 0.5);
+/* Form controls */
+.soothing-theme .form-control {
+    border-color: var(--soothing-border);
 }
 
-body.soothing-theme .table thead th {
-  background-color: #e6f0f9;
-  color: #2c5282;
-  border-bottom: 2px solid #d9e6f2;
+.soothing-theme .form-control:focus {
+    border-color: var(--soothing-primary);
+    box-shadow: 0 0 0 0.2rem rgba(100, 181, 246, 0.25);
 }
 
-body.soothing-theme .table td,
-body.soothing-theme .table th {
-  border-top: 1px solid #e2e8f0;
+/* Navbar styling */
+.soothing-theme .navbar {
+    background-color: #ffffff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
 }
 
-body.soothing-theme .table-hover tbody tr:hover {
-  background-color: rgba(225, 232, 240, 0.8);
-  color: #2d3748;
+.soothing-theme .navbar-brand {
+    color: var(--soothing-primary);
 }
 
-/* Form Controls */
-body.soothing-theme .form-control,
-body.soothing-theme .form-select {
-  background-color: #f8fafc;
-  border-color: #e2e8f0;
-  color: #4a5568;
-  border-radius: 8px;
+.soothing-theme .navbar-light .navbar-nav .nav-link {
+    color: var(--soothing-text);
 }
 
-body.soothing-theme .form-control:focus,
-body.soothing-theme .form-select:focus {
-  background-color: #ffffff;
-  border-color: #a3bffa;
-  box-shadow: 0 0 0 0.25rem rgba(66, 153, 225, 0.25);
-  color: #2d3748;
+.soothing-theme .navbar-light .navbar-nav .nav-link:hover,
+.soothing-theme .navbar-light .navbar-nav .nav-link:focus {
+    color: var(--soothing-primary);
 }
 
-body.soothing-theme .input-group-text {
-  background-color: #e6f0f9;
-  border-color: #e2e8f0;
-  color: #4a5568;
+.soothing-theme .navbar-light .navbar-nav .nav-link.active {
+    color: var(--soothing-primary);
 }
 
-/* Navbar Theme */
-body.soothing-theme .navbar-custom {
-  background-color: #4299e1;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+/* Dashboard specific */
+.soothing-theme .quick-action-btn {
+    background-color: var(--soothing-card-bg);
+    color: var(--soothing-text);
+    border-color: var(--soothing-border);
 }
 
-body.soothing-theme .navbar-custom .navbar-brand,
-body.soothing-theme .navbar-custom .nav-link {
-  color: #ffffff;
+.soothing-theme .quick-action-btn:hover {
+    background-color: var(--soothing-hover);
+    transform: translateY(-1px);
 }
 
-/* Headers */
-body.soothing-theme h1, 
-body.soothing-theme h2, 
-body.soothing-theme h3, 
-body.soothing-theme h4, 
-body.soothing-theme h5, 
-body.soothing-theme h6 {
-  color: #2c5282;
+.soothing-theme .revenue-mini-card {
+    background-color: var(--soothing-highlight);
+    border: 1px solid var(--soothing-border);
 }
 
-/* Text and links */
-body.soothing-theme .text-dark {
-  color: #2d3748 !important;
+/* Preserve sticky note styling in all themes */
+.soothing-theme .compact-sticky-note {
+    background-color: #FFFFA5;
 }
 
-body.soothing-theme .text-secondary {
-  color: #718096 !important;
+.soothing-theme .sticky-note-header h6 {
+    color: #664600;
 }
 
-body.soothing-theme a:not(.btn) {
-  color: #3182ce;
+.soothing-theme .compact-note {
+    color: #333;
 }
 
-body.soothing-theme a:not(.btn):hover {
-  color: #2c5282;
-}
-
-/* Modal Theme */
-body.soothing-theme .modal-content {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
-  border-radius: 12px;
-}
-
-body.soothing-theme .modal-header {
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  color: #2d3748;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
-}
-
-body.soothing-theme .modal-footer {
-  background-color: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
-}
-
-/* Dashboard Tiles */
-body.soothing-theme .dashboard-tile {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #4a5568;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
-}
-
-body.soothing-theme .dashboard-tile:hover {
-  background-color: #f8fafc;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
-}
-
-body.soothing-theme .dashboard-tile-icon {
-  color: #4299e1;
-}
-
-/* Room Status Widget */
-body.soothing-theme .room-status-widget {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
-}
-
-body.soothing-theme .room-status-card {
-  background-color: #ffffff;
-  color: #4a5568;
-}
-
-body.soothing-theme .room-card {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-}
-
-/* Available room styling */
-body.soothing-theme .room-card.available {
-  background-color: rgba(72, 187, 120, 0.1);
-  border: 1px solid rgba(72, 187, 120, 0.3);
-}
-
-/* Occupied room styling */
-body.soothing-theme .room-card.occupied {
-  background-color: rgba(237, 100, 166, 0.1);
-  border: 1px solid rgba(237, 100, 166, 0.3);
-}
-
-body.soothing-theme .seat-available {
-  background-color: rgba(72, 187, 120, 0.7);
-}
-
-body.soothing-theme .seat-occupied {
-  background-color: rgba(237, 100, 166, 0.7);
-}
-
-/* Buttons */
-body.soothing-theme .btn-primary {
-  background-color: #4299e1;
-  border-color: #3182ce;
-}
-
-body.soothing-theme .btn-primary:hover {
-  background-color: #3182ce;
-  border-color: #2c5282;
-}
-
-body.soothing-theme .btn-secondary {
-  background-color: #a0aec0;
-  border-color: #a0aec0;
-}
-
-body.soothing-theme .btn-secondary:hover {
-  background-color: #718096;
-  border-color: #718096;
-}
-
-body.soothing-theme .btn-light {
-  background-color: #edf2f7;
-  border-color: #e2e8f0;
-  color: #4a5568;
-}
-
-body.soothing-theme .btn-light:hover {
-  background-color: #e2e8f0;
-  border-color: #cbd5e0;
-  color: #2d3748;
-}
-
-/* Charts */
-body.soothing-theme .chart-container {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
-}
-
-/* Notification dropdown */
-body.soothing-theme .dropdown-menu {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-body.soothing-theme .dropdown-item {
-  color: #4a5568;
-}
-
-body.soothing-theme .dropdown-item:hover, 
-body.soothing-theme .dropdown-item:focus {
-  background-color: #edf2f7;
-  color: #2d3748;
-}
-
-body.soothing-theme .dropdown-divider {
-  border-top: 1px solid #e2e8f0;
-}
-
-/* Pagination */
-body.soothing-theme .page-link {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
-  color: #4a5568;
-}
-
-body.soothing-theme .page-link:hover {
-  background-color: #edf2f7;
-  border-color: #e2e8f0;
-  color: #2d3748;
-}
-
-body.soothing-theme .page-item.active .page-link {
-  background-color: #4299e1;
-  border-color: #4299e1;
-}
-
-/* Alerts */
-body.soothing-theme .alert-primary {
-  background-color: rgba(66, 153, 225, 0.15);
-  border-color: rgba(66, 153, 225, 0.4);
-  color: #2c5282;
-}
-
-body.soothing-theme .alert-success {
-  background-color: rgba(72, 187, 120, 0.15);
-  border-color: rgba(72, 187, 120, 0.4);
-  color: #276749;
-}
-
-body.soothing-theme .alert-danger {
-  background-color: rgba(245, 101, 101, 0.15);
-  border-color: rgba(245, 101, 101, 0.4);
-  color: #c53030;
-}
-
-/* Calendar */
-body.soothing-theme .fc-theme-standard td,
-body.soothing-theme .fc-theme-standard th {
-  border-color: #e2e8f0;
-}
-
-body.soothing-theme .fc-theme-standard .fc-scrollgrid {
-  border-color: #e2e8f0;
-}
-
-body.soothing-theme .fc-theme-standard .fc-col-header-cell {
-  background-color: #e6f0f9;
-  color: #2c5282;
-}
-
-body.soothing-theme .fc-theme-standard .fc-daygrid-day-number,
-body.soothing-theme .fc-theme-standard .fc-col-header-cell-cushion {
-  color: #4a5568;
-}
-
-body.soothing-theme .fc-theme-standard .fc-day-today {
-  background-color: rgba(66, 153, 225, 0.1) !important;
-}
-
-/* Theme Toggle Switch */
-.theme-toggle {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  width: 50px;
-  height: 26px;
-  border-radius: 13px;
-  background-color: #a0aec0;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-  cursor: pointer;
-  z-index: 1000;
-  transition: all 0.3s ease;
-  border: 1px solid #cbd5e0;
-}
-
-.theme-toggle:before {
-  content: '☀️';
-  position: absolute;
-  left: 7px;
-  top: 1px;
-  transition: all 0.3s ease;
-}
-
-.theme-toggle.dark-mode {
-  background-color: #2d3748;
-  border: 1px solid #4a5568;
-}
-
-.theme-toggle.dark-mode:before {
-  content: '🌙';
-  left: 25px;
-}
-
-/* Special elements */
-body.soothing-theme .text-highlight {
-  color: #4299e1 !important;
-}
-
-body.soothing-theme .border-highlight {
-  border-color: #4299e1 !important;
-}
-
-/* Pastel color accents */
-body.soothing-theme .text-primary {
-  color: #4299e1 !important;
-}
-
-body.soothing-theme .text-success {
-  color: #48bb78 !important;
-}
-
-body.soothing-theme .text-danger {
-  color: #ed64a6 !important;
-}
-
-body.soothing-theme .text-warning {
-  color: #ecc94b !important;
-}
-
-body.soothing-theme .text-info {
-  color: #4fd1c5 !important;
-}
-
-/* Progress bars */
-body.soothing-theme .progress {
-  background-color: #edf2f7;
-  border-radius: 8px;
-}
-
-body.soothing-theme .progress-bar {
-  background-color: #4299e1;
-  border-radius: 8px;
-}
-
-/* Sticky Note - keep the sticky note yellow even in soothing theme */
-body.soothing-theme .sticky-note {
-  /* Keep existing sticky note styling from the main CSS */
-  background-color: #FFFFA5;
-}
-
-/* Special gradients for cards with visual hierarchy */
-body.soothing-theme .card.card-gradient-primary {
-  background: linear-gradient(135deg, #ebf8ff 0%, #ffffff 100%);
-}
-
-body.soothing-theme .card.card-gradient-success {
-  background: linear-gradient(135deg, #f0fff4 0%, #ffffff 100%);
-}
-
-body.soothing-theme .card.card-gradient-info {
-  background: linear-gradient(135deg, #e6fffa 0%, #ffffff 100%);
-}
-
-/* Room status indicators with clear visual status */
-body.soothing-theme .badge.badge-available {
-  background-color: #c6f6d5;
-  color: #276749;
-}
-
-body.soothing-theme .badge.badge-occupied {
-  background-color: #fed7e2;
-  color: #97266d;
+.soothing-theme .sticky-note-footer {
+    background-color: rgba(255, 238, 153, 0.5);
 }
