@@ -86,10 +86,14 @@
                         <div class="p-3 rounded text-center" style="min-width: 120px; border: 1px solid {% if room_data.is_available %}#4caf50{% else %}#f44336{% endif %}; 
                             background-color: {% if room_data.is_available %}#e8f5e9{% else %}#ffebee{% endif %};">
                             <div class="fw-bold mb-1">{{ room_data.room.name }}</div>
-                            <div>
-                                <span class="badge {% if room_data.is_available %}bg-success{% else %}bg-danger{% endif %}">
-                                    {% if room_data.is_available %}AVAILABLE{% else %}OCCUPIED{% endif %}
-                                </span>
+                            <div class="d-flex align-items-center justify-content-center">
+                                {% if room_data.is_available %}
+                                    <span class="status-indicator available me-2"></span>
+                                    <span class="status-text available">Available</span>
+                                {% else %}
+                                    <span class="status-indicator occupied me-2"></span>
+                                    <span class="status-text occupied">Occupied</span>
+                                {% endif %}
                             </div>
                             
                             {% if room_data.room.is_group_room %}
@@ -109,6 +113,32 @@
                         {% endfor %}
                     </div>
                 </div>
+                <style>
+                    .status-indicator {
+                        width: 10px;
+                        height: 10px;
+                        border-radius: 50%;
+                        display: inline-block;
+                    }
+                    .status-indicator.available {
+                        background-color: #4caf50;
+                        box-shadow: 0 0 5px #4caf50;
+                    }
+                    .status-indicator.occupied {
+                        background-color: #f44336;
+                        box-shadow: 0 0 5px #f44336;
+                    }
+                    .status-text.available {
+                        color: #2e7d32;
+                        font-size: 0.9rem;
+                        font-weight: 500;
+                    }
+                    .status-text.occupied {
+                        color: #c62828;
+                        font-size: 0.9rem;
+                        font-weight: 500;
+                    }
+                </style>
             </div>
         </div>
         
