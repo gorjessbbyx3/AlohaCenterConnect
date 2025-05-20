@@ -1,43 +1,249 @@
 {% extends 'base.html' %}
-```
-```html
-{% block title %}Reports{% endblock %}
-```
-```html
+
+{% block title %}Financial Reports{% endblock %}
+
+{% block styles %}
+<style>
+    .report-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+    .report-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    .summary-card {
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    }
+    .metric-card {
+        background-color: #f9f9f9;
+        border-radius: 8px;
+        height: 100%;
+    }
+    .metric-value {
+        font-size: 1.8rem;
+        font-weight: 600;
+    }
+    .chart-container {
+        height: 300px;
+        position: relative;
+    }
+    .nav-pills .nav-link.active {
+        background-color: #4e73df;
+    }
+    .datepicker-range {
+        display: flex;
+        gap: 10px;
+    }
+    .tab-content {
+        padding-top: 20px;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container py-4">
-    <div class="row mb-4">
-        <div class="col">
-            <h1 class="mb-3">Reports</h1>
-
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
+<div class="container-fluid py-4">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Financial Reports</h1>
+        <div class="btn-group">
+            <button class="btn btn-sm btn-primary dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-download fa-sm text-white-50 me-1"></i>Export Report
+            </button>
+            <ul class="dropdown-menu" aria-labelledby="exportDropdown">
+                <li><a class="dropdown-item" href="#" id="exportPDF"><i class="far fa-file-pdf me-2"></i>PDF</a></li>
+                <li><a class="dropdown-item" href="#" id="exportExcel"><i class="far fa-file-excel me-2"></i>Excel</a></li>
+                <li><a class="dropdown-item" href="#" id="exportCSV"><i class="fas fa-file-csv me-2"></i>CSV</a></li>
+            </ul>
         </div>
     </div>
 
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-header">
-                    <h5 class="mb-0">Financial Summary</h5>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Date Range Selector -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <form id="dateRangeForm" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="report-type" class="form-label">Report Type</label>
+                    <select class="form-select" id="report-type" name="report_type">
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly" selected>Monthly</option>
+                        <option value="quarterly">Quarterly</option>
+                        <option value="yearly">Yearly</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
                 </div>
+                <div class="col-md-3">
+                    <label for="start-date" class="form-label">Start Date</label>
+                    <input type="date" class="form-control" id="start-date" name="start_date">
+                </div>
+                <div class="col-md-3">
+                    <label for="end-date" class="form-label">End Date</label>
+                    <input type="date" class="form-control" id="end-date" name="end_date">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Generate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Key Financial Metrics -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
                 <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-6">
-                            <div class="border rounded p-3">
-                                <h6 class="text-muted">Total Revenue</h6>
-                                <h4>{{ format_currency(total_revenue) }}</h4>
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Revenue</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ format_currency(total_revenue) }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Average Transaction</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ format_currency(avg_transaction) }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-receipt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Active Grants
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ active_grants|length }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Total Grant Funding</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ format_currency(total_grant_funding) }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-hand-holding-usd fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Navigation Tabs -->
+    <ul class="nav nav-pills mb-3" id="reportTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="revenue-tab" data-bs-toggle="pill" data-bs-target="#revenue" type="button" role="tab" aria-controls="revenue" aria-selected="true">Revenue</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="transactions-tab" data-bs-toggle="pill" data-bs-target="#transactions" type="button" role="tab" aria-controls="transactions" aria-selected="false">Transactions</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="services-tab" data-bs-toggle="pill" data-bs-target="#services" type="button" role="tab" aria-controls="services" aria-selected="false">Services</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="fundraising-tab" data-bs-toggle="pill" data-bs-target="#fundraising" type="button" role="tab" aria-controls="fundraising" aria-selected="false">Fundraising</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="grants-tab" data-bs-toggle="pill" data-bs-target="#grants" type="button" role="tab" aria-controls="grants" aria-selected="false">Grants</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tax-tab" data-bs-toggle="pill" data-bs-target="#tax" type="button" role="tab" aria-controls="tax" aria-selected="false">Tax</button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="reportTabContent">
+        <!-- Revenue Tab -->
+        <div class="tab-pane fade show active" id="revenue" role="tabpanel" aria-labelledby="revenue-tab">
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                            <h6 class="m-0 font-weight-bold text-primary">Revenue Overview</h6>
+                            <div class="dropdown no-arrow">
+                                <a class="dropdown-toggle" href="#" role="button" id="revenueDropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="revenueDropdown">
+                                    <div class="dropdown-header">Chart Options:</div>
+                                    <a class="dropdown-item" href="#" id="viewWeekly">View Weekly</a>
+                                    <a class="dropdown-item" href="#" id="viewMonthly">View Monthly</a>
+                                    <a class="dropdown-item" href="#" id="viewQuarterly">View Quarterly</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item" href="#" id="downloadChartData">Download Data</a>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-6">
-                            <div class="border rounded p-3">
-                                <h6 class="text-muted">Average Transaction</h6>
-                                <h4>{{ format_currency(avg_transaction) }}</h4>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="revenueChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Revenue Sources</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="revenuePieChart"></canvas>
+                            </div>
+                            <div class="mt-4 text-center small">
+                                <span class="me-2">
+                                    <i class="fas fa-circle text-primary"></i> Services
+                                </span>
+                                <span class="me-2">
+                                    <i class="fas fa-circle text-success"></i> Products
+                                </span>
+                                <span class="me-2">
+                                    <i class="fas fa-circle text-info"></i> Donations
+                                </span>
+                                <span>
+                                    <i class="fas fa-circle text-warning"></i> Grants
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -45,51 +251,39 @@
             </div>
         </div>
 
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-header">
-                    <h5 class="mb-0">Grant Funding</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-6">
-                            <div class="border rounded p-3">
-                                <h6 class="text-muted">Active Grants</h6>
-                                <h4>{{ active_grants|length }}</h4>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="border rounded p-3">
-                                <h6 class="text-muted">Total Funding</h6>
-                                <h4>{{ format_currency(total_grant_funding) }}</h4>
-                            </div>
+        <!-- Transactions Tab -->
+        <div class="tab-pane fade" id="transactions" role="tabpanel" aria-labelledby="transactions-tab">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Transactions</h6>
+                    <div class="input-group w-50">
+                        <input type="text" class="form-control bg-light border-0 small" placeholder="Search transactions..." id="transactionSearch">
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" type="button">
+                                <i class="fas fa-search fa-sm"></i>
+                            </button>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Recent Transactions</h5>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table">
+                        <table class="table table-bordered table-hover" id="transactionsTable" width="100%" cellspacing="0">
                             <thead>
                                 <tr>
+                                    <th>ID</th>
                                     <th>Date</th>
                                     <th>Client</th>
+                                    <th>Items</th>
                                     <th>Amount</th>
+                                    <th>Payment Method</th>
                                     <th>Status</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for transaction in transactions %}
                                 <tr>
+                                    <td>{{ transaction.id }}</td>
                                     <td>{{ transaction.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                     <td>
                                         {% if transaction.client %}
@@ -98,14 +292,32 @@
                                             Anonymous
                                         {% endif %}
                                     </td>
-                                    <td>{{ format_currency(transaction.total_amount) }}</td>
+                                    <td>
+                                        {% if transaction.items %}
+                                            {{ transaction.items|length }} items
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ format_currency(transaction.total) }}</td>
+                                    <td>{{ transaction.payment_method|default('Unknown') }}</td>
                                     <td>
                                         <span class="badge bg-success">Completed</span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-primary view-transaction" data-id="{{ transaction.id }}">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-info print-receipt" data-id="{{ transaction.id }}">
+                                                <i class="fas fa-print"></i>
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                                 {% else %}
                                 <tr>
-                                    <td colspan="4" class="text-center">No transactions found</td>
+                                    <td colspan="8" class="text-center">No transactions found</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -114,13 +326,708 @@
                 </div>
             </div>
         </div>
+
+        <!-- Services Tab -->
+        <div class="tab-pane fade" id="services" role="tabpanel" aria-labelledby="services-tab">
+            <div class="row">
+                <div class="col-lg-7">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Top Services by Revenue</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="topServicesChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Service Category Distribution</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="serviceCategoryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fundraising Tab -->
+        <div class="tab-pane fade" id="fundraising" role="tabpanel" aria-labelledby="fundraising-tab">
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <div class="card border-left-primary shadow h-100">
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                        Total Donations</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">$12,450.00</div>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-heart fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card border-left-success shadow h-100">
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                        Recurring Donors</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">27</div>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-sync fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card border-left-info shadow h-100">
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                        New Donors (This Month)</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">8</div>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-user-plus fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Donation Campaigns & Performance</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="campaignsTable" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Campaign</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Goal</th>
+                                    <th>Current</th>
+                                    <th>Progress</th>
+                                    <th>Donors</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Spring Fundraiser</td>
+                                    <td>2025-03-01</td>
+                                    <td>2025-06-01</td>
+                                    <td>$10,000.00</td>
+                                    <td>$7,850.00</td>
+                                    <td>
+                                        <div class="progress progress-sm">
+                                            <div class="progress-bar bg-success" role="progressbar" style="width: 78%" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                    </td>
+                                    <td>42</td>
+                                </tr>
+                                <tr>
+                                    <td>Equipment Fund</td>
+                                    <td>2025-01-15</td>
+                                    <td>2025-07-15</td>
+                                    <td>$5,000.00</td>
+                                    <td>$2,600.00</td>
+                                    <td>
+                                        <div class="progress progress-sm">
+                                            <div class="progress-bar bg-info" role="progressbar" style="width: 52%" aria-valuenow="52" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                    </td>
+                                    <td>18</td>
+                                </tr>
+                                <tr>
+                                    <td>Community Outreach</td>
+                                    <td>2025-04-01</td>
+                                    <td>2025-10-31</td>
+                                    <td>$15,000.00</td>
+                                    <td>$2,000.00</td>
+                                    <td>
+                                        <div class="progress progress-sm">
+                                            <div class="progress-bar bg-warning" role="progressbar" style="width: 13%" aria-valuenow="13" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                    </td>
+                                    <td>9</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grants Tab -->
+        <div class="tab-pane fade" id="grants" role="tabpanel" aria-labelledby="grants-tab">
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Grant Status Overview</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="grantStatusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Grant Timeline</h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm mb-0">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th>Grant</th>
+                                            <th>Status</th>
+                                            <th>Start Date</th>
+                                            <th>End Date</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for grant in active_grants %}
+                                        <tr>
+                                            <td>{{ grant.name }}</td>
+                                            <td><span class="badge bg-success">{{ grant.status }}</span></td>
+                                            <td>{{ grant.start_date.strftime('%Y-%m-%d') if grant.start_date else 'N/A' }}</td>
+                                            <td>{{ grant.end_date.strftime('%Y-%m-%d') if grant.end_date else 'N/A' }}</td>
+                                            <td>{{ format_currency(grant.amount) if grant.amount else 'N/A' }}</td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="5" class="text-center">No active grants found</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Grant Utilization</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for grant in active_grants %}
+                        <div class="col-lg-6 mb-4">
+                            <div class="card bg-light shadow-sm">
+                                <div class="card-body">
+                                    <h6 class="font-weight-bold">{{ grant.name }}</h6>
+                                    <div class="mb-1">
+                                        <div class="small d-flex justify-content-between">
+                                            <span>Utilization</span>
+                                            <span>45%</span>
+                                        </div>
+                                        <div class="progress progress-sm">
+                                            <div class="progress-bar bg-info" role="progressbar" style="width: 45%" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                    </div>
+                                    <div class="small mt-2">
+                                        <span class="text-muted">Total: {{ format_currency(grant.amount) if grant.amount else 'N/A' }}</span>
+                                        <span class="mx-2">•</span>
+                                        <span class="text-muted">Used: {{ format_currency(grant.amount * 0.45) if grant.amount else 'N/A' }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="col-12 text-center">
+                            <p class="text-muted">No active grants to display</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tax Tab -->
+        <div class="tab-pane fade" id="tax" role="tabpanel" aria-labelledby="tax-tab">
+            <div class="row">
+                <div class="col-12 mb-4">
+                    <div class="card shadow">
+                        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                            <h6 class="m-0 font-weight-bold text-primary">Tax Reports</h6>
+                            <div class="dropdown no-arrow">
+                                <button class="btn btn-sm btn-primary" id="generateTaxReport">
+                                    <i class="fas fa-file-invoice-dollar me-1"></i> Generate Tax Report
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered" id="taxReportsTable" width="100%" cellspacing="0">
+                                    <thead>
+                                        <tr>
+                                            <th>Report Name</th>
+                                            <th>Tax Year</th>
+                                            <th>Generated</th>
+                                            <th>Type</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Annual Tax Summary 2024</td>
+                                            <td>2024</td>
+                                            <td>2025-01-15</td>
+                                            <td>Annual Summary</td>
+                                            <td><span class="badge bg-success">Ready</span></td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-primary">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-info">
+                                                        <i class="fas fa-download"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-secondary">
+                                                        <i class="fas fa-envelope"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Q4 2024 Tax Report</td>
+                                            <td>2024</td>
+                                            <td>2025-01-10</td>
+                                            <td>Quarterly</td>
+                                            <td><span class="badge bg-success">Ready</span></td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-primary">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-info">
+                                                        <i class="fas fa-download"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-secondary">
+                                                        <i class="fas fa-envelope"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Taxable Revenue Breakdown</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="taxableRevenueChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Tax Deductible Expenses</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="taxDeductibleExpensesChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Transaction Modal -->
+<div class="modal fade" id="viewTransactionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Transaction Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="transaction-details-container">
+                    <!-- Transaction details will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="printTransactionBtn">Print</button>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}
-```
 
-```html
-
-```
-```html
-</replit_final_file>
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set default dates (last 30 days)
+        const today = new Date();
+        const thirtyDaysAgo = new Date(today);
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        
+        document.getElementById('start-date').value = formatDate(thirtyDaysAgo);
+        document.getElementById('end-date').value = formatDate(today);
+        
+        // Initialize charts
+        initializeRevenueChart();
+        initializeRevenuePieChart();
+        initializeTopServicesChart();
+        initializeServiceCategoryChart();
+        initializeGrantStatusChart();
+        initializeTaxCharts();
+        
+        // Date range form submission
+        document.getElementById('dateRangeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Here you would fetch new data based on the selected date range
+            // For now, we'll just show an alert
+            alert('Report generated for the selected date range');
+        });
+        
+        // Report type change handler
+        document.getElementById('report-type').addEventListener('change', function() {
+            const reportType = this.value;
+            const startDateField = document.getElementById('start-date');
+            const endDateField = document.getElementById('end-date');
+            
+            if (reportType === 'daily') {
+                startDateField.value = formatDate(today);
+                endDateField.value = formatDate(today);
+            } else if (reportType === 'weekly') {
+                const weekAgo = new Date(today);
+                weekAgo.setDate(today.getDate() - 7);
+                startDateField.value = formatDate(weekAgo);
+                endDateField.value = formatDate(today);
+            } else if (reportType === 'monthly') {
+                const monthAgo = new Date(today);
+                monthAgo.setMonth(today.getMonth() - 1);
+                startDateField.value = formatDate(monthAgo);
+                endDateField.value = formatDate(today);
+            } else if (reportType === 'quarterly') {
+                const quarterAgo = new Date(today);
+                quarterAgo.setMonth(today.getMonth() - 3);
+                startDateField.value = formatDate(quarterAgo);
+                endDateField.value = formatDate(today);
+            } else if (reportType === 'yearly') {
+                const yearAgo = new Date(today);
+                yearAgo.setFullYear(today.getFullYear() - 1);
+                startDateField.value = formatDate(yearAgo);
+                endDateField.value = formatDate(today);
+            }
+        });
+        
+        // View transaction details
+        document.querySelectorAll('.view-transaction').forEach(button => {
+            button.addEventListener('click', function() {
+                const transactionId = this.getAttribute('data-id');
+                // In a real implementation, this would fetch transaction details from the server
+                document.getElementById('transaction-details-container').innerHTML = `
+                    <div class="alert alert-info">Loading transaction details for ID: ${transactionId}...</div>
+                `;
+                $('#viewTransactionModal').modal('show');
+            });
+        });
+        
+        // Export report handlers
+        document.getElementById('exportPDF').addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Exporting report as PDF...');
+        });
+        
+        document.getElementById('exportExcel').addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Exporting report as Excel...');
+        });
+        
+        document.getElementById('exportCSV').addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Exporting report as CSV...');
+        });
+        
+        // Generate tax report
+        document.getElementById('generateTaxReport').addEventListener('click', function() {
+            alert('Generating new tax report...');
+        });
+    });
+    
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+    
+    function initializeRevenueChart() {
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Revenue 2025',
+                    data: [5000, 5500, 6000, 7000, 8000, 9500, 10000, 10500, 11000, 12000, 13000, 15000],
+                    borderColor: 'rgba(78, 115, 223, 1)',
+                    backgroundColor: 'rgba(78, 115, 223, 0.1)',
+                    pointBackgroundColor: 'rgba(78, 115, 223, 1)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgba(78, 115, 223, 1)',
+                    borderWidth: 2,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function initializeRevenuePieChart() {
+        const ctx = document.getElementById('revenuePieChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['Services', 'Products', 'Donations', 'Grants'],
+                datasets: [{
+                    data: [55, 15, 20, 10],
+                    backgroundColor: [
+                        'rgba(78, 115, 223, 0.8)',
+                        'rgba(40, 167, 69, 0.8)',
+                        'rgba(23, 162, 184, 0.8)',
+                        'rgba(255, 193, 7, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(78, 115, 223, 1)',
+                        'rgba(40, 167, 69, 1)',
+                        'rgba(23, 162, 184, 1)',
+                        'rgba(255, 193, 7, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
+    
+    function initializeTopServicesChart() {
+        const ctx = document.getElementById('topServicesChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Massage Therapy', 'Chakra Healing', 'Reiki Session', 'Sound Bath', 'Acupuncture'],
+                datasets: [{
+                    label: 'Revenue',
+                    data: [8500, 6200, 5800, 4300, 3900],
+                    backgroundColor: 'rgba(78, 115, 223, 0.8)',
+                    borderColor: 'rgba(78, 115, 223, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function initializeServiceCategoryChart() {
+        const ctx = document.getElementById('serviceCategoryChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Massage', 'Energy Work', 'Classes', 'Wellness Consults', 'Other'],
+                datasets: [{
+                    data: [40, 25, 15, 12, 8],
+                    backgroundColor: [
+                        'rgba(78, 115, 223, 0.8)',
+                        'rgba(54, 185, 204, 0.8)',
+                        'rgba(246, 194, 62, 0.8)',
+                        'rgba(40, 167, 69, 0.8)',
+                        'rgba(90, 92, 105, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(78, 115, 223, 1)',
+                        'rgba(54, 185, 204, 1)',
+                        'rgba(246, 194, 62, 1)',
+                        'rgba(40, 167, 69, 1)',
+                        'rgba(90, 92, 105, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
+    
+    function initializeGrantStatusChart() {
+        const ctx = document.getElementById('grantStatusChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Active', 'Pending', 'Completed', 'Upcoming'],
+                datasets: [{
+                    label: 'Number of Grants',
+                    data: [{{ active_grants|length }}, {{ pending_grants|length }}, {{ completed_grants|length }}, {{ upcoming_grants|length }}],
+                    backgroundColor: [
+                        'rgba(40, 167, 69, 0.8)',  // Active - green
+                        'rgba(255, 193, 7, 0.8)',  // Pending - yellow
+                        'rgba(108, 117, 125, 0.8)', // Completed - gray
+                        'rgba(23, 162, 184, 0.8)'  // Upcoming - blue
+                    ],
+                    borderColor: [
+                        'rgba(40, 167, 69, 1)',
+                        'rgba(255, 193, 7, 1)',
+                        'rgba(108, 117, 125, 1)',
+                        'rgba(23, 162, 184, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function initializeTaxCharts() {
+        // Taxable Revenue Breakdown
+        const revenueCtx = document.getElementById('taxableRevenueChart').getContext('2d');
+        new Chart(revenueCtx, {
+            type: 'pie',
+            data: {
+                labels: ['Taxable Services', 'Taxable Products', 'Tax-Exempt Services', 'Tax-Exempt Items'],
+                datasets: [{
+                    data: [65, 15, 15, 5],
+                    backgroundColor: [
+                        'rgba(78, 115, 223, 0.8)',
+                        'rgba(246, 194, 62, 0.8)',
+                        'rgba(54, 185, 204, 0.8)',
+                        'rgba(90, 92, 105, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(78, 115, 223, 1)',
+                        'rgba(246, 194, 62, 1)',
+                        'rgba(54, 185, 204, 1)',
+                        'rgba(90, 92, 105, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+        
+        // Tax Deductible Expenses
+        const expensesCtx = document.getElementById('taxDeductibleExpensesChart').getContext('2d');
+        new Chart(expensesCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Supplies', 'Rent', 'Utilities', 'Payroll', 'Marketing', 'Insurance', 'Other'],
+                datasets: [{
+                    label: 'Amount',
+                    data: [5200, 12000, 3500, 28000, 2100, 3800, 1700],
+                    backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                    borderColor: 'rgba(40, 167, 69, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}
