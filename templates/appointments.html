@@ -948,10 +948,16 @@
                 <h5 class="modal-title">Appointment Details</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <!-- Content will be loaded dynamically -->
+            <div class="modal-body" id="appointment-details-content">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading appointment details...</p>
+                </div>
             </div>
             <div class="modal-footer">
+                <a href="#" class="btn btn-primary" id="edit-appointment-btn">Edit Appointment</a>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
@@ -1112,6 +1118,7 @@
 
 {% block additional_js %}
 <script src="{{ url_for('static', filename='js/appointments.js') }}"></script>
+<script src="{{ url_for('static', filename='js/appointment-manager.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Handle view type switching
