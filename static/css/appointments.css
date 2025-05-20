@@ -113,7 +113,9 @@
     text-align: center;
     font-weight: bold;
     font-size: 0.8rem;
-    padding: 5px 0;
+    padding: 2px 0;
+    width: 30px;
+    margin: 0 auto;
 }
 
 .calendar-days-grid {
@@ -124,14 +126,97 @@
 
 .calendar-day {
     text-align: center;
-    padding: 5px;
+    padding: 2px;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
     height: 30px;
+    width: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
+    margin: 0 auto;
+}
+
+.action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 8px 4px;
+    text-decoration: none;
+    color: #333;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+.action-btn:hover {
+    background-color: #e9ecef;
+    transform: translateY(-2px);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    text-decoration: none;
+    color: #000;
+}
+
+.action-btn i {
+    font-size: 1.2rem;
+    margin-bottom: 4px;
+}
+
+.action-btn span {
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.scrollable-appointments {
+    max-height: 180px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.scrollable-appointments::-webkit-scrollbar {
+    width: 6px;
+}
+
+.scrollable-appointments::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.scrollable-appointments::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 3px;
+}
+
+.scrollable-appointments::-webkit-scrollbar-thumb:hover {
+    background: #aaa;
+}
+
+.time-badge {
+    background-color: #f0f8ff;
+    color: #0d6efd;
+    font-weight: 500;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-size: 0.7rem;
+}
+
+.daily-appointment {
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+}
+
+.daily-appointment:hover {
+    background-color: #f8f9fa;
+    border-left: 3px solid #0d6efd;
 }
 
 .calendar-day.empty {
