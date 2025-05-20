@@ -522,32 +522,11 @@
                                         
                                         {% if room_info.room.capacity > 0 %}
                                         <div class="chair-indicators">
-                                            {% if room_info.current_appointment and room_info.current_appointment.is_group_booking %}
-                                                {% set seats_booked = room_info.current_appointment.seats_booked|int %}
-                                                {% for i in range(room_info.room.capacity) %}
-                                                    {% if i < seats_booked %}
-                                                        <div class="chair-indicator occupied"></div>
-                                                    {% else %}
-                                                        <div class="chair-indicator"></div>
-                                                    {% endif %}
-                                                {% endfor %}
-                                            {% else %}
-                                                {% for i in range(room_info.room.capacity) %}
-                                                    <div class="chair-indicator"></div>
-                                                {% endfor %}
-                                            {% endif %}
+                                            {% for chair in room_info.chairs %}
+                                                <div class="chair-indicator {% if chair %}occupied{% endif %}"></div>
+                                            {% endfor %}
                                             <span class="ms-2" style="font-size: 0.65rem; color: #6c757d;">
-                                                Available: 
-                                                {% if room_info.current_appointment and room_info.current_appointment.is_group_booking %}
-                                                    {{ room_info.room.capacity - (room_info.current_appointment.seats_booked|int) }}
-                                                {% else %}
-                                                    {% if room_info.is_available %}
-                                                        {{ room_info.room.capacity }}
-                                                    {% else %}
-                                                        0
-                                                    {% endif %}
-                                                {% endif %}
-                                                chairs
+                                                Available: {{ room_info.available_chairs }} chairs
                                             </span>
                                         </div>
                                         {% endif %}

@@ -620,18 +620,46 @@ def dashboard():
     # Get room status
     rooms = Room.query.filter_by(is_active=True).all()
     room_status = []
+    now = datetime.now()
     
     for room in rooms:
-        current_appointment = Appointment.query.filter(
+        # Find current appointments in this room
+        current_appointments = Appointment.query.filter(
             Appointment.room_id == room.id,
-            Appointment.start_time <= datetime.now(),
-            Appointment.end_time >= datetime.now(),
+            Appointment.start_time <= now,
+            Appointment.end_time >= now,
             Appointment.status.in_(['scheduled', 'checked-in'])
-        ).first()
+        ).all()
+        
+        # Calculate total chairs occupied
+        occupied_chairs = 0
+        for appt in current_appointments:
+            # For group bookings, count the seats booked
+            if appt.is_group_booking and appt.seats_booked:
+                occupied_chairs += appt.seats_booked
+            else:
+                # For regular appointments, count as 1 chair
+                occupied_chairs += 1
+                
+        # Set a default current appointment for display
+        current_appointment = current_appointments[0] if current_appointments else None
+        
+        # Create available chairs array for display (occupied chairs shown first)
+        chairs = []
+        for i in range(room.capacity):
+            if i < occupied_chairs:
+                chairs.append(True)  # Occupied chair
+            else:
+                chairs.append(False)  # Available chair
         
         room_status.append({
             'room': room,
-            'current_appointment': current_appointment
+            'current_appointment': current_appointment,
+            'chairs': chairs,
+            'occupied_chairs': occupied_chairs,
+            'available_chairs': room.capacity - occupied_chairs,
+            'is_available': occupied_chairs < room.capacity,
+            'is_full': occupied_chairs >= room.capacity
         })
     
     # Get unread notifications
