@@ -130,6 +130,9 @@
     grid-template-columns: repeat(7, 30px);
     gap: 0;
     width: 210px;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto;
 }
 
 .calendar-day {
@@ -398,4 +401,31 @@
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 2px;
+}
+
+/* Selection mode styling */
+.selection-mode .appointment-card.selectable {
+    cursor: pointer;
+    border: 1px dashed #ccc;
+}
+
+.selection-mode .appointment-card.selectable:hover {
+    border: 1px dashed #007bff;
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
+}
+
+.selection-mode .appointment-card.selected {
+    border: 2px solid #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+}
+
+#selection-action-panel {
+    z-index: 1050;
+    padding: 10px 15px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+}
+
+#selection-indicator {
+    z-index: 1050;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
 }
