@@ -714,6 +714,22 @@
                             <i class="fas fa-hand-pointer text-warning mb-1"></i>
                             <span>Select</span>
                         </button>
+                        <a href="{{ url_for('reports') }}" class="action-btn">
+                            <i class="fas fa-chart-bar text-info mb-1"></i>
+                            <span>Reports</span>
+                        </a>
+                        <button class="action-btn" id="filter-btn" data-bs-toggle="modal" data-bs-target="#filter-modal">
+                            <i class="fas fa-filter text-secondary mb-1"></i>
+                            <span>Filter</span>
+                        </button>
+                        <button class="action-btn" id="export-btn" data-bs-toggle="modal" data-bs-target="#exportModal">
+                            <i class="fas fa-file-export text-primary mb-1"></i>
+                            <span>Export</span>
+                        </button>
+                        <a href="{{ url_for('pos') }}" class="action-btn">
+                            <i class="fas fa-cash-register text-success mb-1"></i>
+                            <span>POS</span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -2316,11 +2332,133 @@
         </div>
     </div>
 </div>
+
+<!-- Filter Modal -->
+<div class="modal fade" id="filter-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Filter Appointments</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="filter-form" action="{{ url_for('appointments') }}" method="GET">
+                    <div class="mb-3">
+                        <label for="filter-date-range" class="form-label">Date Range</label>
+                        <select class="form-select" id="filter-date-range" name="date_range">
+                            <option value="today">Today</option>
+                            <option value="tomorrow">Tomorrow</option>
+                            <option value="this_week">This Week</option>
+                            <option value="next_week">Next Week</option>
+                            <option value="this_month">This Month</option>
+                            <option value="custom">Custom Range...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="row mb-3 custom-date-range" style="display: none;">
+                        <div class="col">
+                            <label for="filter-start-date" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="filter-start-date" name="start_date">
+                        </div>
+                        <div class="col">
+                            <label for="filter-end-date" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="filter-end-date" name="end_date">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="filter-status" class="form-label">Appointment Status</label>
+                        <select class="form-select" id="filter-status" name="status">
+                            <option value="">All Statuses</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="checked-in">Checked In</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="filter-practitioner" class="form-label">Practitioner</label>
+                        <select class="form-select" id="filter-practitioner" name="practitioner_id">
+                            <option value="">All Practitioners</option>
+                            {% for user in users if user.role == 'practitioner' %}
+                            <option value="{{ user.id }}">{{ user.first_name }} {{ user.last_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="filter-room" class="form-label">Room</label>
+                        <select class="form-select" id="filter-room" name="room_id">
+                            <option value="">All Rooms</option>
+                            {% for room in rooms %}
+                            <option value="{{ room.id }}">{{ room.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="filter-payment-status" class="form-label">Payment Status</label>
+                        <select class="form-select" id="filter-payment-status" name="payment_status">
+                            <option value="">All Payment Statuses</option>
+                            <option value="paid">Paid</option>
+                            <option value="unpaid">Unpaid</option>
+                            <option value="partial">Partially Paid</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="filter-service" class="form-label">Service Type</label>
+                        <select class="form-select" id="filter-service" name="service_id">
+                            <option value="">All Services</option>
+                            {% for category in service_categories %}
+                            <optgroup label="{{ category.name }}">
+                                {% for service in services if service.category_id == category.id %}
+                                <option value="{{ service.id }}">{{ service.name }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="reset-filter-btn">Reset Filters</button>
+                <button type="button" class="btn btn-primary" id="apply-filter-btn">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 {{ super() }}
 <script src="{{ url_for('static', filename='js/appointment-selection.js') }}"></script>
+<script>
+    // Filter functionality
+    $(document).ready(function() {
+        // Show/hide custom date range based on selection
+        $('#filter-date-range').change(function() {
+            if ($(this).val() === 'custom') {
+                $('.custom-date-range').show();
+            } else {
+                $('.custom-date-range').hide();
+            }
+        });
+        
+        // Apply filters button
+        $('#apply-filter-btn').click(function() {
+            $('#filter-form').submit();
+        });
+        
+        // Reset filters button
+        $('#reset-filter-btn').click(function() {
+            $('#filter-form')[0].reset();
+            $('.custom-date-range').hide();
+        });
+    });
+</script>
 <script>
     // Initialize export functionality
     $(document).ready(function() {
