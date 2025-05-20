@@ -1114,7 +1114,7 @@ def appointments():
     
     # Set up start and end dates for the weekly view
     start_date = request.args.get('start_date', selected_date.isoformat())
-    end_date = request.args.get('end_date', (selected_date + timedelta(days=6)).date().isoformat())
+    end_date = request.args.get('end_date', (selected_date + timedelta(days=6)).isoformat())
     
     try:
         start_date = parser.parse(start_date).date()
