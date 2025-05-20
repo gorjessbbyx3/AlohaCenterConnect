@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+
+{% block title %}Daily Report - Aloha Light Center{% endblock %}
+
+{% block additional_css %}
+<style>
+    .report-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .report-header {
+        padding: 15px;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        margin-bottom: 20px;
+    }
+    
+    .report-title {
+        font-size: 1.8rem;
+        margin-bottom: 0;
+    }
+    
+    .report-date {
+        font-size: 1.2rem;
+        color: #6c757d;
+    }
+    
+    .report-section {
+        margin-bottom: 30px;
+    }
+    
+    .section-title {
+        font-size: 1.4rem;
+        margin-bottom: 15px;
+        padding-bottom: 5px;
+        border-bottom: 2px solid #dee2e6;
+    }
+    
+    .unprocessed-appointment {
+        background-color: #fff5f5;
+    }
+    
+    .summary-card {
+        height: 100%;
+    }
+    
+    .summary-value {
+        font-size: 2rem;
+        font-weight: bold;
+    }
+    
+    .summary-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+    
+    .payment-complete {
+        color: #28a745;
+    }
+    
+    .payment-incomplete {
+        color: #dc3545;
+    }
+    
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        
+        body {
+            padding: 0;
+            margin: 0;
+        }
+        
+        .report-container {
+            width: 100%;
+            max-width: 100%;
+        }
+        
+        .card {
+            break-inside: avoid;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="terminal-header">
+        <div class="terminal-button terminal-close"></div>
+        <div class="terminal-button terminal-minimize"></div>
+        <div class="terminal-button terminal-maximize"></div>
+        <div class="terminal-title">aloha-center ~ daily-report</div>
+    </div>
+    
+    <div class="report-container p-3">
+        <div class="report-header d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="report-title">Daily Report</h1>
+                <div class="report-date">{{ report_date.strftime('%A, %B %d, %Y') }}</div>
+            </div>
+            <div class="no-print">
+                <button class="btn btn-outline-primary me-2" onclick="window.print()">
+                    <i class="fas fa-print me-1"></i> Print
+                </button>
+                <button class="btn btn-outline-secondary" onclick="exportToCsv()">
+                    <i class="fas fa-file-csv me-1"></i> Export CSV
+                </button>
+            </div>
+        </div>
+        
+        <!-- Summary Section -->
+        <div class="report-section">
+            <h2 class="section-title">Summary</h2>
+            <div class="row row-cols-1 row-cols-md-4 g-4 mb-4">
+                <div class="col">
+                    <div class="card h-100 summary-card">
+                        <div class="card-body text-center">
+                            <div class="summary-value">{{ total_appointments }}</div>
+                            <div class="summary-label">Total Appointments</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card h-100 summary-card">
+                        <div class="card-body text-center">
+                            <div class="summary-value payment-complete">{{ completed_appointments }}</div>
+                            <div class="summary-label">Completed & Paid</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card h-100 summary-card">
+                        <div class="card-body text-center">
+                            <div class="summary-value payment-incomplete">{{ unprocessed_appointments|length }}</div>
+                            <div class="summary-label">Unprocessed</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card h-100 summary-card">
+                        <div class="card-body text-center">
+                            <div class="summary-value">${{ "%.2f"|format(total_revenue) }}</div>
+                            <div class="summary-label">Total Revenue</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Unprocessed Appointments Section -->
+        <div class="report-section">
+            <h2 class="section-title">Unprocessed Appointments</h2>
+            {% if unprocessed_appointments %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="unprocessed-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Time</th>
+                            <th>Client</th>
+                            <th>Service</th>
+                            <th>Room</th>
+                            <th>Practitioner</th>
+                            <th>Status</th>
+                            <th class="no-print">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appointment in unprocessed_appointments %}
+                        <tr class="unprocessed-appointment">
+                            <td>{{ appointment.start_time.strftime('%H:%M') }}</td>
+                            <td>{{ appointment.client.first_name }} {{ appointment.client.last_name }}</td>
+                            <td>
+                                {% if appointment.services %}
+                                    {% for service in appointment.services %}
+                                        {{ service.service.name }}{% if not loop.last %}, {% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    No service
+                                {% endif %}
+                            </td>
+                            <td>{{ appointment.room.name }}</td>
+                            <td>{{ appointment.practitioner.first_name }} {{ appointment.practitioner.last_name }}</td>
+                            <td>{{ appointment.status|capitalize }}</td>
+                            <td class="no-print">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('appointment_details', appointment_id=appointment.id) }}" class="btn btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('pos', client_id=appointment.client_id, appointment_id=appointment.id) }}" class="btn btn-outline-success">
+                                        <i class="fas fa-cash-register"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-success" role="alert">
+                <i class="fas fa-check-circle me-2"></i> All appointments have been processed. Great job!
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Transaction Summary Section -->
+        <div class="report-section">
+            <h2 class="section-title">Transaction Summary</h2>
+            <div class="row row-cols-1 row-cols-md-2 g-4">
+                <div class="col">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Payment Methods</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="payment-methods-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Service Categories</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="service-categories-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Transaction Details Section -->
+        <div class="report-section">
+            <h2 class="section-title">Transaction Details</h2>
+            {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-sm table-striped" id="transactions-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Time</th>
+                            <th>Transaction #</th>
+                            <th>Client</th>
+                            <th>Items</th>
+                            <th>Payment Method</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                        <tr>
+                            <td>{{ tx.created_at.strftime('%H:%M') }}</td>
+                            <td>{{ tx.id }}</td>
+                            <td>{{ tx.client.first_name }} {{ tx.client.last_name }}</td>
+                            <td>
+                                {% if tx.items %}
+                                    {{ tx.items|length }} item{{ "s" if tx.items|length != 1 }}
+                                {% else %}
+                                    0 items
+                                {% endif %}
+                            </td>
+                            <td>{{ tx.payment_method|capitalize }}</td>
+                            <td>${{ "%.2f"|format(tx.total_amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light fw-bold">
+                            <td colspan="5" class="text-end">Total</td>
+                            <td>${{ "%.2f"|format(total_revenue) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle me-2"></i> No transactions recorded for this date.
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Report Footer -->
+        <div class="report-section text-center text-muted small py-3 mt-5">
+            <p>
+                Report generated on {{ now.strftime('%Y-%m-%d %H:%M:%S') }}<br>
+                Aloha Light Center
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Payment methods chart
+        const paymentMethodsCtx = document.getElementById('payment-methods-chart').getContext('2d');
+        new Chart(paymentMethodsCtx, {
+            type: 'pie',
+            data: {
+                labels: {{ payment_methods|tojson }},
+                datasets: [{
+                    data: {{ payment_amounts|tojson }},
+                    backgroundColor: [
+                        '#4dabf7', '#82c91e', '#fd7e14', '#f06595', '#845ef7', '#339af0'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Payment Methods'
+                    }
+                }
+            }
+        });
+        
+        // Service categories chart
+        const serviceCategoriesCtx = document.getElementById('service-categories-chart').getContext('2d');
+        new Chart(serviceCategoriesCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ service_categories|tojson }},
+                datasets: [{
+                    label: 'Revenue by Category',
+                    data: {{ category_amounts|tojson }},
+                    backgroundColor: '#4dabf7',
+                    borderColor: '#339af0',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value;
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Revenue by Service Category'
+                    }
+                }
+            }
+        });
+    });
+    
+    // Function to export table to CSV
+    function exportToCsv() {
+        const table = document.getElementById('unprocessed-table');
+        const rows = Array.from(table.querySelectorAll('tr'));
+        
+        // Get headers (excluding the Actions column)
+        const headers = Array.from(rows.shift().querySelectorAll('th'))
+            .filter(th => !th.classList.contains('no-print'))
+            .map(th => th.textContent.trim());
+            
+        // Get data rows (excluding the Actions column)
+        const data = rows.map(row => {
+            return Array.from(row.querySelectorAll('td'))
+                .filter((td, index) => !td.classList.contains('no-print'))
+                .map(td => td.textContent.trim());
+        });
+        
+        // Add headers to data
+        data.unshift(headers);
+        
+        // Convert to CSV format
+        const csvContent = data.map(row => row.join(',')).join('\n');
+        
+        // Create and download file
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'unprocessed_appointments_{{ report_date.strftime("%Y-%m-%d") }}.csv');
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+{% endblock %}

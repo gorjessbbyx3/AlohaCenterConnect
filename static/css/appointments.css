@@ -87,10 +87,10 @@
     border: 1px solid #dee2e6;
 }
 
-/* Make room columns skinnier */
+/* Make room columns even skinnier */
 .room-header {
-    min-width: 120px !important;
-    max-width: 120px !important;
+    min-width: 90px !important;
+    max-width: 90px !important;
 }
 
 /* Enhanced appointment cards */
@@ -100,6 +100,31 @@
     margin-bottom: 2px;
     font-size: 0.8rem;
     box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    position: relative; /* For status indicators */
+    cursor: grab; /* For drag and drop */
+}
+
+.appointment-card.dragging {
+    cursor: grabbing;
+    opacity: 0.8;
+    z-index: 1000;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+/* Status indicators for appointments */
+.status-indicator {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    font-size: 0.7rem;
+}
+
+.check-in-status {
+    color: #82c91e;
+}
+
+.payment-status {
+    color: #fd7e14;
 }
 
 .appointment-card .client-name {
