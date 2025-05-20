@@ -1,8 +1,8 @@
 /* Dark Theme for Aloha Light Center Dashboard */
 
 body.dark-theme {
-  background-color: #1a1a2e;
-  color: #e1e1e1;
+  background-color: #f5f5f5; /* Light gray background */
+  color: #333333; /* Darker text for better contrast */
 }
 
 /* Sidebar Dark Theme */
@@ -166,13 +166,30 @@ body.dark-theme .dashboard-tile-icon {
 
 /* Room Status Widget */
 body.dark-theme .room-status-widget {
-  background-color: #16213e;
-  border-color: #0f3460;
+  background-color: #f8f9fa;
+  border-color: #dee2e6;
 }
 
 body.dark-theme .room-status-card {
-  background-color: #0f3460;
-  color: #ffffff;
+  background-color: #f8f9fa;
+  color: #333333;
+}
+
+body.dark-theme .room-card {
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+}
+
+/* Available room styling */
+body.dark-theme .room-card.available {
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+/* Occupied room styling */
+body.dark-theme .room-card.occupied {
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 body.dark-theme .seat-available {
@@ -305,9 +322,9 @@ body.dark-theme .fc-theme-standard .fc-day-today {
 
 /* Sticky Notes */
 body.dark-theme .sticky-note {
-  background-color: #1f305e;
-  color: #e1e1e1;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  background-color: #fff8bd; /* Pastel yellow for sticky notes */
+  color: #333333; /* Dark text for better contrast */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 /* Custom color accents for dashboard elements */
