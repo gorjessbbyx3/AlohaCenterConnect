@@ -1,8 +1,8 @@
 /* Dark Theme for Aloha Light Center Dashboard */
 
 body.dark-theme {
-  background-color: #ffffff; /* White background for basic dashboard */
-  color: #333333; /* Darker text for better contrast */
+  background-color: #121212; /* Very dark background for dark rooms */
+  color: #e0e0e0; /* Light text for dark background */
 }
 
 /* Sidebar Dark Theme */
@@ -31,25 +31,25 @@ body.dark-theme .sidebar .nav-link i {
 
 /* Card Dark Theme */
 body.dark-theme .card {
-  background-color: #16213e;
-  border-color: #0f3460;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  background-color: #1e1e1e;
+  border-color: #333;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
 }
 
 body.dark-theme .card-header {
-  background-color: #0f3460;
-  border-bottom: 1px solid #1f305e;
-  color: #ffffff;
+  background-color: #252525;
+  border-bottom: 1px solid #333;
+  color: #e0e0e0;
 }
 
 body.dark-theme .card-body {
-  background-color: #16213e;
-  color: #e1e1e1;
+  background-color: #1e1e1e;
+  color: #e0e0e0;
 }
 
 body.dark-theme .card-footer {
-  background-color: #0f3460;
-  border-top: 1px solid #1f305e;
+  background-color: #252525;
+  border-top: 1px solid #333;
 }
 
 /* Table Dark Theme */
@@ -150,46 +150,49 @@ body.dark-theme .modal-footer {
 
 /* Dashboard Tiles */
 body.dark-theme .dashboard-tile {
-  background-color: #16213e;
-  border: 1px solid #0f3460;
-  color: #e1e1e1;
+  background-color: #1e1e1e;
+  border: 1px solid #333;
+  color: #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
 }
 
 body.dark-theme .dashboard-tile:hover {
-  background-color: #1f305e;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+  background-color: #252525;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.6);
+  border-color: #444;
 }
 
 body.dark-theme .dashboard-tile-icon {
-  color: #50c1e9;
+  color: #64B5F6; /* Soft blue that's easier on the eyes */
 }
 
 /* Room Status Widget */
 body.dark-theme .room-status-widget {
-  background-color: #f8f9fa;
-  border-color: #dee2e6;
+  background-color: #1e1e1e;
+  border-color: #333;
 }
 
 body.dark-theme .room-status-card {
-  background-color: #f8f9fa;
-  color: #333333;
+  background-color: #1e1e1e;
+  color: #e0e0e0;
 }
 
 body.dark-theme .room-card {
-  background-color: #ffffff;
-  border: 1px solid #dee2e6;
+  background-color: #2d2d2d;
+  border: 1px solid #444;
 }
 
 /* Available room styling */
 body.dark-theme .room-card.available {
-  background-color: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background-color: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.5);
 }
 
 /* Occupied room styling */
 body.dark-theme .room-card.occupied {
-  background-color: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background-color: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.5);
 }
 
 body.dark-theme .seat-available {
@@ -322,9 +325,26 @@ body.dark-theme .fc-theme-standard .fc-day-today {
 
 /* Sticky Notes */
 body.dark-theme .sticky-note {
-  background-color: #ffeb3b; /* Brighter yellow for sticky notes */
+  background-color: #FFD700; /* Gold color for better visibility in dark rooms */
   color: #333333; /* Dark text for better contrast */
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4); /* Subtle glow effect */
+}
+
+body.dark-theme .sticky-note-tile {
+  background-color: #FFD700 !important;
+  border: 1px solid #B8860B !important;
+  box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4);
+}
+
+body.dark-theme .sticky-note-textarea {
+  background-color: #FFD700 !important;
+  color: #333333;
+  border: none;
+}
+
+body.dark-theme .dashboard-tile-header.sticky-note-header {
+  background-color: #FFD700 !important;
+  border-bottom: 1px solid #B8860B !important;
 }
 
 /* Custom color accents for dashboard elements */
