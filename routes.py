@@ -778,7 +778,7 @@ def dashboard():
     ).order_by(Appointment.start_time).limit(5).all()
     
     # Get staff and practitioners for Staff Management widget
-    users = User.query.filter(User.role.in_(['practitioner', 'staff', 'volunteer'])).order_by(User.last_name).all()
+    users = User.query.filter(User.role.in_(['practitioner', 'staff', 'volunteer'])).order_by(User.username).all()
     
     # Get room status, sorted alphabetically
     rooms = Room.query.filter_by(is_active=True).order_by(Room.name).all()
@@ -948,6 +948,7 @@ def dashboard():
         revenue_percentage=revenue_percentage,
         daily_revenue=daily_revenue,
         monthly_revenue=monthly_revenue,
+        users=users,
         monthly_appointments=monthly_appointments,
         monthly_new_clients=monthly_new_clients,
         grant_funding=grant_funding,

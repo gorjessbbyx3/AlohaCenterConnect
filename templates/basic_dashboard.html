@@ -356,7 +356,7 @@
                                         </div>
                                         <div class="activity-content">
                                             <div class="d-flex justify-content-between align-items-center">
-                                                <span class="fw-medium micro-text">{{ user.first_name }} {{ user.last_name }}</span>
+                                                <span class="fw-medium micro-text">{{ user.username }}</span>
                                                 <span class="nano-badge {% if user.role == 'practitioner' %}bg-primary{% elif user.role == 'volunteer' %}bg-success{% else %}bg-info{% endif %}">
                                                     {{ user.role|title }}
                                                 </span>
