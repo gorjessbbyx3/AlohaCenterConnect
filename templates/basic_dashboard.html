@@ -331,34 +331,56 @@
             </div>
         </div>
         
-        <!-- Recent Activity widget -->
+        <!-- Staff/Volunteer Management widget -->
         <div class="col-md-4">
             <div class="card compact-card">
                 <div class="card-header d-flex justify-content-between align-items-center py-2">
-                    <h6 class="mb-0">Recent Activity</h6>
-                    <i class="fas fa-history small"></i>
+                    <h6 class="mb-0">Staff/Volunteer Management</h6>
+                    <i class="fas fa-users small"></i>
                 </div>
                 <div class="card-body p-0">
                     <div class="list-group list-group-flush">
-                        {% for i in range(4) %}
-                        <div class="mini-activity-item px-2 py-1">
-                            <div class="d-flex align-items-center">
-                                <div class="mini-icon-wrapper me-2">
-                                    <i class="fas fa-check-circle text-success mini-icon"></i>
-                                </div>
-                                <div class="activity-content">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span class="fw-medium micro-text">Activity item</span>
-                                        <span class="nano-text text-muted">{% if i == 0 %}Just now{% elif i == 1 %}10m ago{% elif i == 2 %}1h ago{% else %}3h ago{% endif %}</span>
+                        {% if users %}
+                            {% for user in users %}
+                                {% if user.role in ['practitioner', 'volunteer', 'staff'] %}
+                                <div class="mini-activity-item px-2 py-1">
+                                    <div class="d-flex align-items-center">
+                                        <div class="mini-icon-wrapper me-2">
+                                            {% if user.profile_image_url %}
+                                                <img src="{{ user.profile_image_url }}" class="rounded-circle" width="24" height="24" style="object-fit: cover;">
+                                            {% else %}
+                                                <div class="rounded-circle bg-light d-flex justify-content-center align-items-center" style="width: 24px; height: 24px;">
+                                                    <i class="fas fa-user text-secondary mini-icon"></i>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="activity-content">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="fw-medium micro-text">{{ user.first_name }} {{ user.last_name }}</span>
+                                                <span class="nano-badge {% if user.role == 'practitioner' %}bg-primary{% elif user.role == 'volunteer' %}bg-success{% else %}bg-info{% endif %}">
+                                                    {{ user.role|title }}
+                                                </span>
+                                            </div>
+                                            <div class="nano-text text-muted">
+                                                {{ user.specialty or user.employment_type or 'No specialty listed' }}
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="nano-text text-muted">Brief activity description</div>
                                 </div>
+                                {% endif %}
+                                {% if loop.index >= 4 %}
+                                    {% break %}
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center p-3">
+                                <i class="fas fa-user-plus text-muted mb-2" style="font-size: 1.5rem;"></i>
+                                <p class="mb-0 micro-text">No staff members found</p>
                             </div>
-                        </div>
-                        {% endfor %}
+                        {% endif %}
                     </div>
                     <div class="text-end p-1">
-                        <a href="/activity" class="mini-link">View All Activity →</a>
+                        <a href="{{ url_for('staff') }}" class="mini-link">Manage Staff/Volunteers →</a>
                     </div>
                 </div>
             </div>

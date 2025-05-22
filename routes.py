@@ -777,6 +777,9 @@ def dashboard():
         Appointment.status.in_(['scheduled', 'checked-in'])
     ).order_by(Appointment.start_time).limit(5).all()
     
+    # Get staff and practitioners for Staff Management widget
+    users = User.query.filter(User.role.in_(['practitioner', 'staff', 'volunteer'])).order_by(User.last_name).all()
+    
     # Get room status, sorted alphabetically
     rooms = Room.query.filter_by(is_active=True).order_by(Room.name).all()
     room_status = []
