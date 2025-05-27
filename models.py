@@ -114,7 +114,6 @@ class Pet(db.Model):
     
     # Relationships
     vaccinations = db.relationship('PetVaccination', backref='pet', lazy=True, cascade='all, delete-orphan')
-    appointments = db.relationship('Appointment', backref='pet', lazy=True)
     
     def __repr__(self):
         return f'<Pet {self.name}>'
@@ -155,7 +154,6 @@ class Business(db.Model):
     
     # Relationships
     pets = db.relationship('Pet', backref='business', lazy=True)
-    appointments = db.relationship('Appointment', backref='business', lazy=True)
     
     def __repr__(self):
         return f'<Business {self.name}>'
@@ -382,27 +380,122 @@ class Room(db.Model):
 class Appointment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     client_id = db.Column(db.Integer, db.ForeignKey('client.id'), nullable=True)
-    business_id = db.Column(db.Integer, db.ForeignKey('business.id'), nullable=True)
-    pet_id = db.Column(db.Integer, db.ForeignKey('pet.id'), nullable=True)  # For pet-specific appointments
     room_id = db.Column(db.Integer, db.ForeignKey('room.id'))
     staff_id = db.Column(db.Integer, db.ForeignKey('user.id'))
-    event_id = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=True)  # For event-related appointments
     start_time = db.Column(db.DateTime, nullable=False)
     end_time = db.Column(db.DateTime, nullable=False)
     status = db.Column(db.String(20), default='scheduled')  # scheduled, checked-in, completed, cancelled
     appointment_type = db.Column(db.String(30), default='standard')  # standard, pet, event, light_system
     notes = db.Column(db.Text)
-    calendly_event_id = db.Column(db.String(128))
-    reminder_sent = db.Column(db.Boolean, default=False)  # Track if reminder email was sent
-    reminder_sent_at = db.Column(db.DateTime)  # When the reminder was sent
-    reminder_status = db.Column(db.String(20))  # Status of reminder (sent, failed)
-    seats_booked = db.Column(db.Integer, default=1)  # Number of seats booked in a group room
-    is_group_booking = db.Column(db.Boolean, default=False)  # Whether this is a booking for a group room
-    is_setup_block = db.Column(db.Boolean, default=False)  # Whether this is a setup block for an appointment
-    is_cleanup_block = db.Column(db.Boolean, default=False)  # Whether this is a cleanup block for an appointment
-    exclude_from_invoice = db.Column(db.Boolean, default=False)  # Whether to exclude this from client invoice
-    parent_appointment_id = db.Column(db.Integer, db.ForeignKey('appointment.id'), nullable=True)  # For linking setup/cleanup blocks to main appointment
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Properties for columns that don't exist in database yet
+    @property
+    def business_id(self):
+        return getattr(self, '_business_id', None)
+    
+    @business_id.setter
+    def business_id(self, value):
+        self._business_id = value
+    
+    @property
+    def pet_id(self):
+        return getattr(self, '_pet_id', None)
+    
+    @pet_id.setter
+    def pet_id(self, value):
+        self._pet_id = value
+    
+    @property
+    def event_id(self):
+        return getattr(self, '_event_id', None)
+    
+    @event_id.setter
+    def event_id(self, value):
+        self._event_id = value
+    
+    @property
+    def calendly_event_id(self):
+        return getattr(self, '_calendly_event_id', None)
+    
+    @calendly_event_id.setter
+    def calendly_event_id(self, value):
+        self._calendly_event_id = value
+    
+    @property
+    def reminder_sent(self):
+        return getattr(self, '_reminder_sent', False)
+    
+    @reminder_sent.setter
+    def reminder_sent(self, value):
+        self._reminder_sent = value
+    
+    @property
+    def reminder_sent_at(self):
+        return getattr(self, '_reminder_sent_at', None)
+    
+    @reminder_sent_at.setter
+    def reminder_sent_at(self, value):
+        self._reminder_sent_at = value
+    
+    @property
+    def reminder_status(self):
+        return getattr(self, '_reminder_status', None)
+    
+    @reminder_status.setter
+    def reminder_status(self, value):
+        self._reminder_status = value
+    
+    @property
+    def seats_booked(self):
+        return getattr(self, '_seats_booked', 1)
+    
+    @seats_booked.setter
+    def seats_booked(self, value):
+        self._seats_booked = value
+    
+    @property
+    def is_group_booking(self):
+        return getattr(self, '_is_group_booking', False)
+    
+    @is_group_booking.setter
+    def is_group_booking(self, value):
+        self._is_group_booking = value
+    
+    @property
+    def is_setup_block(self):
+        return getattr(self, '_is_setup_block', False)
+    
+    @is_setup_block.setter
+    def is_setup_block(self, value):
+        self._is_setup_block = value
+    
+    @property
+    def is_cleanup_block(self):
+        return getattr(self, '_is_cleanup_block', False)
+    
+    @is_cleanup_block.setter
+    def is_cleanup_block(self, value):
+        self._is_cleanup_block = value
+    
+    @property
+    def exclude_from_invoice(self):
+        return getattr(self, '_exclude_from_invoice', False)
+    
+    @exclude_from_invoice.setter
+    def exclude_from_invoice(self, value):
+        self._exclude_from_invoice = value
+    
+    @property
+    def parent_appointment_id(self):
+        return getattr(self, '_parent_appointment_id', None)
+    
+    @parent_appointment_id.setter
+    def parent_appointment_id(self, value):
+        self._parent_appointment_id = value
+    
+    @property
+    def created_at(self):
+        return getattr(self, '_created_at', datetime.utcnow())
     
     # Relationships
     appointment_services = db.relationship('AppointmentService', backref='appointment', lazy=True, cascade='all, delete-orphan')
