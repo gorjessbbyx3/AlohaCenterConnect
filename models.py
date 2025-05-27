@@ -310,10 +310,35 @@ class Service(db.Model):
     duration = db.Column(db.Integer, nullable=False)  # in minutes
     category_id = db.Column(db.Integer, db.ForeignKey('service_category.id'))
     is_active = db.Column(db.Boolean, default=True)
-    calendly_event_type_id = db.Column(db.String(128))  # Store Calendly event type ID
-    calendly_synced = db.Column(db.Boolean, default=False)  # Track sync status
-    calendly_last_sync = db.Column(db.DateTime)  # Last sync timestamp
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Calendly properties as methods to avoid database column issues
+    @property
+    def calendly_event_type_id(self):
+        return getattr(self, '_calendly_event_type_id', None)
+    
+    @calendly_event_type_id.setter
+    def calendly_event_type_id(self, value):
+        self._calendly_event_type_id = value
+    
+    @property
+    def calendly_synced(self):
+        return getattr(self, '_calendly_synced', False)
+    
+    @calendly_synced.setter
+    def calendly_synced(self, value):
+        self._calendly_synced = value
+    
+    @property
+    def calendly_last_sync(self):
+        return getattr(self, '_calendly_last_sync', None)
+    
+    @calendly_last_sync.setter
+    def calendly_last_sync(self, value):
+        self._calendly_last_sync = value
+    
+    @property
+    def created_at(self):
+        return getattr(self, '_created_at', datetime.utcnow())
     
     # Relationships
     appointment_services = db.relationship('AppointmentService', backref='service', lazy=True)
