@@ -26,18 +26,10 @@ app.secret_key = os.environ.get("SESSION_SECRET", "temporarysecretkey")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Configure the database connection
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///aloha_light.db")
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///aloha_light.db"
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
-    "pool_pre_ping": True,
-    "pool_timeout": 30,
-    "connect_args": {
-        "connect_timeout": 10,
-        "application_name": "aloha_light_center"
-    },
-    "max_overflow": 10,
-    "pool_size": 5,
-    "echo": True
+    "pool_pre_ping": True
 }
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
