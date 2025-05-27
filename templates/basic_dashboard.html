@@ -341,8 +341,9 @@
                 <div class="card-body p-0">
                     <div class="list-group list-group-flush">
                         {% if users %}
+                            {% set displayed_count = 0 %}
                             {% for user in users %}
-                                {% if user.role in ['practitioner', 'volunteer', 'staff'] %}
+                                {% if user.role in ['practitioner', 'volunteer', 'staff'] and displayed_count < 4 %}
                                 <div class="mini-activity-item px-2 py-1">
                                     <div class="d-flex align-items-center">
                                         <div class="mini-icon-wrapper me-2">
@@ -362,14 +363,12 @@
                                                 </span>
                                             </div>
                                             <div class="nano-text text-muted">
-                                                {{ user.specialty or user.employment_type or 'No specialty listed' }}
+                                                {{ user.specialty or 'No specialty listed' }}
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                                {% endif %}
-                                {% if loop.index >= 4 %}
-                                    {% break %}
+                                {% set displayed_count = displayed_count + 1 %}
                                 {% endif %}
                             {% endfor %}
                         {% else %}
