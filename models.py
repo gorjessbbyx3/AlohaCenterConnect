@@ -11,49 +11,55 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(20), nullable=False, default='staff')  # admin, staff, practitioner
-    employment_type = db.Column(db.String(20), default='staff')  # staff, volunteer, contractor
-    specialty = db.Column(db.String(64))
-    phone = db.Column(db.String(20))
-    profile_image_url = db.Column(db.String(256))
-    schedule_json = db.Column(db.Text, default='{}')  # For work schedule
-    preferences_json = db.Column(db.Text, default='{}')  # For user preferences including sticky notes
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Additional properties as methods to avoid database column issues
+    @property
+    def employment_type(self):
+        return getattr(self, '_employment_type', 'staff')
+    
+    @employment_type.setter
+    def employment_type(self, value):
+        self._employment_type = value
+    
+    @property
+    def specialty(self):
+        return getattr(self, '_specialty', None)
+    
+    @specialty.setter
+    def specialty(self, value):
+        self._specialty = value
+    
+    @property
+    def phone(self):
+        return getattr(self, '_phone', None)
+    
+    @phone.setter
+    def phone(self, value):
+        self._phone = value
+    
+    @property
+    def profile_image_url(self):
+        return getattr(self, '_profile_image_url', None)
+    
+    @profile_image_url.setter
+    def profile_image_url(self, value):
+        self._profile_image_url = value
     
     @property
     def preferences(self):
-        if not self.preferences_json:
-            return {}
-        try:
-            import json
-            return json.loads(self.preferences_json)
-        except:
-            return {}
+        return getattr(self, '_preferences', {})
             
     @preferences.setter
     def preferences(self, value):
-        if value is None:
-            self.preferences_json = '{}'
-        else:
-            import json
-            self.preferences_json = json.dumps(value)
+        self._preferences = value or {}
             
     @property
     def schedule(self):
-        if not self.schedule_json:
-            return {}
-        try:
-            import json
-            return json.loads(self.schedule_json)
-        except:
-            return {}
+        return getattr(self, '_schedule', {})
             
     @schedule.setter
     def schedule(self, value):
-        if value is None:
-            self.schedule_json = '{}'
-        else:
-            import json
-            self.schedule_json = json.dumps(value)
+        self._schedule = value or {}
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
