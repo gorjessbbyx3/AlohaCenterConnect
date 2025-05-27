@@ -831,6 +831,7 @@ def generate_email_template_for_package(package):
     return template
 
 def perform_full_sync():
+    return {"status": "disabled"}  # Temporarily disabled
     """
     Perform a full two-way synchronization between local services/packages and Calendly.
     
@@ -872,6 +873,7 @@ def perform_full_sync():
 
 # Initialize function to be called after the app is created
 def init_calendly_service_sync():
+    return  # Temporarily disabled
     """
     Initialize Calendly service sync module.
     This should be called after the app is fully configured and before requests are processed.

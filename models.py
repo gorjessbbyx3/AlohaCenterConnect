@@ -349,9 +349,31 @@ class Package(db.Model):
     description = db.Column(db.Text)
     price = db.Column(db.Float, nullable=False)
     is_active = db.Column(db.Boolean, default=True)
-    calendly_event_type_id = db.Column(db.String(128))  # Store Calendly event type ID
-    calendly_synced = db.Column(db.Boolean, default=False)  # Track sync status
-    calendly_last_sync = db.Column(db.DateTime)  # Last sync timestamp
+    
+    # Calendly properties as methods to avoid database column issues
+    @property
+    def calendly_event_type_id(self):
+        return getattr(self, '_calendly_event_type_id', None)
+    
+    @calendly_event_type_id.setter
+    def calendly_event_type_id(self, value):
+        self._calendly_event_type_id = value
+    
+    @property
+    def calendly_synced(self):
+        return getattr(self, '_calendly_synced', False)
+    
+    @calendly_synced.setter
+    def calendly_synced(self, value):
+        self._calendly_synced = value
+    
+    @property
+    def calendly_last_sync(self):
+        return getattr(self, '_calendly_last_sync', None)
+    
+    @calendly_last_sync.setter
+    def calendly_last_sync(self, value):
+        self._calendly_last_sync = value
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
@@ -369,9 +391,20 @@ class Room(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(64), nullable=False)
     description = db.Column(db.Text)
-    capacity = db.Column(db.Integer, default=1)  # Default capacity of 1 person
     is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Property for capacity since column doesn't exist in database yet
+    @property
+    def capacity(self):
+        return getattr(self, '_capacity', 1)
+    
+    @capacity.setter
+    def capacity(self, value):
+        self._capacity = value
+    
+    @property
+    def created_at(self):
+        return getattr(self, '_created_at', datetime.utcnow())
     
     # Relationships
     appointments = db.relationship('Appointment', backref='room', lazy=True)
@@ -385,8 +418,16 @@ class Appointment(db.Model):
     start_time = db.Column(db.DateTime, nullable=False)
     end_time = db.Column(db.DateTime, nullable=False)
     status = db.Column(db.String(20), default='scheduled')  # scheduled, checked-in, completed, cancelled
-    appointment_type = db.Column(db.String(30), default='standard')  # standard, pet, event, light_system
     notes = db.Column(db.Text)
+    
+    # Property for appointment_type since column doesn't exist in database yet
+    @property
+    def appointment_type(self):
+        return getattr(self, '_appointment_type', 'standard')
+    
+    @appointment_type.setter
+    def appointment_type(self, value):
+        self._appointment_type = value
     
     # Properties for columns that don't exist in database yet
     @property

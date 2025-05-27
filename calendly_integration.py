@@ -418,6 +418,7 @@ def handle_webhook_event(event_data):
 
 # Setup function to initialize Calendly integration
 def setup_calendly_integration():
+    return  # Temporarily disabled
     """
     Set up the Calendly integration by verifying credentials and creating webhooks.
     """
